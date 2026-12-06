@@ -61,7 +61,7 @@
   "dependencies": {
     "@j-tech/taac": "workspace:*",
     "@tanstack/form-core": "^1.33.5",
-    "@tanstack/store": "^0.11.2"
+    "@tanstack/store": "^0.11.3"
   },
   "peerDependencies": {
     "react": "^19.0.0 || ^18.0.0",
