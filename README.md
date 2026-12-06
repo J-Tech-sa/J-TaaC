@@ -40,8 +40,16 @@
 **Write `1` TypeScript tool -> get a typed REST API, OpenAPI 3.1 spec, ~90%-smaller MCP server (Claude / Cursor / OpenAI / Gemini), React & SolidJS UI forms, automatic PII masking/tokenization, and `dryRun -> execute -> undo` for ANY model.**
 
 ```bash
+# Core contract & runtime (Required · Node.js >= 22 for @j-tech-sa/taac/node)
 pnpm add @j-tech-sa/taac
-# Optional surface adapters: @j-tech-sa/taac-http · @j-tech-sa/taac-mcp · @j-tech-sa/taac-ui · @j-tech-sa/taac-j-agent
+# or with npm:
+npm install @j-tech-sa/taac
+
+# Add only the optional surface adapters your application uses:
+#   @j-tech-sa/taac-http     — REST API + OpenAPI 3.1 + streaming + browser /client
+#   @j-tech-sa/taac-mcp      — Low-token MCP server (stdio & Streamable HTTP)
+#   @j-tech-sa/taac-ui       — Bilingual EN/AR review forms (/react, /solid, /headless)
+#   @j-tech-sa/taac-j-agent  — Private local UDS bridge for on-premises J-Agent
 ```
 
 > **Release Baseline:** **`v0.4.3`** · **`936` Passing Tests (`301` Suites · `911/911` workspace + `25/26` benchmark, `1` optional sibling skip, `0` failures)** · **`12 / 12` Release Gates `PASS`** (`0` pending) · **Zero Runtime Dependency on `J-Agent`** · **`0.0 B` Default WAN Egress** · **`https://github.com/J-Tech-sa/J-TaaC`**
