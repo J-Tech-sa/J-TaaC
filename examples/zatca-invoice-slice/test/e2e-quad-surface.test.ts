@@ -39,13 +39,13 @@ if (!globalThis.crypto) {
 
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { createToolFormController } from '@j-tech/taac-ui';
+import { createToolFormController } from '@j-tech-sa/taac-ui';
 import {
   createResidentClient,
   ResidentClient,
   ejectResidentBridge,
-} from '@j-tech/taac-j-agent';
-import { TaacError, type Role } from '@j-tech/taac';
+} from '@j-tech-sa/taac-j-agent';
+import { TaacError, type Role } from '@j-tech-sa/taac';
 import {
   BANNED_HOST_PORTS,
   startZatcaUnifiedServer,

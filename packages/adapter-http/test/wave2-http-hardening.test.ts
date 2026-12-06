@@ -10,7 +10,7 @@ import {
   InMemoryUndoLedger,
   createCallerCredentialsPort,
   TaacError,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 import {
   createErrorHandler,
   createHttpAdapter,

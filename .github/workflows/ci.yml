@@ -121,18 +121,18 @@ jobs:
           fs.writeFileSync(
             path.join(tmpDir, 'verify-subpaths.ts'),
             [
-              "import { defineTool, z, createRuntime, PiiSessionVault, type ToolDefinition, type PiiCategory } from '@j-tech/taac';",
-              "import { SqliteWalUndoLedger, NodeCryptoProvider, type SqliteWalUndoLedgerOptions } from '@j-tech/taac/node';",
-              "import { createHttpAdapter, createRestProxyPort, type HttpAdapterOptions } from '@j-tech/taac-http';",
-              "import { createTaacClient, type TaacHttpClient, type ClientRequestOptions } from '@j-tech/taac-http/client';",
-              "import { createMcpAdapter, createMcpStreamableHttpGateway, type McpAdapterOptions } from '@j-tech/taac-mcp';",
-              "import { NEUTRAL_THEME, toUiFormDescriptor, type TaacUiTheme, type UiFormDescriptor } from '@j-tech/taac-ui';",
-              "import { ToolFormController, createToolFormController, type ToolFormState } from '@j-tech/taac-ui/headless';",
-              "import { ToolActionForm as ReactToolActionForm, type ToolActionFormProps as ReactToolActionFormProps } from '@j-tech/taac-ui/react';",
-              "import { ToolActionForm as SolidToolActionForm, type ToolActionFormProps as SolidToolActionFormProps } from '@j-tech/taac-ui/solid';",
-              "import { jsx as solidJsx, Fragment as SolidFragment, type JSX as SolidJsxNamespace } from '@j-tech/taac-ui/solid/jsx-runtime';",
-              "import { jsxDEV as solidJsxDev, type JSX as SolidDevJsxNamespace } from '@j-tech/taac-ui/solid/jsx-dev-runtime';",
-              "import { ResidentServer, ResidentClient, type ResidentServerOptions } from '@j-tech/taac-j-agent';",
+              "import { defineTool, z, createRuntime, PiiSessionVault, type ToolDefinition, type PiiCategory } from '@j-tech-sa/taac';",
+              "import { SqliteWalUndoLedger, NodeCryptoProvider, type SqliteWalUndoLedgerOptions } from '@j-tech-sa/taac/node';",
+              "import { createHttpAdapter, createRestProxyPort, type HttpAdapterOptions } from '@j-tech-sa/taac-http';",
+              "import { createTaacClient, type TaacHttpClient, type ClientRequestOptions } from '@j-tech-sa/taac-http/client';",
+              "import { createMcpAdapter, createMcpStreamableHttpGateway, type McpAdapterOptions } from '@j-tech-sa/taac-mcp';",
+              "import { NEUTRAL_THEME, toUiFormDescriptor, type TaacUiTheme, type UiFormDescriptor } from '@j-tech-sa/taac-ui';",
+              "import { ToolFormController, createToolFormController, type ToolFormState } from '@j-tech-sa/taac-ui/headless';",
+              "import { ToolActionForm as ReactToolActionForm, type ToolActionFormProps as ReactToolActionFormProps } from '@j-tech-sa/taac-ui/react';",
+              "import { ToolActionForm as SolidToolActionForm, type ToolActionFormProps as SolidToolActionFormProps } from '@j-tech-sa/taac-ui/solid';",
+              "import { jsx as solidJsx, Fragment as SolidFragment, type JSX as SolidJsxNamespace } from '@j-tech-sa/taac-ui/solid/jsx-runtime';",
+              "import { jsxDEV as solidJsxDev, type JSX as SolidDevJsxNamespace } from '@j-tech-sa/taac-ui/solid/jsx-dev-runtime';",
+              "import { ResidentServer, ResidentClient, type ResidentServerOptions } from '@j-tech-sa/taac-j-agent';",
               '',
               'export const verifiedSubpathValues = {',
               '  defineTool,',
@@ -183,8 +183,8 @@ jobs:
           fs.writeFileSync(
             path.join(tmpDir, 'verify-solid-jsx.tsx'),
             [
-              '/** @jsxImportSource @j-tech/taac-ui/solid */',
-              "import { ToolActionForm, type ToolFormController, type UiFormDescriptor } from '@j-tech/taac-ui/solid';",
+              '/** @jsxImportSource @j-tech-sa/taac-ui/solid */',
+              "import { ToolActionForm, type ToolFormController, type UiFormDescriptor } from '@j-tech-sa/taac-ui/solid';",
               '',
               'export function renderSolidSmoke(descriptor: UiFormDescriptor, controller: ToolFormController) {',
               '  return <ToolActionForm descriptor={descriptor} controller={controller} />;',
@@ -204,11 +204,11 @@ jobs:
           import assert from 'node:assert/strict';
           const lock = fs.readFileSync(path.join(process.env.TMP_DIR, 'pnpm-lock.yaml'), 'utf8');
           for (const tgz of [
-            'j-tech-taac.tgz',
-            'j-tech-taac-http.tgz',
-            'j-tech-taac-mcp.tgz',
-            'j-tech-taac-ui.tgz',
-            'j-tech-taac-j-agent.tgz',
+            'j-tech-sa-taac.tgz',
+            'j-tech-sa-taac-http.tgz',
+            'j-tech-sa-taac-mcp.tgz',
+            'j-tech-sa-taac-ui.tgz',
+            'j-tech-sa-taac-j-agent.tgz',
           ]) {
             assert.ok(lock.includes(tgz), `Missing tarball resolution in pnpm-lock.yaml: ${tgz}`);
           }
@@ -216,12 +216,12 @@ jobs:
           "$REPO_ROOT/node_modules/.bin/tsc" -p "$TMP_DIR/tsconfig.json" --noEmit --skipLibCheck false
           (cd "$TMP_DIR" && node --input-type=module -e '
           import assert from "node:assert/strict";
-          const core = await import("@j-tech/taac");
-          const coreNode = await import("@j-tech/taac/node");
-          const http = await import("@j-tech/taac-http");
-          const mcp = await import("@j-tech/taac-mcp");
-          const jagent = await import("@j-tech/taac-j-agent");
-          const uiHeadless = await import("@j-tech/taac-ui/headless");
+          const core = await import("@j-tech-sa/taac");
+          const coreNode = await import("@j-tech-sa/taac/node");
+          const http = await import("@j-tech-sa/taac-http");
+          const mcp = await import("@j-tech-sa/taac-mcp");
+          const jagent = await import("@j-tech-sa/taac-j-agent");
+          const uiHeadless = await import("@j-tech-sa/taac-ui/headless");
           assert.equal(typeof core.defineTool, "function");
           assert.equal(typeof coreNode.SqliteWalUndoLedger, "function");
           assert.equal(typeof http.createHttpAdapter, "function");

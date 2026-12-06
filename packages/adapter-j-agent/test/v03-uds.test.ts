@@ -1,5 +1,5 @@
 /**
- * @j-tech/taac-j-agent — v0.3.0 Mode 0660 UDS Transactions, Progress/Abort & 128D MRL Router Suite
+ * @j-tech-sa/taac-j-agent — v0.3.0 Mode 0660 UDS Transactions, Progress/Abort & 128D MRL Router Suite
  */
 
 import { describe, it, beforeEach, afterEach } from 'node:test';
@@ -22,8 +22,8 @@ import {
   type InferToolMap,
   type ToolDefinition,
   type ToolProgressEvent,
-} from '@j-tech/taac';
-import { NodeCryptoProvider } from '@j-tech/taac/node';
+} from '@j-tech-sa/taac';
+import { NodeCryptoProvider } from '@j-tech-sa/taac/node';
 import {
   ResidentServer,
   ResidentClient,
@@ -41,7 +41,7 @@ if (!globalThis.crypto) {
   (globalThis as Record<string, unknown>).crypto = webcrypto;
 }
 
-describe('@j-tech/taac-j-agent v0.3.0 UDS Transactions, Streaming Progress/Abort & 500+ MRL Routing', () => {
+describe('@j-tech-sa/taac-j-agent v0.3.0 UDS Transactions, Streaming Progress/Abort & 500+ MRL Routing', () => {
   let tmpDir: string;
   let socketPath: string;
   const secret = 'uds-v03-secret-key-32-bytes-0001';

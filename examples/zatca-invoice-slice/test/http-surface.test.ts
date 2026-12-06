@@ -27,7 +27,7 @@ if (!globalThis.crypto) {
   globalThis.crypto = webcrypto;
 }
 
-import { TaacError, type Role } from '@j-tech/taac';
+import { TaacError, type Role } from '@j-tech-sa/taac';
 import {
   BANNED_HOST_PORTS,
   startZatcaHttpServer,

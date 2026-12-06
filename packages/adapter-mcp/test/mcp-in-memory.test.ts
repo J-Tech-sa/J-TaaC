@@ -16,7 +16,7 @@ import {
   WebCryptoProvider,
   PiiSessionVault,
   type ToolDefinition,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 
 import { createMcpAdapter, type McpAdapter } from '../src/index.ts';
 

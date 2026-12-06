@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * @j-tech/taac-ui — React ToolOutputView Component
+ * @j-tech-sa/taac-ui — React ToolOutputView Component
  *
  * Renders structured query/tool execution output (`table` | `kv` | `cards`)
  * declared via `outputDescriptor` on `defineTool()`.

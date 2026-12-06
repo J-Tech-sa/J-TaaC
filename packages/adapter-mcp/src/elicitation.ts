@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * @j-tech/taac-mcp — Step-Up Elicitation & Multi-Step Saga Execution
+ * @j-tech-sa/taac-mcp — Step-Up Elicitation & Multi-Step Saga Execution
  */
 
 import type { Server } from '@modelcontextprotocol/sdk/server/index.js';
@@ -20,7 +20,7 @@ import {
   type Runtime,
   type ToolDefinition,
   type TransactionBatchStep,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 import type {
   McpAdapterOptions,
   McpElicitationChallenge,

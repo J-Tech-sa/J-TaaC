@@ -1,5 +1,5 @@
 /**
- * J-TaaC v0.4.2 Linear-Time Security Hardening Regression Tests (@j-tech/taac-http)
+ * J-TaaC v0.4.2 Linear-Time Security Hardening Regression Tests (@j-tech-sa/taac-http)
  *
  * Verifies O(N) runtime on 50 KB adversarial slash, dot, and hyphen inputs across
  * createTaacClient, normalizeBasePath, parseOpenApiToToolDrafts, and SSRF host helpers.

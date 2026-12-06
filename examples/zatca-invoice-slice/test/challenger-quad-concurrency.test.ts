@@ -26,8 +26,8 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import {
   createResidentClient,
   ResidentClient,
-} from '@j-tech/taac-j-agent';
-import { TaacError, type Role } from '@j-tech/taac';
+} from '@j-tech-sa/taac-j-agent';
+import { TaacError, type Role } from '@j-tech-sa/taac';
 import {
   startZatcaUnifiedServer,
   SqliteSliceRepository,

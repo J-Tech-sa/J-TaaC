@@ -42,7 +42,7 @@ import {
   type ExtendedToolContext,
   type ToolProgressEvent,
   type TransactionBatchStep,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 import type {
   CompatibleResidentIpcMessage,
   CompatibleSessionEnvelope,

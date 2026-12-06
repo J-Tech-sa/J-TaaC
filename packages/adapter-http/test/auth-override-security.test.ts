@@ -1,5 +1,5 @@
 /**
- * @j-tech/taac-http — Authoritative Context & Claim Override Security Suite
+ * @j-tech-sa/taac-http — Authoritative Context & Claim Override Security Suite
  *
  * Behavioral verification proving:
  * 1. Authoritative contextFactory blocks header/body role, tenant, recipient, and callerId overrides with 403 ERR_RBAC_DENIED.
@@ -28,7 +28,7 @@ import {
   generateCsprngId,
   type ToolDefinition,
   type Runtime,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 import { createHttpAdapter } from '../src/index.ts';
 
 describe('HTTP Adapter — Privilege, Tenant & Recipient Override Security', () => {

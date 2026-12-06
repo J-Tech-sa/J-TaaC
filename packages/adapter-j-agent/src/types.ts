@@ -20,7 +20,7 @@ import type {
   TransactionCommitReceipt,
   ToolDefinition,
   RankedToolMatch,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 
 /**
  * Structured state diff returned by dry-run previews (`before` and `after` snapshots, or `null`).
@@ -85,7 +85,7 @@ export interface JAgentSignedSessionEnvelope {
 }
 
 /**
- * Dual-compatible session envelope accepted across @j-tech/taac-j-agent (flat J-TaaC or nested J-Agent v: 1).
+ * Dual-compatible session envelope accepted across @j-tech-sa/taac-j-agent (flat J-TaaC or nested J-Agent v: 1).
  */
 export type CompatibleSessionEnvelope = SignedSessionEnvelope | JAgentSignedSessionEnvelope;
 

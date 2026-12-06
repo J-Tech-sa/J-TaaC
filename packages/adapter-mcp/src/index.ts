@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * @j-tech/taac-mcp — J-Tech Tools-as-a-Core (MCP Wire Adapter)
+ * @j-tech-sa/taac-mcp — J-Tech Tools-as-a-Core (MCP Wire Adapter)
  *
  * Exposes thin MIT wire seam over @modelcontextprotocol/sdk.
  */

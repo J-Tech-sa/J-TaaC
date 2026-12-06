@@ -14,7 +14,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { TaacError } from '@j-tech/taac';
+import { TaacError } from '@j-tech-sa/taac';
 import { ejectResidentBridge } from '../src/eject.ts';
 
 describe('Challenger: Eject Safety & Workstation SHM Invariance', () => {

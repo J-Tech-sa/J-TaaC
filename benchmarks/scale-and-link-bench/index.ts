@@ -8,8 +8,8 @@
  * Evaluates two falsifiable engineering proofs:
  * - Part A: 50-Tool Enterprise Scale, Cold-Boot Latency, Zone A/B Budgets & SQLite WAL Cycle
  * - Part B: External Multi-Package `pnpm` Workspace (`nodeLinker: isolated`, `blockExoticSubdeps: true`)
- *   consuming `.tarballs/j-tech-taac*.tgz` across all 6 public entrypoints (`@j-tech/taac`,
- *   `@j-tech/taac/node`, `@j-tech/taac-http`, `@j-tech/taac-mcp`, `@j-tech/taac-ui`, `@j-tech/taac-j-agent`).
+ *   consuming `.tarballs/j-tech-sa-taac*.tgz` across all 6 public entrypoints (`@j-tech-sa/taac`,
+ *   `@j-tech-sa/taac/node`, `@j-tech-sa/taac-http`, `@j-tech-sa/taac-mcp`, `@j-tech-sa/taac-ui`, `@j-tech-sa/taac-j-agent`).
  */
 
 import fs from 'node:fs';
@@ -63,11 +63,11 @@ const REPO_ROOT = path.resolve(THIS_DIR, '..', '..');
 const TARBALLS_DIR = path.join(REPO_ROOT, '.tarballs');
 
 const REQUIRED_STABLE_TARBALLS = [
-  'j-tech-taac.tgz',
-  'j-tech-taac-http.tgz',
-  'j-tech-taac-mcp.tgz',
-  'j-tech-taac-ui.tgz',
-  'j-tech-taac-j-agent.tgz',
+  'j-tech-sa-taac.tgz',
+  'j-tech-sa-taac-http.tgz',
+  'j-tech-sa-taac-mcp.tgz',
+  'j-tech-sa-taac-ui.tgz',
+  'j-tech-sa-taac-j-agent.tgz',
 ] as const;
 
 export interface Scale50Telemetry {
@@ -677,11 +677,11 @@ async function runPartBExternalConsumerSmoke(): Promise<ExternalConsumerSmokeRes
       'blockExoticSubdeps: true',
       '',
       'overrides:',
-      "  '@j-tech/taac': 'file:../J-TaaC/.tarballs/j-tech-taac.tgz'",
-      "  '@j-tech/taac-http': 'file:../J-TaaC/.tarballs/j-tech-taac-http.tgz'",
-      "  '@j-tech/taac-mcp': 'file:../J-TaaC/.tarballs/j-tech-taac-mcp.tgz'",
-      "  '@j-tech/taac-ui': 'file:../J-TaaC/.tarballs/j-tech-taac-ui.tgz'",
-      "  '@j-tech/taac-j-agent': 'file:../J-TaaC/.tarballs/j-tech-taac-j-agent.tgz'",
+      "  '@j-tech-sa/taac': 'file:../J-TaaC/.tarballs/j-tech-sa-taac.tgz'",
+      "  '@j-tech-sa/taac-http': 'file:../J-TaaC/.tarballs/j-tech-sa-taac-http.tgz'",
+      "  '@j-tech-sa/taac-mcp': 'file:../J-TaaC/.tarballs/j-tech-sa-taac-mcp.tgz'",
+      "  '@j-tech-sa/taac-ui': 'file:../J-TaaC/.tarballs/j-tech-sa-taac-ui.tgz'",
+      "  '@j-tech-sa/taac-j-agent': 'file:../J-TaaC/.tarballs/j-tech-sa-taac-j-agent.tgz'",
       "  '@hono/node-server': '2.1.6'",
       "  'pkce-challenge': '5.0.1'",
       '',
@@ -689,7 +689,7 @@ async function runPartBExternalConsumerSmoke(): Promise<ExternalConsumerSmokeRes
     fs.writeFileSync(path.join(consumerRepo, 'pnpm-workspace.yaml'), workspaceYaml, 'utf8');
 
     const rootPkg = {
-      name: '@j-tech/external-consumer-smoke',
+      name: '@j-tech-sa/external-consumer-smoke',
       version: '0.1.0',
       private: true,
       license: activeWorkspaceLicense,
@@ -701,17 +701,17 @@ async function runPartBExternalConsumerSmoke(): Promise<ExternalConsumerSmokeRes
       'utf8'
     );
 
-    // Subpackage 1: `packages/consumer-core` (isomorphic `@j-tech/taac` + `@j-tech/taac-ui`)
+    // Subpackage 1: `packages/consumer-core` (isomorphic `@j-tech-sa/taac` + `@j-tech-sa/taac-ui`)
     const consumerCorePkg = {
-      name: '@j-tech/consumer-core',
+      name: '@j-tech-sa/consumer-core',
       version: '0.1.0',
       private: true,
       license: activeWorkspaceLicense,
       type: 'module',
       main: './index.mjs',
       dependencies: {
-        '@j-tech/taac': 'file:../../../J-TaaC/.tarballs/j-tech-taac.tgz',
-        '@j-tech/taac-ui': 'file:../../../J-TaaC/.tarballs/j-tech-taac-ui.tgz',
+        '@j-tech-sa/taac': 'file:../../../J-TaaC/.tarballs/j-tech-sa-taac.tgz',
+        '@j-tech-sa/taac-ui': 'file:../../../J-TaaC/.tarballs/j-tech-sa-taac-ui.tgz',
         react: '19.3.0',
         'react-dom': '19.3.0',
         'solid-js': '1.9.18',
@@ -732,7 +732,7 @@ import {
   toUiFormDescriptor,
   toCompactCatalogEntry,
   toStrictOpenAiToolSchema,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 import {
   NEUTRAL_THEME,
   DEFAULT_TAAC_THEME,
@@ -741,9 +741,9 @@ import {
   JTECH_THEME,
   maskPii,
   createToolFormController,
-} from '@j-tech/taac-ui';
-import { ToolActionForm as SolidToolActionForm } from '@j-tech/taac-ui/solid';
-import { ToolActionForm as ReactToolActionForm } from '@j-tech/taac-ui/react';
+} from '@j-tech-sa/taac-ui';
+import { ToolActionForm as SolidToolActionForm } from '@j-tech-sa/taac-ui/solid';
+import { ToolActionForm as ReactToolActionForm } from '@j-tech-sa/taac-ui/react';
 
 export function createSmokePorts() {
   const bookings = new Map();
@@ -832,19 +832,19 @@ export function verifyBrowserSafeExports() {
 `;
     fs.writeFileSync(path.join(coreDir, 'index.mjs'), consumerCoreMjs, 'utf8');
 
-    // Subpackage 2: `packages/consumer-host` (`@j-tech/taac/node`, `-http`, `-mcp`, `-j-agent`)
+    // Subpackage 2: `packages/consumer-host` (`@j-tech-sa/taac/node`, `-http`, `-mcp`, `-j-agent`)
     const consumerHostPkg = {
-      name: '@j-tech/consumer-host',
+      name: '@j-tech-sa/consumer-host',
       version: '0.1.0',
       private: true,
       license: activeWorkspaceLicense,
       type: 'module',
       dependencies: {
-        '@j-tech/consumer-core': 'workspace:*',
-        '@j-tech/taac': 'file:../../../J-TaaC/.tarballs/j-tech-taac.tgz',
-        '@j-tech/taac-http': 'file:../../../J-TaaC/.tarballs/j-tech-taac-http.tgz',
-        '@j-tech/taac-mcp': 'file:../../../J-TaaC/.tarballs/j-tech-taac-mcp.tgz',
-        '@j-tech/taac-j-agent': 'file:../../../J-TaaC/.tarballs/j-tech-taac-j-agent.tgz',
+        '@j-tech-sa/consumer-core': 'workspace:*',
+        '@j-tech-sa/taac': 'file:../../../J-TaaC/.tarballs/j-tech-sa-taac.tgz',
+        '@j-tech-sa/taac-http': 'file:../../../J-TaaC/.tarballs/j-tech-sa-taac-http.tgz',
+        '@j-tech-sa/taac-mcp': 'file:../../../J-TaaC/.tarballs/j-tech-sa-taac-mcp.tgz',
+        '@j-tech-sa/taac-j-agent': 'file:../../../J-TaaC/.tarballs/j-tech-sa-taac-j-agent.tgz',
         hono: '4.13.17',
         zod: '4.6.7',
       },
@@ -863,16 +863,16 @@ import {
   smokeBookingTool,
   createSmokePorts,
   verifyBrowserSafeExports,
-} from '@j-tech/consumer-core';
+} from '@j-tech-sa/consumer-core';
 import {
   ToolRegistry,
   createRuntime,
   SqliteWalUndoLedger,
   NodeCryptoProvider,
   PiiSessionVault,
-} from '@j-tech/taac/node';
-import { createHttpAdapter, generateOpenApiSpec } from '@j-tech/taac-http';
-import { createMcpAdapter } from '@j-tech/taac-mcp';
+} from '@j-tech-sa/taac/node';
+import { createHttpAdapter, generateOpenApiSpec } from '@j-tech-sa/taac-http';
+import { createMcpAdapter } from '@j-tech-sa/taac-mcp';
 import {
   ResidentServer,
   ResidentClient,
@@ -880,7 +880,7 @@ import {
   resolveJAgentResidentSocketPath,
   createSignedSessionEnvelopeSync,
   createJAgentSessionEnvelopeSync,
-} from '@j-tech/taac-j-agent';
+} from '@j-tech-sa/taac-j-agent';
 
 const runtimeTempDir = process.argv[2];
 const secret = randomBytes(32).toString('hex');
@@ -1105,12 +1105,12 @@ for (const suffix of ['', '-wal', '-shm']) {
 }
 
 const entrypointsVerified = [
-  '@j-tech/taac',
-  '@j-tech/taac/node',
-  '@j-tech/taac-http',
-  '@j-tech/taac-mcp',
-  '@j-tech/taac-ui',
-  '@j-tech/taac-j-agent',
+  '@j-tech-sa/taac',
+  '@j-tech-sa/taac/node',
+  '@j-tech-sa/taac-http',
+  '@j-tech-sa/taac-mcp',
+  '@j-tech-sa/taac-ui',
+  '@j-tech-sa/taac-j-agent',
 ];
 
 console.log(
@@ -1161,23 +1161,23 @@ console.log(
         throw new Error(`Consumer pnpm install --offline failed:\n${combined}`);
       }
       // Fresh CI caches from --frozen-lockfile lack unlocked npm packuments for third-party deps;
-      // @j-tech/taac* packages stay pinned to local file:../J-TaaC/.tarballs/*.tgz (asserted below).
+      // @j-tech-sa/taac* packages stay pinned to local file:../J-TaaC/.tarballs/*.tgz (asserted below).
       runConsumerPnpmInstall('--prefer-offline');
     }
     const pnpmInstallDurationMs = Number((performance.now() - tInst0).toFixed(2));
 
-    // Verify `pnpm-lock.yaml` resolved all `@j-tech/taac*` packages strictly via `file:` tarballs (`0` registry fetches)
+    // Verify `pnpm-lock.yaml` resolved all `@j-tech-sa/taac*` packages strictly via `file:` tarballs (`0` registry fetches)
     const lockText = fs.readFileSync(path.join(consumerRepo, 'pnpm-lock.yaml'), 'utf8');
     const zeroRegistryFetchForJTech =
-      lockText.includes('j-tech-taac.tgz') &&
-      lockText.includes('j-tech-taac-http.tgz') &&
-      lockText.includes('j-tech-taac-mcp.tgz') &&
-      lockText.includes('j-tech-taac-ui.tgz') &&
-      lockText.includes('j-tech-taac-j-agent.tgz');
+      lockText.includes('j-tech-sa-taac.tgz') &&
+      lockText.includes('j-tech-sa-taac-http.tgz') &&
+      lockText.includes('j-tech-sa-taac-mcp.tgz') &&
+      lockText.includes('j-tech-sa-taac-ui.tgz') &&
+      lockText.includes('j-tech-sa-taac-j-agent.tgz');
 
-    // Verify isolated nodeLinker layout (`packages/consumer-host/node_modules/@j-tech/taac-j-agent` exists)
+    // Verify isolated nodeLinker layout (`packages/consumer-host/node_modules/@j-tech-sa/taac-j-agent` exists)
     const isolatedNodeLinkerVerified = fs.existsSync(
-      path.join(hostDir, 'node_modules', '@j-tech', 'taac-j-agent', 'package.json')
+      path.join(hostDir, 'node_modules', '@j-tech-sa', 'taac-j-agent', 'package.json')
     );
 
     // Run the external consumer ESM smoke script!

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * @j-tech/taac-ui — Types and Contract Definitions
+ * @j-tech-sa/taac-ui — Types and Contract Definitions
  *
  * Headless form controller types, state interfaces, theme tokens,
  * and UI descriptor contracts.
@@ -40,7 +40,7 @@ import type {
   DryRunFieldAdjustment as CoreDryRunFieldAdjustment,
   CompileDryRunFeedbackInput as CoreCompileDryRunFeedbackInput,
   DryRunRevisionFeedback as CoreDryRunRevisionFeedback,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 
 /** Supported UI field control types emitted by `toUiFormDescriptor()`. */
 export type UiFieldType = CoreUiFieldType;
@@ -123,7 +123,7 @@ export type CompileDryRunFeedbackInput = CoreCompileDryRunFeedbackInput;
 /** PDPL-scrubbed human revision or rejection payload returned by `compileDryRunFeedback()`. */
 export type DryRunRevisionFeedback = CoreDryRunRevisionFeedback;
 
-export type { InferToolMap } from '@j-tech/taac';
+export type { InferToolMap } from '@j-tech-sa/taac';
 export type {
   TaacRiskBadgeStyle,
   TaacUiTheme,
@@ -137,7 +137,7 @@ export {
   compileDryRunFeedback,
   scrubFreeTextPii,
   createInMemoryBlobUploadPort,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 
 /** Zero-coupling component slot props for J-Design primitive overrides */
 export interface TaacInputSlotProps {

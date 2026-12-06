@@ -29,8 +29,8 @@ const FORBIDDEN_WORKSPACE_PATH_RE = new RegExp('/work' + 'space/');
 const PACKAGES = [
   {
     dir: 'packages/core',
-    name: '@j-tech/taac',
-    stableFilename: 'j-tech-taac.tgz',
+    name: '@j-tech-sa/taac',
+    stableFilename: 'j-tech-sa-taac.tgz',
     requiredEntries: [
       'package/dist/index.js',
       'package/dist/index.d.ts',
@@ -40,8 +40,8 @@ const PACKAGES = [
   },
   {
     dir: 'packages/adapter-http',
-    name: '@j-tech/taac-http',
-    stableFilename: 'j-tech-taac-http.tgz',
+    name: '@j-tech-sa/taac-http',
+    stableFilename: 'j-tech-sa-taac-http.tgz',
     requiredEntries: [
       'package/dist/index.js',
       'package/dist/index.d.ts',
@@ -51,14 +51,14 @@ const PACKAGES = [
   },
   {
     dir: 'packages/adapter-mcp',
-    name: '@j-tech/taac-mcp',
-    stableFilename: 'j-tech-taac-mcp.tgz',
+    name: '@j-tech-sa/taac-mcp',
+    stableFilename: 'j-tech-sa-taac-mcp.tgz',
     requiredEntries: ['package/dist/index.js', 'package/dist/index.d.ts'],
   },
   {
     dir: 'packages/adapter-ui',
-    name: '@j-tech/taac-ui',
-    stableFilename: 'j-tech-taac-ui.tgz',
+    name: '@j-tech-sa/taac-ui',
+    stableFilename: 'j-tech-sa-taac-ui.tgz',
     requiredEntries: [
       'package/dist/index.js',
       'package/dist/index.d.ts',
@@ -72,8 +72,8 @@ const PACKAGES = [
   },
   {
     dir: 'packages/adapter-j-agent',
-    name: '@j-tech/taac-j-agent',
-    stableFilename: 'j-tech-taac-j-agent.tgz',
+    name: '@j-tech-sa/taac-j-agent',
+    stableFilename: 'j-tech-sa-taac-j-agent.tgz',
     requiredEntries: ['package/dist/index.js', 'package/dist/index.d.ts'],
   },
 ];
@@ -378,18 +378,18 @@ function runCleanRoomConsumerTypecheck() {
     fs.writeFileSync(
       path.join(tmpDir, 'verify-subpaths.ts'),
       [
-        "import { defineTool, z, createRuntime, PiiSessionVault, type ToolDefinition, type PiiCategory } from '@j-tech/taac';",
-        "import { SqliteWalUndoLedger, NodeCryptoProvider, type SqliteWalUndoLedgerOptions } from '@j-tech/taac/node';",
-        "import { createHttpAdapter, createRestProxyPort, type HttpAdapterOptions } from '@j-tech/taac-http';",
-        "import { createTaacClient, type TaacHttpClient, type ClientRequestOptions } from '@j-tech/taac-http/client';",
-        "import { createMcpAdapter, createMcpStreamableHttpGateway, type McpAdapterOptions } from '@j-tech/taac-mcp';",
-        "import { NEUTRAL_THEME, toUiFormDescriptor, type TaacUiTheme, type UiFormDescriptor } from '@j-tech/taac-ui';",
-        "import { ToolFormController, createToolFormController, type ToolFormState } from '@j-tech/taac-ui/headless';",
-        "import { ToolActionForm as ReactToolActionForm, type ToolActionFormProps as ReactToolActionFormProps } from '@j-tech/taac-ui/react';",
-        "import { ToolActionForm as SolidToolActionForm, type ToolActionFormProps as SolidToolActionFormProps } from '@j-tech/taac-ui/solid';",
-        "import { jsx as solidJsx, Fragment as SolidFragment, type JSX as SolidJsxNamespace } from '@j-tech/taac-ui/solid/jsx-runtime';",
-        "import { jsxDEV as solidJsxDev, type JSX as SolidDevJsxNamespace } from '@j-tech/taac-ui/solid/jsx-dev-runtime';",
-        "import { ResidentServer, ResidentClient, type ResidentServerOptions } from '@j-tech/taac-j-agent';",
+        "import { defineTool, z, createRuntime, PiiSessionVault, type ToolDefinition, type PiiCategory } from '@j-tech-sa/taac';",
+        "import { SqliteWalUndoLedger, NodeCryptoProvider, type SqliteWalUndoLedgerOptions } from '@j-tech-sa/taac/node';",
+        "import { createHttpAdapter, createRestProxyPort, type HttpAdapterOptions } from '@j-tech-sa/taac-http';",
+        "import { createTaacClient, type TaacHttpClient, type ClientRequestOptions } from '@j-tech-sa/taac-http/client';",
+        "import { createMcpAdapter, createMcpStreamableHttpGateway, type McpAdapterOptions } from '@j-tech-sa/taac-mcp';",
+        "import { NEUTRAL_THEME, toUiFormDescriptor, type TaacUiTheme, type UiFormDescriptor } from '@j-tech-sa/taac-ui';",
+        "import { ToolFormController, createToolFormController, type ToolFormState } from '@j-tech-sa/taac-ui/headless';",
+        "import { ToolActionForm as ReactToolActionForm, type ToolActionFormProps as ReactToolActionFormProps } from '@j-tech-sa/taac-ui/react';",
+        "import { ToolActionForm as SolidToolActionForm, type ToolActionFormProps as SolidToolActionFormProps } from '@j-tech-sa/taac-ui/solid';",
+        "import { jsx as solidJsx, Fragment as SolidFragment, type JSX as SolidJsxNamespace } from '@j-tech-sa/taac-ui/solid/jsx-runtime';",
+        "import { jsxDEV as solidJsxDev, type JSX as SolidDevJsxNamespace } from '@j-tech-sa/taac-ui/solid/jsx-dev-runtime';",
+        "import { ResidentServer, ResidentClient, type ResidentServerOptions } from '@j-tech-sa/taac-j-agent';",
         '',
         'export const verifiedSubpathValues = {',
         '  defineTool,',
@@ -441,8 +441,8 @@ function runCleanRoomConsumerTypecheck() {
     fs.writeFileSync(
       path.join(tmpDir, 'verify-solid-jsx.tsx'),
       [
-        '/** @jsxImportSource @j-tech/taac-ui/solid */',
-        "import { ToolActionForm, type ToolFormController, type UiFormDescriptor } from '@j-tech/taac-ui/solid';",
+        '/** @jsxImportSource @j-tech-sa/taac-ui/solid */',
+        "import { ToolActionForm, type ToolFormController, type UiFormDescriptor } from '@j-tech-sa/taac-ui/solid';",
         '',
         'export function renderSolidSmoke(descriptor: UiFormDescriptor, controller: ToolFormController) {',
         '  return <ToolActionForm descriptor={descriptor} controller={controller} />;',

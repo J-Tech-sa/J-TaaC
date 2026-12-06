@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * @j-tech/taac-ui — React ExecutionReceiptBar Component
+ * @j-tech-sa/taac-ui — React ExecutionReceiptBar Component
  *
  * Displays post-execution cryptographic receipt and 1-click Undo trigger:
  * - Execution digest, hashes, latency, and status badge
@@ -15,7 +15,7 @@
  */
 
 import React, { useSyncExternalStore } from 'react';
-import type { ExecutionReceipt } from '@j-tech/taac';
+import type { ExecutionReceipt } from '@j-tech-sa/taac';
 import type { UiFormDescriptor, TaacUiTheme, TaacComponentSlots } from '../types.ts';
 import { resolveComponentStyleTokens } from '../theme.ts';
 import type { ToolFormController } from '../headless/controller.ts';

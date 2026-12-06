@@ -12,7 +12,7 @@ import {
   createRuntime,
   estimateTokenCount,
   type ToolDefinition,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 import {
   createMcpAdapter,
   mountMcpStreamableHttp,
@@ -20,7 +20,7 @@ import {
   TAAC_POLICIES_RESOURCE_URI,
 } from '../src/index.ts';
 
-describe('@j-tech/taac-mcp v0.3.0 Suite (Annotations, Resources, Streamable HTTP, Transactions, Progress & Elicitation)', () => {
+describe('@j-tech-sa/taac-mcp v0.3.0 Suite (Annotations, Resources, Streamable HTTP, Transactions, Progress & Elicitation)', () => {
   it('exposes accurate ToolAnnotations and RBAC-filtered taac:// Resources across progressive and direct modes', async () => {
     const readTool = defineTool({
       id: 'ledger.readBalance',

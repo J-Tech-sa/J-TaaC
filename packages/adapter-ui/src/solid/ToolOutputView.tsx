@@ -1,4 +1,4 @@
-/** @jsxImportSource @j-tech/taac-ui/solid */
+/** @jsxImportSource @j-tech-sa/taac-ui/solid */
 // SPDX-License-Identifier: Apache-2.0
 import { createEffect, createMemo, createSignal, type JSX } from 'solid-js';
 import type { UiOutputDescriptor, TaacUiTheme, TaacComponentSlots } from '../types.ts';

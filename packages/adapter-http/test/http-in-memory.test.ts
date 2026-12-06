@@ -1,5 +1,5 @@
 /**
- * @j-tech/taac-http In-Memory Test Suite
+ * @j-tech-sa/taac-http In-Memory Test Suite
  *
  * Fast in-memory verification of all 5 endpoints via Hono app.request():
  * 1. GET /taac/catalog (default, compact, full, role-filtered)
@@ -28,8 +28,8 @@ import {
   InMemoryUndoLedger,
   WebCryptoProvider,
   TAAC_ERROR_CODES,
-} from '@j-tech/taac';
-import type { ToolDefinition } from '@j-tech/taac';
+} from '@j-tech-sa/taac';
+import type { ToolDefinition } from '@j-tech-sa/taac';
 
 import { createHttpAdapter } from '../src/adapter.ts';
 import { createTaacClient } from '../src/client.ts';

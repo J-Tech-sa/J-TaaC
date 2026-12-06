@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * @j-tech/taac-ui/solid — 70/20/10 SolidJS UI Adapter
+ * @j-tech-sa/taac-ui/solid — 70/20/10 SolidJS UI Adapter
  *
  * Sovereign human auto-UI components for SolidJS:
  * - <ToolActionForm />: Bilingual form with inline validation and PDPL masking

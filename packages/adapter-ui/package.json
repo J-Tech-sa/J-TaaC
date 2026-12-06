@@ -1,6 +1,6 @@
 {
-  "name": "@j-tech/taac-ui",
-  "version": "0.4.2",
+  "name": "@j-tech-sa/taac-ui",
+  "version": "0.4.3",
   "description": "J-Tech Tools-as-a-Core (J-TaaC) — Human Auto-UI Adapter (TanStack Form + 70/20/10 SolidJS & React)",
   "author": "J-Tech (Saudi Arabia)",
   "type": "module",
@@ -59,7 +59,7 @@
     "prepublishOnly": "node -e \"if(!/pnpm/.test(process.env.npm_execpath||'')){console.error('Publish via pnpm only so workspace:* protocol resolves.');process.exit(1)}\" && pnpm build && pnpm typecheck"
   },
   "dependencies": {
-    "@j-tech/taac": "workspace:*",
+    "@j-tech-sa/taac": "workspace:*",
     "@tanstack/form-core": "^1.33.6",
     "@tanstack/store": "^0.11.3"
   },

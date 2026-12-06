@@ -14,7 +14,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { TaacError } from '@j-tech/taac';
+import { TaacError } from '@j-tech-sa/taac';
 import {
   createSignedSessionEnvelope,
   createSignedSessionEnvelopeSync,

@@ -11,7 +11,7 @@ import {
   createCallerCredentialsPort,
   isCallerCredentialsPort,
   TaacError,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 import {
   createMcpAdapter,
   createMcpStreamableHttpGateway,
@@ -94,7 +94,7 @@ async function buildCredRuntime() {
   return { runtime, seenInvocations };
 }
 
-describe('@j-tech/taac-mcp v0.4.0 Suite (serverVersion 0.4.0 & Ephemeral CallerCredentialsPort)', () => {
+describe('@j-tech-sa/taac-mcp v0.4.0 Suite (serverVersion 0.4.0 & Ephemeral CallerCredentialsPort)', () => {
   it('defaults serverVersion to 0.4.0, attaches non-enumerable credentials, and blocks LLM arg injection in progressive & direct modes', async () => {
     const { runtime, seenInvocations } = await buildCredRuntime();
     const creds = createCallerCredentialsPort({

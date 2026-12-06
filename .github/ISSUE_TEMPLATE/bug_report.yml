@@ -14,14 +14,14 @@ body:
     id: package
     attributes:
       label: Package
-      description: Select the primary @j-tech/taac* package or example affected.
+      description: Select the primary @j-tech-sa/taac* package or example affected.
       options:
-        - "@j-tech/taac"
-        - "@j-tech/taac-http"
-        - "@j-tech/taac-mcp"
-        - "@j-tech/taac-ui"
-        - "@j-tech/taac-j-agent"
-        - "@j-tech/example-zatca-invoice-slice"
+        - "@j-tech-sa/taac"
+        - "@j-tech-sa/taac-http"
+        - "@j-tech-sa/taac-mcp"
+        - "@j-tech-sa/taac-ui"
+        - "@j-tech-sa/taac-j-agent"
+        - "@j-tech-sa/example-zatca-invoice-slice"
         - "Multiple / Cross-Package"
     validations:
       required: true
@@ -30,8 +30,8 @@ body:
     id: package_version
     attributes:
       label: Package Version
-      description: Exact installed version (e.g., 0.4.2 or git commit SHA).
-      placeholder: "0.4.2"
+      description: Exact installed version (e.g., 0.4.3 or git commit SHA).
+      placeholder: "0.4.3"
     validations:
       required: true
 

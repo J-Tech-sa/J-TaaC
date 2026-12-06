@@ -388,7 +388,7 @@ function makeSchemaNodeNullable(node: Record<string, unknown>): Record<string, u
   };
 }
 
-const PII_METADATA_SYM = Symbol.for('@j-tech/taac.pii');
+const PII_METADATA_SYM = Symbol.for('@j-tech-sa/taac.pii');
 
 const INTERNAL_META_KEYS = [
   'pii',

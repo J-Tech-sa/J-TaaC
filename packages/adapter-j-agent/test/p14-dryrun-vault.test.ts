@@ -1,5 +1,5 @@
 /**
- * @j-tech/taac-j-agent — Cold-Worker Multi-Tenant PiiVaultStorePort & Dry-Run RBAC Suite
+ * @j-tech-sa/taac-j-agent — Cold-Worker Multi-Tenant PiiVaultStorePort & Dry-Run RBAC Suite
  *
  * Verifies:
  * 1. Cold ResidentServer / dispatchResidentMessage hydrates pii_ref:<16hex> from PiiVaultStorePort
@@ -28,8 +28,8 @@ import {
   createInMemoryPiiVaultStore,
   TAAC_ERROR_CODES,
   type PiiVaultStorePort,
-} from '@j-tech/taac';
-import { NodeCryptoProvider } from '@j-tech/taac/node';
+} from '@j-tech-sa/taac';
+import { NodeCryptoProvider } from '@j-tech-sa/taac/node';
 import {
   createResidentServer,
   createResidentClient,

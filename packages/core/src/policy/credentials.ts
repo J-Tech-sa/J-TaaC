@@ -13,7 +13,7 @@
 import { TaacError } from '../errors.ts';
 
 /** Brand symbol identifying authentic `CallerCredentialsPort` instances. */
-export const CALLER_CREDENTIALS_SYMBOL = Symbol.for('@j-tech/taac.callerCredentials');
+export const CALLER_CREDENTIALS_SYMBOL = Symbol.for('@j-tech-sa/taac.callerCredentials');
 
 /** Default outbound allowlist of forwarded extra credential headers (`['x-api-key']`). */
 export const DEFAULT_ALLOWED_CREDENTIAL_HEADERS: readonly string[] = Object.freeze([

@@ -1,5 +1,5 @@
 /**
- * @j-tech/taac-ui — SolidJS 70/20/10 Component Lifecycle Test Suite
+ * @j-tech-sa/taac-ui — SolidJS 70/20/10 Component Lifecycle Test Suite
  *
  * Interactive DOM tests executing completely in RAM via happy-dom.
  * Tests:
@@ -21,7 +21,7 @@ import assert from 'node:assert/strict';
 import { register } from 'node:module';
 import { z } from 'zod';
 import { GlobalWindow } from 'happy-dom';
-import { defineTool, pii } from '@j-tech/taac';
+import { defineTool, pii } from '@j-tech-sa/taac';
 
 // Setup module resolver to ensure solid-js & solid-js/web resolve to client dist in RAM DOM
 const loaderCode = `
@@ -69,7 +69,7 @@ const { createToolFormController } = await import('../dist/headless/index.js');
 const { toUiFormDescriptor } = await import('../dist/index.js');
 import type { ToolRuntimeClient } from '../dist/types.js';
 
-describe('SolidJS 70/20/10 UI Components (@j-tech/taac-ui/solid)', () => {
+describe('SolidJS 70/20/10 UI Components (@j-tech-sa/taac-ui/solid)', () => {
   let container: HTMLDivElement;
   let dispose: (() => void) | null | undefined = null;
 

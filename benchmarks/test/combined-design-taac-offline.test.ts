@@ -1,7 +1,7 @@
 /**
  * Goal 1 Offline Combined Tarball Composition Test (`J-TaaC` + `J-Design`)
  *
- * Installs all 5 `@j-tech/taac*` tarballs + all 4 `@j-tech/design*` tarballs via
+ * Installs all 5 `@j-tech-sa/taac*` tarballs + all 4 `@j-tech/design*` tarballs via
  * `pnpm install --offline --ignore-scripts --store-dir <pnpmStoreDir>` (`0` network fetches,
  * `nodeLinker: isolated`, `blockExoticSubdeps: true`), verifies strict TypeScript compilation
  * under `exactOptionalPropertyTypes: true`, and executes React 19 + SolidJS 1.9 + Solid SSR
@@ -27,11 +27,11 @@ const DESIGN_TARBALLS_DIR = process.env.J_DESIGN_TARBALLS_DIR
   : path.join(DESIGN_ROOT, '.tarballs');
 
 const TAAC_TARBALLS = [
-  'j-tech-taac.tgz',
-  'j-tech-taac-http.tgz',
-  'j-tech-taac-j-agent.tgz',
-  'j-tech-taac-mcp.tgz',
-  'j-tech-taac-ui.tgz',
+  'j-tech-sa-taac.tgz',
+  'j-tech-sa-taac-http.tgz',
+  'j-tech-sa-taac-j-agent.tgz',
+  'j-tech-sa-taac-mcp.tgz',
+  'j-tech-sa-taac-ui.tgz',
 ] as const;
 
 const DESIGN_TARBALLS = [
@@ -89,11 +89,11 @@ describe('Combined 9-Tarball Offline Composition (J-TaaC + J-Design)', () => {
         '  "@j-tech/design-icons": "file:./tarballs/j-tech-design-icons.tgz"',
         '  "@j-tech/design-react": "file:./tarballs/j-tech-design-react.tgz"',
         '  "@j-tech/design-solid": "file:./tarballs/j-tech-design-solid.tgz"',
-        '  "@j-tech/taac": "file:./tarballs/j-tech-taac.tgz"',
-        '  "@j-tech/taac-http": "file:./tarballs/j-tech-taac-http.tgz"',
-        '  "@j-tech/taac-j-agent": "file:./tarballs/j-tech-taac-j-agent.tgz"',
-        '  "@j-tech/taac-mcp": "file:./tarballs/j-tech-taac-mcp.tgz"',
-        '  "@j-tech/taac-ui": "file:./tarballs/j-tech-taac-ui.tgz"',
+        '  "@j-tech-sa/taac": "file:./tarballs/j-tech-sa-taac.tgz"',
+        '  "@j-tech-sa/taac-http": "file:./tarballs/j-tech-sa-taac-http.tgz"',
+        '  "@j-tech-sa/taac-j-agent": "file:./tarballs/j-tech-sa-taac-j-agent.tgz"',
+        '  "@j-tech-sa/taac-mcp": "file:./tarballs/j-tech-sa-taac-mcp.tgz"',
+        '  "@j-tech-sa/taac-ui": "file:./tarballs/j-tech-sa-taac-ui.tgz"',
         '  "@hono/node-server": "2.1.6"',
         '  "pkce-challenge": "5.0.1"',
         '',
@@ -111,11 +111,11 @@ describe('Combined 9-Tarball Offline Composition (J-TaaC + J-Design)', () => {
           '@j-tech/design-icons': 'file:./tarballs/j-tech-design-icons.tgz',
           '@j-tech/design-react': 'file:./tarballs/j-tech-design-react.tgz',
           '@j-tech/design-solid': 'file:./tarballs/j-tech-design-solid.tgz',
-          '@j-tech/taac': 'file:./tarballs/j-tech-taac.tgz',
-          '@j-tech/taac-http': 'file:./tarballs/j-tech-taac-http.tgz',
-          '@j-tech/taac-j-agent': 'file:./tarballs/j-tech-taac-j-agent.tgz',
-          '@j-tech/taac-mcp': 'file:./tarballs/j-tech-taac-mcp.tgz',
-          '@j-tech/taac-ui': 'file:./tarballs/j-tech-taac-ui.tgz',
+          '@j-tech-sa/taac': 'file:./tarballs/j-tech-sa-taac.tgz',
+          '@j-tech-sa/taac-http': 'file:./tarballs/j-tech-sa-taac-http.tgz',
+          '@j-tech-sa/taac-j-agent': 'file:./tarballs/j-tech-sa-taac-j-agent.tgz',
+          '@j-tech-sa/taac-mcp': 'file:./tarballs/j-tech-sa-taac-mcp.tgz',
+          '@j-tech-sa/taac-ui': 'file:./tarballs/j-tech-sa-taac-ui.tgz',
           '@types/node': '22.20.5',
           '@types/react': '19.3.0',
           '@types/react-dom': '19.3.0',
@@ -148,9 +148,9 @@ describe('Combined 9-Tarball Offline Composition (J-TaaC + J-Design)', () => {
       fs.writeFileSync(path.join(tempRoot, 'tsconfig.json'), JSON.stringify(tsconfigJson, null, 2) + '\n', 'utf8');
 
       const sharedToolTs = `
-import { z, defineTool, pii, createRegistry, createRuntime, InMemoryUndoLedger } from '@j-tech/taac';
-import { toUiFormDescriptor, createToolFormController } from '@j-tech/taac-ui';
-import type { ToolRuntimeClient } from '@j-tech/taac-ui';
+import { z, defineTool, pii, createRegistry, createRuntime, InMemoryUndoLedger } from '@j-tech-sa/taac';
+import { toUiFormDescriptor, createToolFormController } from '@j-tech-sa/taac-ui';
+import type { ToolRuntimeClient } from '@j-tech-sa/taac-ui';
 
 export const RAW_NAT_ID = '1098765432';
 export const RAW_IBAN = 'SA0380000000608010167519';
@@ -248,7 +248,7 @@ import { createRoot } from 'react-dom/client';
 import { Window } from 'happy-dom';
 import { defineDesignMode, toTaacUiTheme } from '@j-tech/design';
 import { DesignModeProvider, createTaacDesignSlots } from '@j-tech/design-react';
-import { ToolActionFlow, ToolOutputView } from '@j-tech/taac-ui/react';
+import { ToolActionFlow, ToolOutputView } from '@j-tech-sa/taac-ui/react';
 import { createProfileFixture, RAW_IBAN, RAW_NAT_ID } from './shared-tool.js';
 
 const win = new Window({ url: 'http://localhost:3000' });
@@ -382,7 +382,7 @@ import { render as solidRender } from 'solid-js/web';
 import { Window } from 'happy-dom';
 import { defineDesignMode, toTaacUiTheme } from '@j-tech/design';
 import { DesignModeProvider, createTaacDesignSlots } from '@j-tech/design-solid';
-import { ToolActionFlow, ToolOutputView } from '@j-tech/taac-ui/solid';
+import { ToolActionFlow, ToolOutputView } from '@j-tech-sa/taac-ui/solid';
 import { createProfileFixture, RAW_IBAN, RAW_NAT_ID } from './shared-tool.js';
 
 const win = new Window({ url: 'http://localhost:3000' });
@@ -476,7 +476,7 @@ import assert from 'node:assert/strict';
 import { isServer, renderToString } from 'solid-js/web';
 import { defineDesignMode, toTaacUiTheme } from '@j-tech/design';
 import { DesignModeProvider, createTaacDesignSlots } from '@j-tech/design-solid';
-import { ToolActionFlow, ToolOutputView } from '@j-tech/taac-ui/solid';
+import { ToolActionFlow, ToolOutputView } from '@j-tech-sa/taac-ui/solid';
 import { createProfileFixture } from './shared-tool.js';
 
 assert.equal(isServer, true);
@@ -515,7 +515,7 @@ console.log(JSON.stringify({ solidSsrOk: true }));
       const solidViteCheckTsx = `/** @jsxImportSource solid-js */
 import { defineDesignMode, toTaacUiTheme } from '@j-tech/design';
 import { DesignModeProvider, createTaacDesignSlots } from '@j-tech/design-solid';
-import { ToolActionFlow, ToolOutputView } from '@j-tech/taac-ui/solid';
+import { ToolActionFlow, ToolOutputView } from '@j-tech-sa/taac-ui/solid';
 import { createProfileFixture } from './shared-tool.js';
 
 export async function verifySolidJsxTypes() {

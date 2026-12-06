@@ -26,7 +26,7 @@ if (!globalThis.crypto) {
 
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import type { McpContextOverrides } from '@j-tech/taac-mcp';
+import type { McpContextOverrides } from '@j-tech-sa/taac-mcp';
 import {
   createZatcaMcpServer,
   SqliteSliceRepository,

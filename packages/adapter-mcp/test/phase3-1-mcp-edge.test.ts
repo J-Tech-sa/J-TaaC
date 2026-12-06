@@ -8,7 +8,7 @@ import {
   createRegistry,
   createRuntime,
   InMemoryUndoLedger,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 import {
   createMcpAdapter,
   createMcpStreamableHttpGateway,

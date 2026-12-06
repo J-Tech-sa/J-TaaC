@@ -34,7 +34,7 @@ describe('Phase 6 Section 4 — 50-Tool Cold-Boot Scale & Cross-Repo Tarball Lin
     assert.equal(report.scale50.sqliteWalDryRunExecuteUndoLatencyMs.count, 50);
     assert.equal(report.scale50.sqliteWalDiskPiiLeakBytes, 0);
 
-    // Part B: External sibling-repo consumer workspace over .tarballs/j-tech-taac*.tgz
+    // Part B: External sibling-repo consumer workspace over .tarballs/j-tech-sa-taac*.tgz
     assert.equal(report.externalLink.tarballsVerifiedCount, 5);
     assert.ok(report.externalLink.tarballsTotalBytes > 100_000);
     assert.equal(report.externalLink.isolatedNodeLinkerVerified, true);

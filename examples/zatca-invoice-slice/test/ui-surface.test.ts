@@ -18,7 +18,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { GlobalWindow, Window } from 'happy-dom';
-import { PiiSessionVault } from '@j-tech/taac';
+import { PiiSessionVault } from '@j-tech-sa/taac';
 import {
   NEUTRAL_THEME,
   DEFAULT_TAAC_THEME,
@@ -32,7 +32,7 @@ import {
   maskSaudiIban,
   maskPhone,
   maskEmail,
-} from '@j-tech/taac-ui';
+} from '@j-tech-sa/taac-ui';
 import {
   generateDashboardHtml,
   createZatcaUiApp,
@@ -988,7 +988,7 @@ describe('ZATCA Invoice Slice — 70/20/10 Human Auto-UI Surface', () => {
     }
 
     // Verify array sub-field boolean defaultValue 'false' does NOT render checked attribute
-    const { defineTool, createRegistry, createRuntime } = await import('@j-tech/taac');
+    const { defineTool, createRegistry, createRuntime } = await import('@j-tech-sa/taac');
     const { z } = await import('zod');
     const boolSubTool = defineTool({
       id: 'slice.boolsub',

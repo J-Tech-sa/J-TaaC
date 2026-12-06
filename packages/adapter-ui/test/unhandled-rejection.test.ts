@@ -1,5 +1,5 @@
 /**
- * @j-tech/taac-ui — Unhandled Promise Rejections & Event Handler Resilience Test Suite
+ * @j-tech-sa/taac-ui — Unhandled Promise Rejections & Event Handler Resilience Test Suite
  *
  * Verifies ADV-02 / ADV-03:
  * When controller.undo(), controller.execute(), or controller.dryRun() throws an error,
@@ -17,7 +17,7 @@ import { z } from 'zod';
 import { GlobalWindow } from 'happy-dom';
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { defineTool } from '@j-tech/taac';
+import { defineTool } from '@j-tech-sa/taac';
 
 // Setup module resolver for solid-js in RAM DOM
 const loaderCode = `

@@ -1,10 +1,10 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { z } from 'zod';
-import { defineTool, pii } from '@j-tech/taac';
+import { defineTool, pii } from '@j-tech-sa/taac';
 import { toUiFormDescriptor } from '../dist/index.js';
 
-describe('toUiFormDescriptor Compiler via @j-tech/taac-ui', () => {
+describe('toUiFormDescriptor Compiler via @j-tech-sa/taac-ui', () => {
   test('compiles primitive fields and constraints', () => {
     const tool = defineTool({
       id: 'customer.register',

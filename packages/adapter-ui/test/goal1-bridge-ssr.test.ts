@@ -1,5 +1,5 @@
 /**
- * @j-tech/taac-ui — Goal 1 Bridge, Parity & SolidJS Pure Node SSR Behavioral Tests
+ * @j-tech-sa/taac-ui — Goal 1 Bridge, Parity & SolidJS Pure Node SSR Behavioral Tests
  *
  * Pure behavioral verification (0 fs.readFileSync source grepping):
  * 1. Pure Node SSR `renderToString` (`isServer === true`, 0 DOM globals) across all 5 SolidJS components
@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { GlobalWindow } from 'happy-dom';
 import type { Root } from 'react-dom/client';
-import { defineTool, pii, createRegistry, createRuntime } from '@j-tech/taac';
+import { defineTool, pii, createRegistry, createRuntime } from '@j-tech-sa/taac';
 import type {
   TaacComponentSlots,
   TaacUiTheme,
@@ -130,7 +130,7 @@ describe('Goal 1 Bridge, Slot Parity, Sanitization & SolidJS SSR', () => {
       import assert from 'node:assert/strict';
       import { z } from 'zod';
       import { isServer, renderToString } from 'solid-js/web';
-      import { defineTool, pii, createRegistry, createRuntime } from '@j-tech/taac';
+      import { defineTool, pii, createRegistry, createRuntime } from '@j-tech-sa/taac';
       import { toUiFormDescriptor, createToolFormController } from './dist/index.js';
       import {
         ToolActionForm,

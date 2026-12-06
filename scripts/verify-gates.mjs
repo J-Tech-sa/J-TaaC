@@ -5,7 +5,7 @@
  * Enforces:
  * 1. Gate J Permissive License Compliance (MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC,
  *    0BSD, BlueOak-1.0.0, CC0-1.0, Unlicense) on all third-party dependencies while
- *    requiring Apache-2.0 on all public @j-tech/* packages (UNLICENSED forbidden on public packages).
+ *    requiring Apache-2.0 on all public @j-tech-sa/* packages (UNLICENSED forbidden on public packages).
  * 2. Zero-Trust Non-PRC Supply-Chain Package & Lockfile Denylist (pnpm-lock.yaml audited
  *    directly without requiring node_modules/: sha512- integrity, npmjs-only tarballs,
  *    no exotic URLs, no workspace escapes, expanded PRC domain/package checks).
@@ -380,7 +380,7 @@ function checkForbiddenPackageName(pkgName, contextLabel, outViolations) {
       outViolations.push(`[ERR_PRC_ORIGIN_DENIED] Forbidden PRC package "${pkgName}" in ${contextLabel}`);
     }
   }
-  if (/^@j-tech\/design/.test(pkgName)) {
+  if (/^@j-tech(?:-sa)?\/design/.test(pkgName)) {
     outViolations.push(`[ZERO-COUPLING] Runtime/package coupling to "${pkgName}" forbidden in ${contextLabel}`);
   }
 }
@@ -670,19 +670,19 @@ function auditPackageJsonObject(pkg, options = {}) {
   const normRelPath = relPath.replace(/\\/g, '/');
   const pkgDir = options.pkgDir;
   const outViolations = [];
-  const isInternal = typeof pkg?.name === 'string' && pkg.name.startsWith('@j-tech/');
+  const isInternal = typeof pkg?.name === 'string' && (pkg.name.startsWith('@j-tech-sa/') || pkg.name.startsWith('@j-tech/'));
 
   if (isInternal) {
     const isPublicInternal = /^packages\/[^/]+\/package\.json$/.test(normRelPath) || pkg.private !== true;
     if (isPublicInternal) {
       if (pkg.license !== 'Apache-2.0') {
         outViolations.push(
-          `[PUBLIC-LICENSE] Publishable @j-tech/* package ${normRelPath} must declare "license": "Apache-2.0" (UNLICENSED forbidden; found "${pkg.license ?? 'missing'}")`
+          `[PUBLIC-LICENSE] Publishable @j-tech-sa/* package ${normRelPath} must declare "license": "Apache-2.0" (UNLICENSED forbidden; found "${pkg.license ?? 'missing'}")`
         );
       }
     } else if (pkg.license !== 'UNLICENSED' && pkg.license !== 'Apache-2.0') {
       outViolations.push(
-        `[PRIVATE-LICENSE] Internal @j-tech/* package ${normRelPath} must declare "license": "UNLICENSED" or "Apache-2.0" (found "${pkg.license ?? 'missing'}")`
+        `[PRIVATE-LICENSE] Internal @j-tech-sa/* package ${normRelPath} must declare "license": "UNLICENSED" or "Apache-2.0" (found "${pkg.license ?? 'missing'}")`
       );
     }
     if (/^packages\/[^/]+\/package\.json$/.test(normRelPath)) {
@@ -746,7 +746,7 @@ function auditPackageJsonObject(pkg, options = {}) {
   };
   for (const [depName, spec] of Object.entries(allDeps)) {
     checkForbiddenPackageName(depName, normRelPath, outViolations);
-    if (/^packages\/[^/]+\/package\.json$/.test(normRelPath) && /^@j-tech\/design\b/.test(depName)) {
+    if (/^packages\/[^/]+\/package\.json$/.test(normRelPath) && /^@j-tech(?:-sa)?\/design\b/.test(depName)) {
       outViolations.push(
         `[ZERO-COUPLING] Runtime/package coupling to "${depName}" forbidden in ${normRelPath}`
       );
@@ -1168,7 +1168,7 @@ function runCliVerification(rootDir = ROOT) {
             const pkgJsonPath = path.join(target, 'package.json');
             if (!fs.existsSync(pkgJsonPath)) continue;
             const pkg = JSON.parse(fs.readFileSync(pkgJsonPath, 'utf8'));
-            if (typeof pkg.name === 'string' && pkg.name.startsWith('@j-tech/')) continue;
+            if (typeof pkg.name === 'string' && (pkg.name.startsWith('@j-tech-sa/') || pkg.name.startsWith('@j-tech/'))) continue;
             const lic = typeof pkg.license === 'string' ? pkg.license : pkg.license?.type;
             if (!lic || !lic.trim()) {
               violations.push(

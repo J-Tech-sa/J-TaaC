@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * @j-tech/taac — J-Tech Tools-as-a-Core (Isomorphic Core)
+ * @j-tech-sa/taac — J-Tech Tools-as-a-Core (Isomorphic Core)
  *
  * 100% browser-bundler-safe entrypoint.
  * Zero node:* imports.

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * @j-tech/taac-http — J-Tech Tools-as-a-Core (HTTP / REST & OpenAPI 3.1 Wire Adapter)
+ * @j-tech-sa/taac-http — J-Tech Tools-as-a-Core (HTTP / REST & OpenAPI 3.1 Wire Adapter)
  *
  * Exposes thin MIT wire seam over Hono and self-contained OpenAPI 3.1 generator.
  */

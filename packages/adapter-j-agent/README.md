@@ -1,8 +1,8 @@
-# `@j-tech/taac-j-agent`
+# `@j-tech-sa/taac-j-agent`
 
-> **Sub-`0.08 ms` Mode `0660` Unix Domain Socket (`UDS`) wire bridge connecting any standalone `@j-tech/taac` runtime to on-premises `J-Agent` (`12B` – `1T+`) for `$0.00` token COGS and `0.0 B` WAN egress.**
+> **Sub-`0.08 ms` Mode `0660` Unix Domain Socket (`UDS`) wire bridge connecting any standalone `@j-tech-sa/taac` runtime to on-premises `J-Agent` (`12B` – `1T+`) for `$0.00` token COGS and `0.0 B` WAN egress.**
 
-`@j-tech/taac-j-agent` provides the authenticated `UDS` server/client, semantic `ToolRouterPort` (`128D` MRL + bilingual `AR/EN` BM25), progressive compact-catalog and on-demand schema hydration seam helpers, and zero-residue clean eject — with **zero runtime dependency** on `J-Agent` being installed.
+`@j-tech-sa/taac-j-agent` provides the authenticated `UDS` server/client, semantic `ToolRouterPort` (`128D` MRL + bilingual `AR/EN` BM25), progressive compact-catalog and on-demand schema hydration seam helpers, and zero-residue clean eject — with **zero runtime dependency** on `J-Agent` being installed.
 
 ---
 
@@ -28,7 +28,7 @@
 ## Installation
 
 ```bash
-pnpm add @j-tech/taac-j-agent @j-tech/taac
+pnpm add @j-tech-sa/taac-j-agent @j-tech-sa/taac
 ```
 
 > **Note:** Node.js `>= 22.0.0` server/IPC adapter.
@@ -45,7 +45,7 @@ import {
   getFilteredZoneACatalog,
   resolveTaacAppSocketPath,
   ejectResidentBridge,
-} from '@j-tech/taac-j-agent';
+} from '@j-tech-sa/taac-j-agent';
 import { runtime, registry, type BillingToolMap } from './tools.js';
 
 export async function startResidentBridge(secret: string) {

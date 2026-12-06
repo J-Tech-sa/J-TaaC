@@ -19,7 +19,7 @@ import {
   type UndoLedger,
   type CryptoProvider,
   type PiiSessionVault,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 import type { SlicePorts } from './ports/interfaces.ts';
 import { customerRegisterTool } from './tools/customer-register.ts';
 import { customerLookupTool } from './tools/customer-lookup.ts';

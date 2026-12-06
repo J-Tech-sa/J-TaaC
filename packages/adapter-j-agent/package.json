@@ -1,6 +1,6 @@
 {
-  "name": "@j-tech/taac-j-agent",
-  "version": "0.4.2",
+  "name": "@j-tech-sa/taac-j-agent",
+  "version": "0.4.3",
   "description": "J-Tech Tools-as-a-Core (J-TaaC) — Scale 2 Resident J-Agent UDS Wire Adapter",
   "author": "J-Tech (Saudi Arabia)",
   "type": "module",
@@ -34,7 +34,7 @@
     "prepublishOnly": "node -e \"if(!/pnpm/.test(process.env.npm_execpath||'')){console.error('Publish via pnpm only so workspace:* protocol resolves.');process.exit(1)}\" && pnpm build && pnpm typecheck"
   },
   "dependencies": {
-    "@j-tech/taac": "workspace:*"
+    "@j-tech-sa/taac": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

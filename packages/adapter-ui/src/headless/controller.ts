@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-// @j-tech/taac-ui — Headless ToolFormController (< 200 LOC, Zero node:* imports)
+// @j-tech-sa/taac-ui — Headless ToolFormController (< 200 LOC, Zero node:* imports)
 import { FormApi } from '@tanstack/form-core';
 import { Store } from '@tanstack/store';
-import { compileDryRunFeedback, type DryRunReceipt, type DryRunRevisionFeedback, type ExecutionReceipt, type ToolDefinition, type BlobUploadPort } from '@j-tech/taac';
+import { compileDryRunFeedback, type DryRunReceipt, type DryRunRevisionFeedback, type ExecutionReceipt, type ToolDefinition, type BlobUploadPort } from '@j-tech-sa/taac';
 import type { RejectPreviewOptions, ToolFormState, ToolFormControllerOptions, ToolFormSubscriber, ToolRuntimeClient } from '../types.ts';
 import { sanitizeUiErrorMessage, seedDefaultFormValues } from './helpers.ts';
 

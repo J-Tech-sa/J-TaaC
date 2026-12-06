@@ -22,7 +22,7 @@ import {
   type TransactionCommitReceipt,
   type TransactionBatchStep,
   type TypedTransactionBatchStep,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 import type {
   CompatibleResidentIpcMessage,
   CompatibleSessionEnvelope,

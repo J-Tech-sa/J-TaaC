@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * @j-tech/taac-http — Zero-Dependency OpenAPI 3.0 & 3.1 Tool Draft Parser
+ * @j-tech-sa/taac-http — Zero-Dependency OpenAPI 3.0 & 3.1 Tool Draft Parser
  *
  * Parses OpenAPI 3.0 / 3.1 JSON objects or strings into deterministic `OpenApiToolDraft[]`
  * contracts with:
@@ -23,7 +23,7 @@ import {
   type ToolReversibility,
   type UiOutputColumn,
   type UiOutputDescriptor,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 import {
   isAlwaysBlockedSsrfHost,
   isHostAllowlisted,

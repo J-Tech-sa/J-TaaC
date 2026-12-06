@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * @j-tech/taac-j-agent — J-Tech Tools-as-a-Core (J-Agent Wire Adapter)
+ * @j-tech-sa/taac-j-agent — J-Tech Tools-as-a-Core (J-Agent Wire Adapter)
  *
  * Standalone Scale 2 Resident J-Agent UDS Wire Adapter:
  * - Mode 0660 Unix Domain Socket Server / Client with NDJSON (\n) framing

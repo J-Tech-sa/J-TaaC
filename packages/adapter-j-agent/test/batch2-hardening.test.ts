@@ -13,8 +13,8 @@ import {
   InMemoryUndoLedger,
   TaacError,
   TAAC_ERROR_CODES,
-} from '@j-tech/taac';
-import { NodeCryptoProvider } from '@j-tech/taac/node';
+} from '@j-tech-sa/taac';
+import { NodeCryptoProvider } from '@j-tech-sa/taac/node';
 import {
   createResidentServer,
   createResidentClient,

@@ -34,8 +34,8 @@ import {
   TaacError,
   type ExecutionReceipt,
   type ToolDefinition,
-} from '@j-tech/taac';
-import { NodeCryptoProvider } from '@j-tech/taac/node';
+} from '@j-tech-sa/taac';
+import { NodeCryptoProvider } from '@j-tech-sa/taac/node';
 import {
   ResidentServer,
   createResidentServer,
@@ -57,7 +57,7 @@ import {
   getFilteredZoneACatalog,
 } from '../src/index.ts';
 
-describe('Phase 13 Wave 3 Stage 3.1 — @j-tech/taac-j-agent Hardening', () => {
+describe('Phase 13 Wave 3 Stage 3.1 — @j-tech-sa/taac-j-agent Hardening', () => {
   let tmpDir: string;
   let socketPath: string;
   const secret = 'stage-3-1-primary-secret-key-2026-32b';

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * @j-tech/taac-mcp — Thin Wire Adapter Seam (< 200 LOC)
+ * @j-tech-sa/taac-mcp — Thin Wire Adapter Seam (< 200 LOC)
  *
  * Wraps @modelcontextprotocol/sdk Server to expose J-TaaC tools over MCP wire protocol:
  * - Progressive Disclosure (Zone A <= 15 tok/tool compact index + bilingual < 250 tok ranker + Zone B <= 850 tok)
@@ -22,7 +22,7 @@ import {
   PiiSessionVault,
   type Runtime,
   type Role,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 import type { McpAdapter, McpAdapterOptions } from './types.ts';
 import {
   PROGRESSIVE_TOOLS,
@@ -43,7 +43,7 @@ import { registerMcpResources } from './resources.ts';
 import { executeMcpTransaction, maybeElicitLaw4Confirmation } from './elicitation.ts';
 
 /**
- * Creates a `@j-tech/taac-mcp` wire adapter wrapping `@modelcontextprotocol/sdk` `Server`
+ * Creates a `@j-tech-sa/taac-mcp` wire adapter wrapping `@modelcontextprotocol/sdk` `Server`
  * to expose a J-TaaC runtime over `stdio` or custom MCP transports.
  */
 export function createMcpAdapter(runtime: Runtime<any>, options?: McpAdapterOptions): McpAdapter {

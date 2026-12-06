@@ -6,11 +6,11 @@
     "rootDir": "../../..",
     "baseUrl": "../../..",
     "paths": {
-      "@j-tech/taac": ["./packages/core/dist/index.d.ts"],
-      "@j-tech/taac/node": ["./packages/core/dist/node/index.d.ts"],
-      "@j-tech/taac-http": ["./packages/adapter-http/dist/index.d.ts"],
-      "@j-tech/taac-mcp": ["./packages/adapter-mcp/dist/index.d.ts"],
-      "@j-tech/taac-j-agent": ["./packages/adapter-j-agent/dist/index.d.ts"],
+      "@j-tech-sa/taac": ["./packages/core/dist/index.d.ts"],
+      "@j-tech-sa/taac/node": ["./packages/core/dist/node/index.d.ts"],
+      "@j-tech-sa/taac-http": ["./packages/adapter-http/dist/index.d.ts"],
+      "@j-tech-sa/taac-mcp": ["./packages/adapter-mcp/dist/index.d.ts"],
+      "@j-tech-sa/taac-j-agent": ["./packages/adapter-j-agent/dist/index.d.ts"],
       "zod": ["./node_modules/zod/index.d.ts"],
       "hono": ["./node_modules/hono/dist/types/index.d.ts"]
     }

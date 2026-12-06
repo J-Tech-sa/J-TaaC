@@ -8,7 +8,7 @@ import {
   createRegistry,
   createRuntime,
   InMemoryUndoLedger,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 import { createHttpAdapter, generateOpenApiSpec } from '../src/index.ts';
 
 describe('Phase 13 Wave 3 Stage 3.2 — OpenAPI Zod v4 Cross-Package Parity (JTAC-17)', () => {

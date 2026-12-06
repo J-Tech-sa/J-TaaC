@@ -24,7 +24,7 @@ Report suspected vulnerabilities privately using one of the following channels:
 2. **Direct Security Contact:** Email `security@j-tech.sa` with subject prefix `[SECURITY][J-TaaC]`.
 
 ### What to Include (Synthetic Data Only)
-- Affected package(s) (`@j-tech/taac`, `@j-tech/taac-http`, `@j-tech/taac-mcp`, `@j-tech/taac-ui`, `@j-tech/taac-j-agent`) and exact version.
+- Affected package(s) (`@j-tech-sa/taac`, `@j-tech-sa/taac-http`, `@j-tech-sa/taac-mcp`, `@j-tech-sa/taac-ui`, `@j-tech-sa/taac-j-agent`) and exact version.
 - Minimal deterministic reproduction steps or unit test using **100% synthetic test data (`0` real citizen National IDs, Iqamas, IBANs, phone numbers, or production secrets)**.
 - Expected fail-closed behavior vs. observed behavior, plus impact assessment (RBAC bypass, PII leak, replay, TOCTOU drift, or framing DoS).
 
@@ -39,10 +39,10 @@ Report suspected vulnerabilities privately using one of the following channels:
 
 ### Trust Boundaries
 
-- **Boundary 1 — Untrusted External Callers to HTTP / MCP Gateways:** Browsers, third-party API callers, and remote LLM clients connect to `@j-tech/taac-http` (`createHttpAdapter`) and `@j-tech/taac-mcp` (`createMcpStreamableHttpGateway` / `createMcpAdapter`). All incoming headers (`x-caller-*`, `Host`, `Origin`, `Sec-Fetch-Site`, `Content-Type`), JSON bodies, query parameters, and LLM tool arguments cross an untrusted boundary and are rejected unless verified by an authoritative `contextFactory` and structural request guards.
+- **Boundary 1 — Untrusted External Callers to HTTP / MCP Gateways:** Browsers, third-party API callers, and remote LLM clients connect to `@j-tech-sa/taac-http` (`createHttpAdapter`) and `@j-tech-sa/taac-mcp` (`createMcpStreamableHttpGateway` / `createMcpAdapter`). All incoming headers (`x-caller-*`, `Host`, `Origin`, `Sec-Fetch-Site`, `Content-Type`), JSON bodies, query parameters, and LLM tool arguments cross an untrusted boundary and are rejected unless verified by an authoritative `contextFactory` and structural request guards.
 - **Boundary 2 — LLM / Model Context vs. Process RAM:** Model prompts, MCP `CallToolResult` payloads, UDS frames, error responses, telemetry spans, and `SqliteWalUndoLedger` disk storage sit outside the raw PII trust boundary; `PiiSessionVault` detokenizes `pii_ref:<16hex>` handles strictly in process RAM inside `execute()` / `dryRun()` after schema/RBAC verification.
 - **Boundary 3 — Runtime to Outbound Upstream Services (`RestProxyPort`) & Untrusted Specs (`parseOpenApiToToolDrafts`):** Outbound proxy calls and ingested OpenAPI 3.0/3.1 specifications cross an SSRF, credential-leakage, and resource-exhaustion boundary enforced by `validateProxyTargetUrl()`, DNS-rebinding lookups, `allowedCredentialOrigins`, and OpenAPI expansion budgets.
-- **Boundary 4 — Host `J-Agent` IPC (`@j-tech/taac-j-agent`):** Local Mode `0660` Unix Domain Sockets (`RFC 8785` JCS + `HMAC-SHA256` envelopes) authenticate local resident callers within per-UID `0700` directories while enforcing `plane-1` isolation and non-replay guarantees.
+- **Boundary 4 — Host `J-Agent` IPC (`@j-tech-sa/taac-j-agent`):** Local Mode `0660` Unix Domain Sockets (`RFC 8785` JCS + `HMAC-SHA256` envelopes) authenticate local resident callers within per-UID `0700` directories while enforcing `plane-1` isolation and non-replay guarantees.
 
 ### Attacker Capabilities
 
@@ -67,12 +67,12 @@ Report suspected vulnerabilities privately using one of the following channels:
 3. **TOCTOU State-Drift Lock & Escalation Gates:**
    - `dryRunApprovalToken` binds `HMAC-SHA256` over RFC 8785 JCS of `(tenantId, callerId, toolId, inputHash, preconditionStateHash, expiresAtUnixMs)`. Concurrent record drift aborts with `409 ERR_DRYRUN_STATE_DRIFT`.
    - Mutating `execute()` records a single-use `UndoToken` (`409 ERR_ALREADY_UNDONE` on replay); multi-tool `TransactionScope` sagas issue `groupUndoToken` (`grp_undo_...`) with `LIFO` rollback; high-risk tools enforce `requiresStepUp` and `irreversibleReason` supervisor confirmation.
-4. **Mode `0660` UDS Bridge Security (`@j-tech/taac-j-agent`):**
+4. **Mode `0660` UDS Bridge Security (`@j-tech-sa/taac-j-agent`):**
    - Uses `XDG_RUNTIME_DIR` or a per-UID `0700` directory verified via `fs.lstatSync()` (rejecting symlinks/foreign ownership) before binding Mode `0660` sockets (`4 MB` `ERR_FRAME_OVERFLOW` NDJSON cap).
    - Verifies both flat and nested `v: 1` `CompatibleSessionEnvelope` frames via `RFC 8785` JCS + constant-time `crypto.timingSafeEqual` `HMAC-SHA256`, `<= 60s` max TTL (`5s` skew tolerance), and fail-closed `NonceReplayCache` (`403 ERR_REPLAYED_NONCE` / `429 ERR_NONCE_CACHE_SATURATED`).
    - Strictly rejects `plane-1` dispatches (`403_PLANE_ISOLATION_VIOLATION`) and preserves shared workstation SHM segments during `ejectResidentBridge()`.
 5. **Opt-In Cross-Origin Credential Forwarding (`forwardCallerCredentials: false` & `allowedCredentialOrigins`):**
-   - `forwardCallerCredentials` defaults to `false` across HTTP (`@j-tech/taac-http`), MCP (`@j-tech/taac-mcp`), and UDS (`@j-tech/taac-j-agent`); request-body `callerCredentials` injection is rejected with `403 ERR_RBAC_DENIED`.
+   - `forwardCallerCredentials` defaults to `false` across HTTP (`@j-tech-sa/taac-http`), MCP (`@j-tech-sa/taac-mcp`), and UDS (`@j-tech-sa/taac-j-agent`); request-body `callerCredentials` injection is rejected with `403 ERR_RBAC_DENIED`.
    - When explicitly enabled, credentials reside in a non-enumerable `CallerCredentialsPort` (`0` JSON leakage, stripped from errors/logs via `stripCallerCredentialsDeep` / `scrubCredentialsFromError`), and `cookie` plus CSRF headers (`x-csrf-token`, `x-xsrf-token`) remain omitted unless explicitly opted in (`{ includeCookie: true, includeCsrf: true }` / `allowCookieForwarding: true`).
    - Outbound `RestProxyPort` (`createRestProxyPort`) refuses to attach forwarded credentials unless the target upstream origin strictly matches `allowedCredentialOrigins`.
 6. **Outbound `RestProxyPort` SSRF & Response-Flood Defense (`403 ERR_PROXY_SSRF_DENIED`):**
@@ -85,7 +85,7 @@ Report suspected vulnerabilities privately using one of the following channels:
    - Defaults `trustVendorExtensions` to `false` (blocking untrusted `x-taac-*` role/plane/reversibility overrides), rejects Swagger 2.0, filters `__proto__` / `constructor` / `prototype` keys, and validates `servers[0].url` against `allowedServerHosts` and always-blocked SSRF hosts.
 8. **Streamable HTTP MCP DNS-Rebinding & HTTP CSRF Checks:**
    - `createMcpStreamableHttpGateway()` enables DNS-rebinding protection by default (`enableDnsRebindingProtection !== false`), rejecting non-allowlisted `Host` headers (`allowedHosts` defaults to `['localhost', '127.0.0.1', '[::1]', '::1']`, ignoring `'*'`) and invalid/cross-origin `Origin` headers (`allowedOrigins` or strict same-host/port match) with `403 ERR_RBAC_DENIED`, while enforcing canonical `JSON.stringify([tenantId, callerId])` session-owner binding and `AsyncLocalStorage` per-request isolation.
-   - `@j-tech/taac-http` (`createHttpAdapter`) enforces `Content-Type: application/json` (`+json`) (`415 ERR_UNSUPPORTED_MEDIA_TYPE`), `maxBodyBytes` (`1 MB` default -> `413 ERR_PAYLOAD_TOO_LARGE`), and `enforcePostCsrfGuard` (`Origin` allowlist/same-origin check + `Sec-Fetch-Site: cross-site` block -> `403 ERR_FORBIDDEN`) on all `POST` endpoints (`csrfProtection: true` default).
+   - `@j-tech-sa/taac-http` (`createHttpAdapter`) enforces `Content-Type: application/json` (`+json`) (`415 ERR_UNSUPPORTED_MEDIA_TYPE`), `maxBodyBytes` (`1 MB` default -> `413 ERR_PAYLOAD_TOO_LARGE`), and `enforcePostCsrfGuard` (`Origin` allowlist/same-origin check + `Sec-Fetch-Site: cross-site` block -> `403 ERR_FORBIDDEN`) on all `POST` endpoints (`csrfProtection: true` default).
 9. **Example Dev `/ui` Cookie Session Scoping vs. Fail-Closed Production `contextFactory`:**
    - When `startZatcaUnifiedServer()` in `examples/zatca-invoice-slice` runs without a custom `httpContextFactory` (`enableUiSessionAuth !== false`), `GET /`, `GET /ui`, and `GET /dashboard` issue an `HttpOnly; SameSite=Lax; Path=/` cookie (`taac_ui_session`) signed with `HMAC-SHA256` (`systemSecret`) and bound to a per-boot `uiSessionNonce`, rejecting `Sec-Fetch-Site: cross-site` and non-matching `Origin` headers while keeping `allowUnverifiedClaimsForDev: false`.
    - Supplying an explicit `httpContextFactory` disables the example `/ui` dev cookie automatically (`uiSessionAuthEnabled = false`). Production deployments must never ship the example dev cookie or `allowUnverifiedClaimsForDev: true`, and must bind authoritative `contextFactory` (`httpContextFactory` / `mcpContextFactory`) handlers that verify signed Bearer tokens or server-side `HttpOnly` sessions and fail closed (`403 ERR_RBAC_DENIED`) when missing or invalid.

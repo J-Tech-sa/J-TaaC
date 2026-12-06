@@ -1,5 +1,5 @@
 {
-  "name": "@j-tech/example-zatca-invoice-slice",
+  "name": "@j-tech-sa/example-zatca-invoice-slice",
   "version": "0.1.0",
   "private": true,
   "description": "J-Tech Tools-as-a-Core (J-TaaC) — Saudi ZATCA Phase-2 E-Invoicing & Billing Reference Slice",
@@ -20,11 +20,11 @@
     "test": "node --test --test-concurrency=1 'test/**/*.test.ts'"
   },
   "dependencies": {
-    "@j-tech/taac": "workspace:*",
-    "@j-tech/taac-http": "workspace:*",
-    "@j-tech/taac-j-agent": "workspace:*",
-    "@j-tech/taac-mcp": "workspace:*",
-    "@j-tech/taac-ui": "workspace:*",
+    "@j-tech-sa/taac": "workspace:*",
+    "@j-tech-sa/taac-http": "workspace:*",
+    "@j-tech-sa/taac-j-agent": "workspace:*",
+    "@j-tech-sa/taac-mcp": "workspace:*",
+    "@j-tech-sa/taac-ui": "workspace:*",
     "hono": "4.13.23",
     "zod": "^4.0.0"
   },

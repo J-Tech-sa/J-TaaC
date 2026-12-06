@@ -1,4 +1,4 @@
-@j-tech/taac-ui (J-TaaC Human Auto-UI Adapter)
+@j-tech-sa/taac-ui (J-TaaC Human Auto-UI Adapter)
 Copyright 2026 J-Tech (Saudi Arabia)
 
 This product includes software developed by J-Tech (Saudi Arabia)
@@ -14,7 +14,7 @@ required for reasonable and customary use in describing the origin of the
 Work and reproducing the content of this NOTICE file.
 
 Runtime Dependency Notices:
-- @j-tech/taac (Apache-2.0)
+- @j-tech-sa/taac (Apache-2.0)
 - @tanstack/form-core (MIT)
 - @tanstack/store (MIT)
 

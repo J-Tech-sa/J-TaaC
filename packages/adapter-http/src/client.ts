@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * @j-tech/taac-http — Typed Client Helper (createTaacClient)
+ * @j-tech-sa/taac-http — Typed Client Helper (createTaacClient)
  *
  * Lightweight, zero-runtime-byte typed client (`InferToolMap<TTools>`) for consuming
  * J-TaaC HTTP adapter endpoints (including SSE/NDJSON progress streaming, per-request
@@ -8,7 +8,7 @@
  * 100% isomorphic. Zero node:* imports. Compatible with browser fetch and Hono app.request.
  */
 
-import { TaacError } from '@j-tech/taac';
+import { TaacError } from '@j-tech-sa/taac';
 import type {
   AnyToolMap,
   DryRunReceipt,
@@ -16,7 +16,7 @@ import type {
   ToolProgressEvent,
   TransactionBatchStep,
   TransactionCommitReceipt,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 import type {
   TaacClientOptions,
   ClientRequestOptions,

@@ -8,7 +8,7 @@ import {
   InMemoryUndoLedger,
   PiiSessionVault,
   createCallerCredentialsPort,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 import {
   createMcpAdapter,
   createMcpStreamableHttpGateway,

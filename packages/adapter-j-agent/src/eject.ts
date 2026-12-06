@@ -13,7 +13,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { TaacError } from '@j-tech/taac';
+import { TaacError } from '@j-tech-sa/taac';
 import type { EjectOptions, EjectResult } from './types.ts';
 import { isWindowsNamedPipePath } from './server.ts';
 

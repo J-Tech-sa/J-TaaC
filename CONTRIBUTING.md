@@ -26,7 +26,7 @@ Thank you for contributing to **`J-TaaC`** (*`J-Tech` Tools-as-a-Core*). Every p
 5. **Model-Agnostic Context Budgets & Browser Boundary:**
    - Keep compact tool catalog summaries `<= 15` tokens/tool and on-demand schema hydration `<= 850` tokens.
    - Declare side effects via typed `ports` (`0` global DB/`process.env` singletons).
-   - Keep `@j-tech/taac`, `@j-tech/taac-http/client` (`@j-tech/taac-http` client exports), and `@j-tech/taac-ui` `100%` browser-bundler-safe (`0` `node:*` imports).
+   - Keep `@j-tech-sa/taac`, `@j-tech-sa/taac-http/client` (`@j-tech-sa/taac-http` client exports), and `@j-tech-sa/taac-ui` `100%` browser-bundler-safe (`0` `node:*` imports).
 6. **UI, Accessibility & Brand Discipline:**
    - Always write `J-Tech`, `J-TaaC`, `J-Decision`, `J-Agent`, and `J-Star` in **English Latin letters** across all languages.
    - Keep `NEUTRAL_THEME` (`DEFAULT_TAAC_THEME`) brand-neutral by default, inherit `--jd-*` CSS variables with zero package coupling, maintain `1:1` React/Solid parity, forbid keyboard-shortcut badges and global `keydown` shortcut listeners, enforce a single primary CTA per step, and use plain outcome-first UI copy.

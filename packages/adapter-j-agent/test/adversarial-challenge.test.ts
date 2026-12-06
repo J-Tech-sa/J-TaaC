@@ -1,7 +1,7 @@
 /**
  * J-TaaC Scale 2 Resident J-Agent UDS Wire Surface — Adversarial Challenge Suite
  *
- * Empirical Challenger Stress Harness for @j-tech/taac-j-agent:
+ * Empirical Challenger Stress Harness for @j-tech-sa/taac-j-agent:
  * 1. Cryptographic Envelope Security & Tampering:
  *    - Signature byte corruption, truncation, expansion, non-hex characters
  *    - Field tampering across all payload fields (sessionId, tenantId, callerId, callerRole, plane, iat, exp, nonce, metadata)
@@ -50,8 +50,8 @@ import {
   canonicalizeJson,
   TaacError,
   TAAC_ERROR_CODES,
-} from '@j-tech/taac';
-import { NodeCryptoProvider } from '@j-tech/taac/node';
+} from '@j-tech-sa/taac';
+import { NodeCryptoProvider } from '@j-tech-sa/taac/node';
 import {
   ResidentServer,
   createResidentServer,

@@ -38,7 +38,7 @@ import {
   toCompactCatalogEntry,
   estimateTokenCount,
   type ToolContext,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 
 import {
   createZatcaRegistry,

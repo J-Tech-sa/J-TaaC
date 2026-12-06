@@ -1,5 +1,5 @@
 /**
- * @j-tech/taac-http Ephemeral Server Test Suite
+ * @j-tech-sa/taac-http Ephemeral Server Test Suite
  *
  * Live TCP loopback verification:
  * 1. Binds Node HTTP server strictly to 127.0.0.1:0 (kernel assigns random ephemeral port).
@@ -25,8 +25,8 @@ import {
   createRuntime,
   InMemoryUndoLedger,
   WebCryptoProvider,
-} from '@j-tech/taac';
-import type { ToolDefinition } from '@j-tech/taac';
+} from '@j-tech-sa/taac';
+import type { ToolDefinition } from '@j-tech-sa/taac';
 
 import { createHttpAdapter } from '../src/adapter.ts';
 import { createTaacClient } from '../src/client.ts';

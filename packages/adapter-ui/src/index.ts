@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * @j-tech/taac-ui — Human Auto-UI Adapter & Headless Form Engine
+ * @j-tech-sa/taac-ui — Human Auto-UI Adapter & Headless Form Engine
  *
  * 100% browser-bundler-safe root entrypoint.
  * Zero node:* imports.

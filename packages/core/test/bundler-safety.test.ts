@@ -14,7 +14,7 @@
  *    - Asserts `.` maps to `./dist/index.js` and `./dist/index.d.ts`.
  *    - Asserts `./node` maps to `./dist/node/index.js` and `./dist/node/index.d.ts`.
  * 4. Simulated Non-Node Dynamic Evaluation:
- *    - Dynamically evaluates `@j-tech/taac` root exports to prove all public primitives initialize cleanly.
+ *    - Dynamically evaluates `@j-tech-sa/taac` root exports to prove all public primitives initialize cleanly.
  */
 
 import { describe, it } from 'node:test';
@@ -332,7 +332,7 @@ describe('Browser Bundler Safety & Isomorphic Core Entrypoint Split (COV-06)', (
       const raw = fs.readFileSync(PACKAGE_JSON_PATH, 'utf8');
       const pkg = JSON.parse(raw);
 
-      assert.equal(pkg.name, '@j-tech/taac');
+      assert.equal(pkg.name, '@j-tech-sa/taac');
       assert.equal(pkg.type, 'module');
 
       // Top-level main and types

@@ -1,5 +1,5 @@
 /**
- * @j-tech/taac-mcp — Authoritative Context & Claim Override Security Suite
+ * @j-tech-sa/taac-mcp — Authoritative Context & Claim Override Security Suite
  *
  * Behavioral verification proving:
  * 1. Authoritative contextFactory blocks args.callerRole, args.tenantId, args.callerId, and args.recipient spoofing with 403 ERR_RBAC_DENIED across progressive meta-tools AND direct domain tools.
@@ -30,7 +30,7 @@ import {
   pii,
   type ToolDefinition,
   type Runtime,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 import { createMcpAdapter, type McpAdapterOptions } from '../src/index.ts';
 
 describe('MCP Adapter — Privilege, Tenant & Recipient Override Security', () => {

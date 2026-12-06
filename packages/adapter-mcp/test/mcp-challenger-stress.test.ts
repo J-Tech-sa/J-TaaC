@@ -16,7 +16,7 @@ import {
   WebCryptoProvider,
   PiiSessionVault,
   type ToolDefinition,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 
 import { createMcpAdapter, type McpAdapter } from '../src/index.ts';
 
@@ -81,7 +81,7 @@ async function createTestHarness(options?: {
   };
 }
 
-describe('Challenger Stress Suite: @j-tech/taac-mcp Adversarial Invariants', () => {
+describe('Challenger Stress Suite: @j-tech-sa/taac-mcp Adversarial Invariants', () => {
   // =========================================================================
   // 1. RBAC PERMISSION ENFORCEMENT
   // =========================================================================

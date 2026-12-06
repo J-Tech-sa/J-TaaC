@@ -1,5 +1,5 @@
 /**
- * @j-tech/taac-ui — UI Surface Guardrails Behavioral DOM Verification Suite
+ * @j-tech-sa/taac-ui — UI Surface Guardrails Behavioral DOM Verification Suite
  *
  * Enforces (strictly via rendered DOM trees & runtime behavior):
  * 1. Visual Token Contract: 70/20/10 palette, Alexandria & JetBrains Mono typography,
@@ -24,7 +24,7 @@ import { GlobalWindow } from 'happy-dom';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { z } from 'zod';
-import { defineTool, pii } from '@j-tech/taac';
+import { defineTool, pii } from '@j-tech-sa/taac';
 
 // Ensure solid-js & solid-js/web resolve to client DOM bundles in Happy-DOM
 const solidClientLoader = `

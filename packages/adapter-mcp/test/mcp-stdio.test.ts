@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { PassThrough } from 'node:stream';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { ToolRegistry, createRuntime, InMemoryUndoLedger, WebCryptoProvider } from '@j-tech/taac';
+import { ToolRegistry, createRuntime, InMemoryUndoLedger, WebCryptoProvider } from '@j-tech-sa/taac';
 import { createMcpAdapter } from '../src/index.ts';
 
 describe('MCP Adapter — Stdio Mock Stream Suite', () => {

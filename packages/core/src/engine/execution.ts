@@ -85,7 +85,7 @@ let moduleEphemeralPiiVault: PiiSessionVault | undefined;
 
 /** Non-enumerable Symbol marking contexts whose `computeStateHash` was supplied authoritatively by the server/runtime. */
 export const AUTHORITATIVE_COMPUTE_STATE_HASH_SYMBOL = Symbol.for(
-  '@j-tech/taac.authoritativeComputeStateHash'
+  '@j-tech-sa/taac.authoritativeComputeStateHash'
 );
 
 /**

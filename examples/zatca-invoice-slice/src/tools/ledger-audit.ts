@@ -25,7 +25,7 @@ import {
   defineTool,
   type ToolContext,
   type ToolResult,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 import type { SlicePorts } from '../ports/interfaces.ts';
 import { createMockPorts } from '../ports/mock.ts';
 import { formatHalalasToSar } from '../zatca/vat.ts';

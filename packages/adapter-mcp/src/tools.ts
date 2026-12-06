@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * @j-tech/taac-mcp — Meta-Tool Definitions, Schema Converters, Claim Guard & HTTP Helpers
+ * @j-tech-sa/taac-mcp — Meta-Tool Definitions, Schema Converters, Claim Guard & HTTP Helpers
  */
 
 import type { Tool, ToolAnnotations, CallToolResult, ServerNotification } from '@modelcontextprotocol/sdk/types.js';
@@ -39,7 +39,7 @@ import {
   type ToolRegistry,
   type Role,
   type Runtime,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 import type {
   McpAdapterOptions,
   McpContextOverrides,
@@ -55,7 +55,7 @@ export const sanitizeMcpInput = stripUnverifiedClaimKeys;
 export const DEFAULT_MAX_MCP_HTTP_BODY_BYTES = 1_048_576; // 1 MB default payload cap
 
 const warnedMcpDevOptions = new WeakSet<object>();
-const GATEWAY_MANAGED_DEV_WARN_SYMBOL = Symbol.for('@j-tech/taac-mcp.gatewayManagedDevWarn');
+const GATEWAY_MANAGED_DEV_WARN_SYMBOL = Symbol.for('@j-tech-sa/taac-mcp.gatewayManagedDevWarn');
 
 function isMcpProductionNodeEnv(): boolean {
   const proc = (
@@ -259,7 +259,7 @@ export function attachMcpCallerCredentials<T extends object>(
   return target;
 }
 
-const SCOPED_MCP_CREDS_GETTER = Symbol.for('@j-tech/taac-mcp.scopedCredsGetter');
+const SCOPED_MCP_CREDS_GETTER = Symbol.for('@j-tech-sa/taac-mcp.scopedCredsGetter');
 
 export function getScopedMcpCredentials(
   options?: McpAdapterOptions

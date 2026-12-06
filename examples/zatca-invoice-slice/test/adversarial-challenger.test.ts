@@ -31,7 +31,7 @@ import {
   TAAC_ERROR_CODES,
   InMemoryUndoLedger,
   type Role,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 import {
   BANNED_HOST_PORTS,
   startZatcaUnifiedServer,

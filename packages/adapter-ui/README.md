@@ -1,18 +1,18 @@
-# `@j-tech/taac-ui`
+# `@j-tech-sa/taac-ui`
 
-> **Turn any `@j-tech/taac` tool contract into accessible, bilingual (`EN`/`AR`), brand-neutral React 19 or SolidJS 1.9 workflows (`Input -> Preview Diff -> Receipt & Undo`) with zero boilerplate and `0` `node:*` imports.**
+> **Turn any `@j-tech-sa/taac` tool contract into accessible, bilingual (`EN`/`AR`), brand-neutral React 19 or SolidJS 1.9 workflows (`Input -> Preview Diff -> Receipt & Undo`) with zero boilerplate and `0` `node:*` imports.**
 
-`@j-tech/taac-ui` wraps `@tanstack/form-core` and `@tanstack/store` behind a `< 200`-line headless controller seam (`ToolFormController`) with framework-isolated React, SolidJS, and Headless entrypoints.
+`@j-tech-sa/taac-ui` wraps `@tanstack/form-core` and `@tanstack/store` behind a `< 200`-line headless controller seam (`ToolFormController`) with framework-isolated React, SolidJS, and Headless entrypoints.
 
 ---
 
 ## Key Capabilities & Outcomes
 
 - **Framework-Isolated & Browser-Bundler-Safe (`0` `node:*`, `0` CDN Calls, `v0.4.2` Curated Barrels):**
-  - `@j-tech/taac-ui/react`: React 19 / 18 components (`96` curated exports, Line-1 `'use client';`, `0` `solid-js` imports).
-  - `@j-tech/taac-ui/solid`: SolidJS 1.9 components (`96` curated exports, `0` `react` imports) + unified JSX/SSR runtime (`@j-tech/taac-ui/solid/jsx-runtime`, camelCase style normalization & 0-arg callback SSR preservation).
-  - `@j-tech/taac-ui/headless`: Pure state machine (`ToolFormController` & `createTypedToolFormController`, promise-identity race guards & stale-lookup reset on descriptor swap, `86` curated exports).
-  - `@j-tech/taac-ui`: Strictly framework-neutral root barrel exporting `types`, `theme`, `mask`, and `headless` controllers (`86` curated exports, `100%` JSDoc, `0` `react` or `solid-js` imports). React and SolidJS components live exclusively on `@j-tech/taac-ui/react` and `@j-tech/taac-ui/solid`.
+  - `@j-tech-sa/taac-ui/react`: React 19 / 18 components (`96` curated exports, Line-1 `'use client';`, `0` `solid-js` imports).
+  - `@j-tech-sa/taac-ui/solid`: SolidJS 1.9 components (`96` curated exports, `0` `react` imports) + unified JSX/SSR runtime (`@j-tech-sa/taac-ui/solid/jsx-runtime`, camelCase style normalization & 0-arg callback SSR preservation).
+  - `@j-tech-sa/taac-ui/headless`: Pure state machine (`ToolFormController` & `createTypedToolFormController`, promise-identity race guards & stale-lookup reset on descriptor swap, `86` curated exports).
+  - `@j-tech-sa/taac-ui`: Strictly framework-neutral root barrel exporting `types`, `theme`, `mask`, and `headless` controllers (`86` curated exports, `100%` JSDoc, `0` `react` or `solid-js` imports). React and SolidJS components live exclusively on `@j-tech-sa/taac-ui/react` and `@j-tech-sa/taac-ui/solid`.
 - **Brand-Neutral Default Theme & Zero-Coupling `--jd-*` CSS Bridge:** Ships `NEUTRAL_THEME` (`DEFAULT_TAAC_THEME`, WCAG 2.1 AA contrast, clean light `70/20/10` hierarchy, offline system fonts) out of the box alongside `PRESET_THEMES = { neutral, 'neutral-dark', jtech, 'jtech-light' }`. `toTaacThemeCssVars()` emits semantic `--taac-*` variables reading `var(--jd-*, <fallback>)` (including `44px` touch targets, `:focus-visible`, and `[dir="rtl"] pre, code` isolation), letting host portals and desktop interfaces defining `--jd-*` CSS custom properties inherit branding with **`0` external design-system dependency**.
 - **Structured Forms, Hardened `BlobUploadPort`, Accessibility & `10/10` Slots:** `<ToolActionForm />` renders keyed 12+-row repeating array items without index collisions, nested object groups with valid `aria-labelledby`/`aria-describedby`/`aria-invalid` wiring, WCAG 2.1 AA contrast across all `4` theme presets (`neutral`, `neutral-dark`, `jtech`, `jtech-light`) with CSS/bridge token sanitization (`sanitizeCssTokenValue()`), declarative `lookupToolId` async `<select>` loaders, MIME/extension/SVG-safe `BlobUploadPort` uploads (`blob:sha256:<64hex>`, `10 MiB`/`50 MiB` caps, `0` Base64 bloat), `<ToolOutputView />` (`table` | `kv` | `cards`), compact `Action ID` & `onDismiss` support in `<ExecutionReceiptBar />`, logical `'end'` alignment & zero-remount Solid step memoization in `<ToolActionFlow />`, and `components?: TaacComponentSlots` (`Input`, `Select`, `Checkbox`, `Button`, `Badge`, `Card`) across all `10/10` React & SolidJS components.
 - **Human-in-the-Loop Preview Deltas & PDPL-Scrubbed Revisions:** `<DryRunDiffCard />` renders field-level `Added` / `Updated` / `Removed` deltas (`computeDryRunFieldChanges`), masks PII (`maskPii`) even on raw diff fallbacks, supports non-destructive `"Back to Edit"` (`controller.returnToEdit()`), and emits PDPL-scrubbed `DryRunRevisionFeedback` (`controller.rejectPreview()` / `compileDryRunFeedback()`).
@@ -23,7 +23,7 @@
 ## Installation
 
 ```bash
-pnpm add @j-tech/taac-ui @j-tech/taac @tanstack/form-core @tanstack/store
+pnpm add @j-tech-sa/taac-ui @j-tech-sa/taac @tanstack/form-core @tanstack/store
 ```
 
 Install `react` (`^19.0.0 || ^18.0.0`) or `solid-js` (`^1.9.0`) according to your chosen subpath.
@@ -32,7 +32,7 @@ Install `react` (`^19.0.0 || ^18.0.0`) or `solid-js` (`^1.9.0`) according to you
 
 ## Quickstart: React 19, SolidJS 1.9 & Headless Controller
 
-### 1. React 19 Workflow (`@j-tech/taac-ui/react`)
+### 1. React 19 Workflow (`@j-tech-sa/taac-ui/react`)
 
 ```tsx
 import {
@@ -42,8 +42,8 @@ import {
   ToolOutputView,
   PRESET_THEMES,
   toTaacThemeCssVars,
-} from '@j-tech/taac-ui/react';
-import { createTaacClient } from '@j-tech/taac-http/client';
+} from '@j-tech-sa/taac-ui/react';
+import { createTaacClient } from '@j-tech-sa/taac-http/client';
 import type { BillingToolMap } from './tools.js';
 import { updatePayoutIbanTool } from './tools.js';
 
@@ -87,29 +87,29 @@ export function AuditTable({ data }: { data: unknown }) {
 }
 ```
 
-### 2. SolidJS 1.9 Workflow (`@j-tech/taac-ui/solid` + Node SSR `renderToString`)
+### 2. SolidJS 1.9 Workflow (`@j-tech-sa/taac-ui/solid` + Node SSR `renderToString`)
 
-Configure `tsconfig.json` so TypeScript resolves SolidJS client & SSR JSX cleanly through `@j-tech/taac-ui/solid/jsx-runtime` (or use the per-file `/** @jsxImportSource @j-tech/taac-ui/solid */` pragma shown below):
+Configure `tsconfig.json` so TypeScript resolves SolidJS client & SSR JSX cleanly through `@j-tech-sa/taac-ui/solid/jsx-runtime` (or use the per-file `/** @jsxImportSource @j-tech-sa/taac-ui/solid */` pragma shown below):
 
 ```json
 {
   "compilerOptions": {
     "jsx": "react-jsx",
-    "jsxImportSource": "@j-tech/taac-ui/solid"
+    "jsxImportSource": "@j-tech-sa/taac-ui/solid"
   }
 }
 ```
 
 ```tsx
-/** @jsxImportSource @j-tech/taac-ui/solid */
+/** @jsxImportSource @j-tech-sa/taac-ui/solid */
 import { renderToString } from 'solid-js/web';
 import {
   toUiFormDescriptor,
   createTypedToolFormController,
   ToolActionFlow,
   PRESET_THEMES,
-} from '@j-tech/taac-ui/solid';
-import { createTaacClient } from '@j-tech/taac-http/client';
+} from '@j-tech-sa/taac-ui/solid';
+import { createTaacClient } from '@j-tech-sa/taac-http/client';
 import type { BillingToolMap } from './tools.js';
 import { updatePayoutIbanTool } from './tools.js';
 
@@ -138,11 +138,11 @@ export function renderSolidPayoutEditorHtml(): string {
 }
 ```
 
-### 3. Headless Revision Loop (`@j-tech/taac-ui/headless`)
+### 3. Headless Revision Loop (`@j-tech-sa/taac-ui/headless`)
 
 ```ts
-import { createToolFormController } from '@j-tech/taac-ui/headless';
-import { createTaacClient } from '@j-tech/taac-http/client';
+import { createToolFormController } from '@j-tech-sa/taac-ui/headless';
+import { createTaacClient } from '@j-tech-sa/taac-http/client';
 import type { BillingToolMap } from './tools.js';
 import { updatePayoutIbanTool } from './tools.js';
 

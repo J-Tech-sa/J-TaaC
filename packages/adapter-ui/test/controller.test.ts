@@ -1,7 +1,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { z } from 'zod';
-import { defineTool } from '@j-tech/taac';
+import { defineTool } from '@j-tech-sa/taac';
 import { createToolFormController } from '../src/headless/controller.ts';
 import { maskCreditCard, maskPii } from '../src/mask.ts';
 import type { ToolRuntimeClient } from '../src/types.ts';

@@ -21,7 +21,7 @@ import {
   type ToolContext,
 } from '../src/index.ts';
 
-describe('Preview Diff Field Inspector & PDPL-Scrubbed Revision Feedback (@j-tech/taac)', () => {
+describe('Preview Diff Field Inspector & PDPL-Scrubbed Revision Feedback (@j-tech-sa/taac)', () => {
   const discountTool = defineTool({
     id: 'invoice.applyDiscount',
     version: '1.0.0',

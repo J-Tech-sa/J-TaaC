@@ -1,7 +1,7 @@
 /**
  * Challenger State Machine & Failure Modes Stress Test Suite
  *
- * Milestone M2 (@j-tech/taac-mcp) Adversarial Challenge:
+ * Milestone M2 (@j-tech-sa/taac-mcp) Adversarial Challenge:
  * 1. Double-Undo (409 ERR_ALREADY_UNDONE) — sequential, concurrent race condition, and parameter tampering.
  * 2. Expired Undo (410 ERR_UNDO_EXPIRED) — explicit status, simulated time expiration, and ledger pruning.
  * 3. Compensation Failure (500 ERR_COMPENSATION_FAILED) — error throwing, non-error throws, re-undo after failure, transport continuity.
@@ -32,8 +32,8 @@ import {
   pii,
   type ToolDefinition,
   type Role,
-} from '@j-tech/taac';
-import { SqliteWalUndoLedger } from '@j-tech/taac/node';
+} from '@j-tech-sa/taac';
+import { SqliteWalUndoLedger } from '@j-tech-sa/taac/node';
 
 import { createMcpAdapter, type McpAdapter } from '../src/index.ts';
 
@@ -815,7 +815,7 @@ describe('CHALLENGER M2.2: MCP State Machine & Failure Modes Challenge', () => {
   // 5. Monorepo Cross-Package Compatibility Challenge
   // =========================================================================
   describe('5. Monorepo Cross-Package Compatibility Challenge', () => {
-    it('5.1 SqliteWalUndoLedger interoperability with @j-tech/taac-mcp', async () => {
+    it('5.1 SqliteWalUndoLedger interoperability with @j-tech-sa/taac-mcp', async () => {
       const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'j-taac-challenger-sqlite-'));
       const harness = await createHarness({
         useSqlite: true,
