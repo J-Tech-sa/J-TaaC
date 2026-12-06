@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * @j-tech/taac-ui/headless — Framework-Neutral Headless Form Engine & Helpers
+ * @j-tech-sa/taac-ui/headless — Framework-Neutral Headless Form Engine & Helpers
  *
  * 100% browser-bundler-safe. Zero node:* imports. Zero React or SolidJS imports.
  */

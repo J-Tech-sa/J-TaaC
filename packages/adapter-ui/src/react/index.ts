@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * @j-tech/taac-ui/react — React Parity 70/20/10 Components
+ * @j-tech-sa/taac-ui/react — React Parity 70/20/10 Components
  *
  * Public export entrypoint for React adapter.
  * 100% browser-bundler-safe. Zero node:* imports.

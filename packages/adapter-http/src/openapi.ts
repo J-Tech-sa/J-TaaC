@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * @j-tech/taac-http — Self-Contained Offline OpenAPI 3.1 Spec Generator
+ * @j-tech-sa/taac-http — Self-Contained Offline OpenAPI 3.1 Spec Generator
  *
  * Emits OpenAPI 3.1.0 JSON generated from registered tool Zod v4 schemas,
  * including SSE/NDJSON streaming execute responses and header securitySchemes.
  * 0.0 B WAN / CDN calls. Completely offline.
  */
 
-import type { ToolRegistry, Runtime } from '@j-tech/taac';
-import { toOutputJsonSchema, toToolJsonSchema } from '@j-tech/taac';
+import type { ToolRegistry, Runtime } from '@j-tech-sa/taac';
+import { toOutputJsonSchema, toToolJsonSchema } from '@j-tech-sa/taac';
 import type { HttpAdapterOptions } from './types.ts';
 import { normalizeBasePath } from './context.ts';
 

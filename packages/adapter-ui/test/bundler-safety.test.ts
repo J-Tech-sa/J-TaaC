@@ -1,16 +1,16 @@
 /**
- * @j-tech/taac-ui — Runtime Module-Graph Browser Bundler Safety Suite
+ * @j-tech-sa/taac-ui — Runtime Module-Graph Browser Bundler Safety Suite
  *
  * Uses Node's ESM module loader hook (`node:module` `register`) with a live
  * `MessageChannel` telemetry port to intercept every real module resolution
- * originating from `@j-tech/taac-ui` entrypoints (`index`, `headless`, `solid`, `react`)
+ * originating from `@j-tech-sa/taac-ui` entrypoints (`index`, `headless`, `solid`, `react`)
  * at evaluation time — purely behavioral ESM loader verification.
  *
  * Verifies:
  * 1. Every public entrypoint loads cleanly in ESM.
- * 2. Zero `node:*` built-in specifiers are imported by any `@j-tech/taac-ui` module.
+ * 2. Zero `node:*` built-in specifiers are imported by any `@j-tech-sa/taac-ui` module.
  * 3. Zero bare Node built-in specifiers (`fs`, `path`, `crypto`, `os`, `sqlite`, etc.) are imported.
- * 4. Zero `@j-tech/taac/node` server-only subpath imports occur.
+ * 4. Zero `@j-tech-sa/taac/node` server-only subpath imports occur.
  */
 
 import { test, describe } from 'node:test';
@@ -57,8 +57,8 @@ const bareBuiltins = new Set(
   builtinModules.map((mod) => (mod.startsWith('node:') ? mod.slice(5) : mod))
 );
 
-describe('Browser Bundler Safety Assurance for @j-tech/taac-ui (Module Loader Telemetry)', () => {
-  test('evaluates all @j-tech/taac-ui entrypoints with 0 node:* or server-only module imports', async () => {
+describe('Browser Bundler Safety Assurance for @j-tech-sa/taac-ui (Module Loader Telemetry)', () => {
+  test('evaluates all @j-tech-sa/taac-ui entrypoints with 0 node:* or server-only module imports', async () => {
     const [rootMod, headlessMod, solidMod, reactMod] = await Promise.all([
       import('../dist/index.js'),
       import('../dist/headless/index.js'),
@@ -131,7 +131,7 @@ describe('Browser Bundler Safety Assurance for @j-tech/taac-ui (Module Loader Te
     const violations = prodEvents.filter(({ specifier }) => {
       if (specifier.startsWith('node:')) return true;
       if (bareBuiltins.has(specifier)) return true;
-      if (specifier === '@j-tech/taac/node' || specifier.startsWith('@j-tech/taac/node/')) {
+      if (specifier === '@j-tech-sa/taac/node' || specifier.startsWith('@j-tech-sa/taac/node/')) {
         return true;
       }
       return false;

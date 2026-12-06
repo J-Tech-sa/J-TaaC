@@ -6,7 +6,7 @@
  * - Generalized in-RAM strict restoration error messaging (`restoreTokensInRam`)
  * - `minRole: 'user'` step-up floor (`options.verifyStepUp` + wire `stepUpConfirmed`)
  * - Rejection of `supervisorAttested` (`irreversibleConfirmed`/`attestedIrreversible`) fallback for `'user'`
- * - Root (`@j-tech/taac`) and Node (`@j-tech/taac/node`) re-exports (`collectPiiHandlesFromValue`, `toAsciiDigits`)
+ * - Root (`@j-tech-sa/taac`) and Node (`@j-tech-sa/taac/node`) re-exports (`collectPiiHandlesFromValue`, `toAsciiDigits`)
  * - Saudi ZATCA TIN (`zatca_tin`) and payment card (`credit_card`) masking, placeholder generation, and free-text scrubbing
  */
 

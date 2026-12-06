@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * @j-tech/taac-http — Types and Contract Definitions
+ * @j-tech-sa/taac-http — Types and Contract Definitions
  *
  * Wire adapter contracts for HTTP / REST & OpenAPI 3.1 gateway.
  */
@@ -19,7 +19,7 @@ import type {
   DryRunReceipt,
   ExecutionReceipt,
   ExtendedToolContext,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 import type { Context } from 'hono';
 
 /** Supported HTTP response recipient surface modes controlling Saudi PDPL PII scrubbing vs masking. */

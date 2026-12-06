@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * @j-tech/taac-ui — Stage 4.1 Wave 4 UI Hardening Verification Suite
+ * @j-tech-sa/taac-ui — Stage 4.1 Wave 4 UI Hardening Verification Suite
  *
  * Pure behavioral verification (0 fs.readFileSync source grepping)
  * covering JTAC-27, JTAC-28, JTAC-29, JTAC-40, JTAC-61, and JTAC-62 across
@@ -18,8 +18,8 @@ import { z } from 'zod';
 import { GlobalWindow } from 'happy-dom';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import * as taacCore from '@j-tech/taac';
-import { defineTool, pii } from '@j-tech/taac';
+import * as taacCore from '@j-tech-sa/taac';
+import { defineTool, pii } from '@j-tech-sa/taac';
 import type { TaacComponentSlots, TaacUiTheme, ToolRuntimeClient } from '../dist/types.js';
 
 const solidClientLoader = `
@@ -297,7 +297,7 @@ describe('Stage 4.1 Wave 4 UI Hardening (JTAC-27, 28, 29, 40, 61, 62)', () => {
     assert.equal(recordedUploads.length, countBeforeOversize);
   });
 
-  it('JTAC-62 (core): createInMemoryBlobUploadPort enforces maxBytes, maxTotalBytes, and filename sanitization via @j-tech/taac', async () => {
+  it('JTAC-62 (core): createInMemoryBlobUploadPort enforces maxBytes, maxTotalBytes, and filename sanitization via @j-tech-sa/taac', async () => {
     const coreAny = taacCore as Record<string, unknown>;
     assert.equal(coreAny.DEFAULT_MAX_BLOB_BYTES, 10 * 1024 * 1024);
     assert.equal(coreAny.DEFAULT_MAX_TOTAL_BLOB_BYTES, 50 * 1024 * 1024);

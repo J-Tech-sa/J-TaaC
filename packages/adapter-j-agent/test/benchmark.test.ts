@@ -18,8 +18,8 @@ import {
   createRegistry,
   createRuntime,
   defineTool,
-} from '@j-tech/taac';
-import { NodeCryptoProvider } from '@j-tech/taac/node';
+} from '@j-tech-sa/taac';
+import { NodeCryptoProvider } from '@j-tech-sa/taac/node';
 import { createResidentServer, ResidentServer } from '../src/server.ts';
 import { createResidentClient, ResidentClient } from '../src/client.ts';
 

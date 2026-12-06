@@ -11,7 +11,7 @@ import {
   pii,
   TaacError,
   TAAC_ERROR_CODES,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 import { createHttpAdapter } from '../src/index.ts';
 
 interface HttpReleasePort {

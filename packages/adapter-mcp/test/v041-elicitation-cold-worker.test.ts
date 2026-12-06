@@ -25,10 +25,10 @@ import {
   createRuntime,
   TaacError,
   TAAC_ERROR_CODES,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 import { createMcpAdapter, maybeElicitLaw4Confirmation, type McpResolvedContext } from '../src/index.ts';
 
-describe('@j-tech/taac-mcp v0.4.1 Cold-Worker Multi-Tenant Hydration (P14-02)', () => {
+describe('@j-tech-sa/taac-mcp v0.4.1 Cold-Worker Multi-Tenant Hydration (P14-02)', () => {
   it('hydrates tenant-A handles on a cold PiiSessionVault in maybeElicitLaw4Confirmation and MCP taac_execute while failing closed on cross-tenant handles', async () => {
     const store = createInMemoryPiiVaultStore();
     const secret = 'mcp-cold-worker-secret-0123456789abcdef';

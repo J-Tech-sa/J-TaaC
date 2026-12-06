@@ -28,7 +28,7 @@ import {
   type ToolRegistry,
   type ExecutionReceipt,
   type LlamaServerToolSchema,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 import type {
   GoldenTestFixtureDescriptor,
   TrajectoryEligibilityResult,

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * @j-tech/taac-j-agent — Bilingual & 128D MRL Semantic Tool Router (< 200 LOC thin seam)
+ * @j-tech-sa/taac-j-agent — Bilingual & 128D MRL Semantic Tool Router (< 200 LOC thin seam)
  *
  * Bridges J-TaaC 500+-tool enterprise catalogs with local embedding probes
  * (128D Matryoshka linear probe, ~0.05 ms)
@@ -18,7 +18,7 @@ import {
   type RankedToolMatch,
   type ToolDefinition,
   type ToolRegistry,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 import type { ToolRouterOptions, ToolRouterPort } from './types.ts';
 
 function resolveClampedMaxTokens(rawMaxTokens: number | undefined, fallback = 240): number {

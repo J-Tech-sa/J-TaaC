@@ -14,12 +14,12 @@ body:
     attributes:
       label: Target Package
       options:
-        - "@j-tech/taac"
-        - "@j-tech/taac-http"
-        - "@j-tech/taac-mcp"
-        - "@j-tech/taac-ui"
-        - "@j-tech/taac-j-agent"
-        - "@j-tech/example-zatca-invoice-slice"
+        - "@j-tech-sa/taac"
+        - "@j-tech-sa/taac-http"
+        - "@j-tech-sa/taac-mcp"
+        - "@j-tech-sa/taac-ui"
+        - "@j-tech-sa/taac-j-agent"
+        - "@j-tech-sa/example-zatca-invoice-slice"
         - "Cross-Package"
     validations:
       required: true

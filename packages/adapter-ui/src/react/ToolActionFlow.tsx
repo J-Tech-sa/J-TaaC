@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * @j-tech/taac-ui — React ToolActionFlow Container
+ * @j-tech-sa/taac-ui — React ToolActionFlow Container
  *
  * Single-Focus container uniting Form, Diff, and Receipt into the sequential
  * 3-step state progression:
@@ -18,7 +18,7 @@
  */
 
 import React, { useSyncExternalStore } from 'react';
-import type { ExecutionReceipt } from '@j-tech/taac';
+import type { ExecutionReceipt } from '@j-tech-sa/taac';
 import type {
   UiFormDescriptor,
   TaacUiTheme,

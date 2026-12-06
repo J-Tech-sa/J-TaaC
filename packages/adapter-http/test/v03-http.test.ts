@@ -14,10 +14,10 @@ import {
   TAAC_ERROR_CODES,
   type ToolDefinition,
   type ToolProgressEvent,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 import { createHttpAdapter, createTaacClient, generateOpenApiSpec } from '../src/index.ts';
 
-describe('@j-tech/taac-http v0.3.0 Suite (SSE/NDJSON Streaming, Transactions, Bilingual Catalog & Typed Client)', () => {
+describe('@j-tech-sa/taac-http v0.3.0 Suite (SSE/NDJSON Streaming, Transactions, Bilingual Catalog & Typed Client)', () => {
   it('streams PDPL-scrubbed progress over both SSE and NDJSON and supports AbortSignal cancellation via createTaacClient<TTools>', async () => {
     const streamTool = defineTool({
       id: 'report.generateTaxPack',

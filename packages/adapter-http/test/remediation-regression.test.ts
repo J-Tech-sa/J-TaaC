@@ -1,5 +1,5 @@
 /**
- * @j-tech/taac-http Remediation Regression Test Suite
+ * @j-tech-sa/taac-http Remediation Regression Test Suite
  *
  * Verifies two critical defect remediations:
  * 1. Tool parameter preservation: Verifies tools with schema containing an 'input' property
@@ -29,7 +29,7 @@ import {
   InMemoryUndoLedger,
   WebCryptoProvider,
   type ToolDefinition,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 
 import { createHttpAdapter } from '../src/adapter.ts';
 import { createTaacClient } from '../src/client.ts';

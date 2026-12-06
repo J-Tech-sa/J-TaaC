@@ -1,5 +1,5 @@
 /**
- * @j-tech/taac-j-agent — v0.4.0 Ephemeral CallerCredentialsPort over Mode 0660 UDS Suite
+ * @j-tech-sa/taac-j-agent — v0.4.0 Ephemeral CallerCredentialsPort over Mode 0660 UDS Suite
  */
 
 import { describe, it, beforeEach, afterEach } from 'node:test';
@@ -20,7 +20,7 @@ import {
   TaacError,
   type InferToolMap,
   type ToolProgressEvent,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 import {
   ResidentServer,
   ResidentClient,
@@ -35,7 +35,7 @@ if (!globalThis.crypto) {
   (globalThis as Record<string, unknown>).crypto = webcrypto;
 }
 
-describe('@j-tech/taac-j-agent v0.4.0 Ephemeral CallerCredentialsPort Suite', () => {
+describe('@j-tech-sa/taac-j-agent v0.4.0 Ephemeral CallerCredentialsPort Suite', () => {
   let tmpDir: string;
   let socketPath: string;
   const secret = 'uds-v04-credentials-secret-key-32bytes';

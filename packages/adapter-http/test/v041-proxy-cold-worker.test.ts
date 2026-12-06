@@ -10,10 +10,10 @@ import {
   createInMemoryPiiVaultStore,
   TaacError,
   TAAC_ERROR_CODES,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 import { createRestProxyPort } from '../src/index.ts';
 
-describe('@j-tech/taac-http v0.4.1 Cold-Worker Multi-Tenant Proxy Hydration (P14-02)', () => {
+describe('@j-tech-sa/taac-http v0.4.1 Cold-Worker Multi-Tenant Proxy Hydration (P14-02)', () => {
   it('hydrates authorized tenant handles on a cold vault before fetch and fails closed (400 ERR_UNKNOWN_PII_REF) on cross-tenant or unknown handles', async () => {
     const store = createInMemoryPiiVaultStore();
     const secret = 'http-cold-worker-secret-0123456789abcdef';

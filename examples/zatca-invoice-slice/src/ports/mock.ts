@@ -23,7 +23,7 @@ import {
   TaacError,
   TAAC_ERROR_CODES,
   createInMemoryBlobUploadPort,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 
 export class MockCustomerRepo implements CustomerRepoPort {
   public readonly customers = new Map<string, CustomerRecord>();

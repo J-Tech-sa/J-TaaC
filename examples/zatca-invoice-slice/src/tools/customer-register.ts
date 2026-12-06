@@ -26,7 +26,7 @@ import {
   type ToolContext,
   type DryRunReceipt,
   type ToolResult,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 import type { CustomerRecord } from '../types.ts';
 import type { SlicePorts } from '../ports/interfaces.ts';
 import { createMockPorts } from '../ports/mock.ts';

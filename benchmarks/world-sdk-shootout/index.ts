@@ -10,7 +10,7 @@
  *   2. Standard Official MCP SDK (`@modelcontextprotocol/sdk` Direct Mode)
  *   3. Manual Zod v4 JSON Schema (OpenAI function format) (`Zod v4` `toJSONSchema`)
  *   4. DIY Multi-Surface Glue Stack (`Hono OpenAPI` + `Official MCP` + Manual Form Descriptors)
- *   5. `J-TaaC` (`v0.3.0` — `@j-tech/taac` + `-http` + `-mcp` + `-ui` + `-j-agent`)
+ *   5. `J-TaaC` (`v0.3.0` — `@j-tech-sa/taac` + `-http` + `-mcp` + `-ui` + `-j-agent`)
  *
  * Also executes a 5-scenario Tau-Bench-style Stateful Policy & Race-Condition Gauntlet (comparing out-of-the-box defaults with zero custom middleware):
  *   - Scenario 1: Omitted-Version Concurrent TOCTOU State-Drift Lock (`409 ERR_DRYRUN_STATE_DRIFT`)
@@ -593,7 +593,7 @@ export async function runWorldSdkShootout(options?: {
   const standardArmsBootStubCatchRatePct = standardArmsCaughtBrokenStub ? 100 : 0;
 
   // ============================================================================
-  // ARM 5: `J-TaaC` v0.2.0 (`@j-tech/taac` + `-http` + `-mcp` + `-ui` + `-j-agent`)
+  // ARM 5: `J-TaaC` v0.2.0 (`@j-tech-sa/taac` + `-http` + `-mcp` + `-ui` + `-j-agent`)
   // ============================================================================
   const jTaacBench = await withTempBenchDir(async (tempDir) => {
     const secret = createCsprngSecretHex();
@@ -1538,7 +1538,7 @@ export async function runWorldSdkShootout(options?: {
     },
     {
       armId: 'j-taac-v0.3.0',
-      displayName: '`J-TaaC` `v0.3.0` (`@j-tech/taac` + `-http` + `-mcp` + `-ui` + `-j-agent`)',
+      displayName: '`J-TaaC` `v0.3.0` (`@j-tech-sa/taac` + `-http` + `-mcp` + `-ui` + `-j-agent`)',
       surfacesProjectedFromSingleContract: jTaacBench.surfacesCount,
       surfaceNames: [
         'HTTP REST',
@@ -1615,7 +1615,7 @@ export function renderWorldSdkShootoutMarkdown(report: WorldSdkShootoutReport): 
 > **Evaluated At:** \`${report.evaluatedAtIso}\` · **Runtime:** \`Node ${report.nodeVersion}\` (CPU-Only, \`0\` GPU Contention)  
 > **Benchmark Harness:** [\`benchmarks/world-sdk-shootout/index.ts\`](../../benchmarks/world-sdk-shootout/index.ts) · **Automated Test Suite:** [\`benchmarks/test/world-sdk-shootout.test.ts\`](../../benchmarks/test/world-sdk-shootout.test.ts)  
 > **Documentation:** [\`README.md\`](../../README.md) · [\`SECURITY.md\`](../../SECURITY.md)  
-> **Truth Protocol:** Every latency, token estimate (\`~chars/4 est.\` via \`estimateTokenCount\`), race-condition probe, and PII byte count below is measured by executing real instances of \`@hono/zod-openapi\`, \`@modelcontextprotocol/sdk\`, \`Manual Zod v4 JSON Schema (OpenAI function format)\`, and \`@j-tech/taac*\` \`v0.3.0\` against the identical **50-tool enterprise workload** (whereas live local \`12B\` evaluations use real \`llama.cpp\` tokenizer counts).
+> **Truth Protocol:** Every latency, token estimate (\`~chars/4 est.\` via \`estimateTokenCount\`), race-condition probe, and PII byte count below is measured by executing real instances of \`@hono/zod-openapi\`, \`@modelcontextprotocol/sdk\`, \`Manual Zod v4 JSON Schema (OpenAI function format)\`, and \`@j-tech-sa/taac*\` \`v0.3.0\` against the identical **50-tool enterprise workload** (whereas live local \`12B\` evaluations use real \`llama.cpp\` tokenizer counts).
 
 ---
 
@@ -1624,7 +1624,7 @@ export function renderWorldSdkShootoutMarkdown(report: WorldSdkShootoutReport): 
 \`J-TaaC\` does **not** compete with \`Zod v4\`, \`Hono\`, \`@modelcontextprotocol/sdk\`, or \`TanStack Form\` on low-level wire parsing—in fact, \`J-TaaC\` wraps those exact \`MIT\` engines behind thin \`< 200\`-LoC seams.
 
 Instead, this benchmark answers two strategic questions with hard CPU measurements:
-1. **Why would global open-source or enterprise developers adopt \`@j-tech/taac\` over using raw \`Hono + OpenAPI\`, raw \`Official MCP SDK\`, or manual Zod v4 OpenAI function schemas directly?**
+1. **Why would global open-source or enterprise developers adopt \`@j-tech-sa/taac\` over using raw \`Hono + OpenAPI\`, raw \`Official MCP SDK\`, or manual Zod v4 OpenAI function schemas directly?**
 2. **What does \`J-TaaC\` demonstrate for \`J-Agent\` (local \`12B\`–\`1T+\` sovereign inference)?**
 
 ---
@@ -1633,7 +1633,7 @@ Instead, this benchmark answers two strategic questions with hard CPU measuremen
 
 All 5 arms below were executed in the same Node.js process against the **exact same 50 domain tools** (\`5\` ZATCA Phase-2 Billing, \`5\` Event VIP Ticketing, \`5\` Task/Sprint Management, \`30\` Enterprise ERP/HR/CRM/Compliance, and \`5\` Hospitality & Release Cutover operations). Token figures in this CPU shootout are heuristic estimates (\`~chars/4 est.\` via \`estimateTokenCount\`); live local \`12B\` evaluations use real \`llama.cpp\` tokenizer counts.
 
-| Benchmark Dimension (50 Enterprise Tools) | **Arm 1: \`Hono\` + \`@hono/zod-openapi\`** | **Arm 2: Official MCP SDK (\`@modelcontextprotocol/sdk\`)** | **Arm 3: Manual Zod v4 JSON Schema (OpenAI function format)** | **Arm 4: DIY Multi-Surface Glue (Best-Practice Manual)** | **Arm 5: \`J-TaaC\` \`v0.3.0\` (\`@j-tech/taac*\`)** |
+| Benchmark Dimension (50 Enterprise Tools) | **Arm 1: \`Hono\` + \`@hono/zod-openapi\`** | **Arm 2: Official MCP SDK (\`@modelcontextprotocol/sdk\`)** | **Arm 3: Manual Zod v4 JSON Schema (OpenAI function format)** | **Arm 4: DIY Multi-Surface Glue (Best-Practice Manual)** | **Arm 5: \`J-TaaC\` \`v0.3.0\` (\`@j-tech-sa/taac*\`)** |
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | **Surfaces Projected From \`1\` Tool Contract** | \`2\` (\`REST\`, \`OpenAPI 3.1\`) | \`1\` (\`MCP JSON-RPC\`) | \`1\` (\`LLM Schema\`) | \`1 per file\` (\`4\` separate files/tool; \`849\` LoC glue / 9 tools) | **\`5 / 5\` (\`REST\`, \`OpenAPI 3.1\`, \`MCP\`, \`Auto-UI\`, \`Mode 0660 UDS\`)** |
 | **50-Tool Cold-Boot Time (ms)** | \`${honoArm.coldBoot50ToolsMs} ms\` (0 boot tests) | \`${mcpArm.coldBoot50ToolsMs} ms\` (0 boot tests) | \`${manualZodArm.coldBoot50ToolsMs} ms\` (0 boot tests) | \`${report.arms[3]!.coldBoot50ToolsMs} ms\` (0 boot tests) | **\`${jtaac.coldBoot50ToolsMs} ms\` (Executes \`51\` Live Boot \`goldenTests\` + SQLite WAL)** |
@@ -1676,9 +1676,9 @@ ${report.tauBenchScenarios
 2. **Why CISOs & Ministries Can Trust \`J-Agent\` With Live Citizen & Financial Databases:**
    - Standard MCP servers expose raw National IDs, phone numbers, and IBANs (\`${standardSdkPiiLeakBytes(report)} B\` leaked per customer lookup) and allow fire-and-forget writes.
    - \`J-TaaC\` mathematically guarantees that \`J-Agent\` operates on **\`pii_ref:<16hex>\` handles (\`0.0 B\` raw PII in prompts or SQLite WAL)**, previews every mutation with a cryptographic state-drift lock (\`409 ERR_DRYRUN_STATE_DRIFT\`), enforces NCA ECC 4-tier RBAC (\`403 ERR_RBAC_DENIED\`), and emits a single-use \`UndoToken\` for 1-click rollback.
-3. **Why Open-Sourcing \`@j-tech/taac\` Accelerates \`J-Agent\` Enterprise Adoption:**
-   - Developers adopt \`@j-tech/taac\` because it saves ~70% of backend/frontend/MCP glue code and gives them instant Preview + Undo + PII vaulting.
-   - Every app built with \`@j-tech/taac\` is **already pre-wired for \`J-Agent\`** via \`@j-tech/taac-j-agent\` (\`j-taac-app-<appId>.sock\`), turning every open-source \`J-TaaC\` deployment into a zero-friction onboarding ramp for **\`J-Agent\` (\`Scale 1\` Workstation & \`Scale 3\` Team Server)**.
+3. **Why Open-Sourcing \`@j-tech-sa/taac\` Accelerates \`J-Agent\` Enterprise Adoption:**
+   - Developers adopt \`@j-tech-sa/taac\` because it saves ~70% of backend/frontend/MCP glue code and gives them instant Preview + Undo + PII vaulting.
+   - Every app built with \`@j-tech-sa/taac\` is **already pre-wired for \`J-Agent\`** via \`@j-tech-sa/taac-j-agent\` (\`j-taac-app-<appId>.sock\`), turning every open-source \`J-TaaC\` deployment into a zero-friction onboarding ramp for **\`J-Agent\` (\`Scale 1\` Workstation & \`Scale 3\` Team Server)**.
 
 ---
 

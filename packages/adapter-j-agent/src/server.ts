@@ -18,7 +18,7 @@ import {
   scrubFreeTextPii,
   type InferToolMap,
   type Runtime,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 import type {
   CompatibleResidentIpcMessage,
   ResidentIpcResponse,

@@ -1,7 +1,7 @@
-/** @jsxImportSource @j-tech/taac-ui/solid */
+/** @jsxImportSource @j-tech-sa/taac-ui/solid */
 // SPDX-License-Identifier: Apache-2.0
 import { createEffect, createMemo, createSignal, onCleanup, type JSX } from 'solid-js';
-import { computeDryRunFieldChanges, type DryRunChangeType, type DryRunReceipt } from '@j-tech/taac';
+import { computeDryRunFieldChanges, type DryRunChangeType, type DryRunReceipt } from '@j-tech-sa/taac';
 import type { UiFormDescriptor, TaacUiTheme, TaacComponentSlots } from '../types.ts';
 import { resolveComponentStyleTokens } from '../theme.ts';
 import type { ToolFormController } from '../headless/controller.ts';

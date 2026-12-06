@@ -6,7 +6,7 @@
  * domain tools from underlying database technologies.
  */
 
-import type { BlobUploadPort } from '@j-tech/taac';
+import type { BlobUploadPort } from '@j-tech-sa/taac';
 import type {
   CustomerRecord,
   InvoiceRecord,

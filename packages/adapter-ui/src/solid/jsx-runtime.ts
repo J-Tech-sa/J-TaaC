@@ -6,7 +6,7 @@ import { createComponent, escape, isServer, ssrElement } from 'solid-js/web';
 
 /**
  * TypeScript JSX namespace bridging SolidJS client and SSR element types for
- * `@j-tech/taac-ui/solid/jsx-runtime`.
+ * `@j-tech-sa/taac-ui/solid/jsx-runtime`.
  */
 export namespace JSX {
   /** SolidJS rendered JSX element type. */

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * @j-tech/taac-http — Thin Wire Adapter Seam (< 200 LOC)
+ * @j-tech-sa/taac-http — Thin Wire Adapter Seam (< 200 LOC)
  *
  * Wraps Hono to expose deterministic J-TaaC HTTP routes:
  * 1. GET /taac/catalog (full JSON, compact Zone A, & bilingual ?q=<query>&maxTokens=<n> filtering)
@@ -13,7 +13,7 @@
 
 import { Hono } from 'hono';
 import type { Context } from 'hono';
-import { TaacError, TAAC_ERROR_CODES, scrubDryRunReceipt, type Runtime } from '@j-tech/taac';
+import { TaacError, TAAC_ERROR_CODES, scrubDryRunReceipt, type Runtime } from '@j-tech-sa/taac';
 import type { HttpAdapterOptions } from './types.ts';
 import {
   extractToolContext,

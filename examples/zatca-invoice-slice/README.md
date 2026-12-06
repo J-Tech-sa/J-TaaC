@@ -1,4 +1,4 @@
-# ZATCA Phase-2 Invoice Slice (`@j-tech/example-zatca-invoice-slice`)
+# ZATCA Phase-2 Invoice Slice (`@j-tech-sa/example-zatca-invoice-slice`)
 
 Complete reference application demonstrating **`J-TaaC`** across **REST + OpenAPI 3.1**, **Model Context Protocol (MCP)**, **70/20/10 Human Auto-UI**, and **Mode `0660` UDS** (`J-Agent` ready) from a single set of `5` domain tool contracts backed by SQLite WAL storage and deterministic mock ports.
 
@@ -40,7 +40,7 @@ Customer fields (`name`, `nationalId`, `iban`, `phone`, `email`) and invoice `cu
 Start the unified multi-surface server (`REST/OpenAPI`, `MCP`, and `/ui` dashboard) on an ephemeral loopback port:
 
 ```bash
-pnpm --filter @j-tech/example-zatca-invoice-slice start
+pnpm --filter @j-tech-sa/example-zatca-invoice-slice start
 ```
 
 Optional environment variables:
@@ -64,7 +64,7 @@ The process logs a single JSON line containing `url`, `uiUrl` (`/ui`, also mount
 Run the complete ZATCA reference slice suite (domain tools, SQLite WAL ports, ZATCA TLV math, HTTP, MCP, Happy-DOM UI, UDS, and adversarial concurrency checks):
 
 ```bash
-pnpm --filter @j-tech/example-zatca-invoice-slice typecheck
-pnpm --filter @j-tech/example-zatca-invoice-slice build
-pnpm --filter @j-tech/example-zatca-invoice-slice test
+pnpm --filter @j-tech-sa/example-zatca-invoice-slice typecheck
+pnpm --filter @j-tech-sa/example-zatca-invoice-slice build
+pnpm --filter @j-tech-sa/example-zatca-invoice-slice test
 ```

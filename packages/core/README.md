@@ -1,41 +1,41 @@
-# `@j-tech/taac`
+# `@j-tech-sa/taac`
 
 > **Define `1` TypeScript tool once — project a typed REST API, OpenAPI 3.1 spec, ~90%-smaller MCP server, React/SolidJS UI forms, and Mode `0660` UDS `J-Agent` bridge with `0.0 B` raw PII leakage and deterministic `dryRun -> execute -> undo`.**
 
-`@j-tech/taac` is the isomorphic core runtime and contract engine for **`J-TaaC`** (*`J-Tech` Tools-as-a-Core*). It replaces multi-file schema glue and blind fire-and-forget mutations with one self-tested TypeScript contract (`defineTool()`).
+`@j-tech-sa/taac` is the isomorphic core runtime and contract engine for **`J-TaaC`** (*`J-Tech` Tools-as-a-Core*). It replaces multi-file schema glue and blind fire-and-forget mutations with one self-tested TypeScript contract (`defineTool()`).
 
 ---
 
 ## Key Capabilities & Outcomes
 
-- **Write Once, Project Everywhere:** A single `defineTool()` contract compiles identically into `@j-tech/taac-http` (Hono REST + offline OpenAPI 3.1.0), `@j-tech/taac-mcp` (`stdio` + Streamable HTTP MCP), `@j-tech/taac-ui` (React 19, SolidJS 1.9, & Headless Auto-UI), and `@j-tech/taac-j-agent` (`Mode 0660` UDS IPC).
+- **Write Once, Project Everywhere:** A single `defineTool()` contract compiles identically into `@j-tech-sa/taac-http` (Hono REST + offline OpenAPI 3.1.0), `@j-tech-sa/taac-mcp` (`stdio` + Streamable HTTP MCP), `@j-tech-sa/taac-ui` (React 19, SolidJS 1.9, & Headless Auto-UI), and `@j-tech-sa/taac-j-agent` (`Mode 0660` UDS IPC).
 - **Zero-Stub Boot Verification (`goldenTests`):** `createRegistry()` runs every tool's in-memory `goldenTests` (and `verifyUndo` state-symmetry checks) at startup, failing closed with `400 ERR_TOOL_UNVERIFIED` before traffic starts.
-- **Tri-Phase Safety & Multi-Tool Turn Sagas:** Built-in `dryRun -> execute -> undo` with single-use `dryRunApprovalToken` JTI replay locks, `preconditionStateHash` drift locks (`409 ERR_DRYRUN_STATE_DRIFT`), `UNDO_PENDING` state-safe SQLite WAL rollback (`SqliteWalUndoLedger` via `@j-tech/taac/node` with lazy `node:sqlite` loading — zero `ExperimentalWarning` on bare import), `withTransaction()` / `executeTransaction()` issuing composite `groupUndoToken` (`grp_undo_...`) with `LIFO` rollback, and optional distributed lock hooks (`acquireIdempotencyLock`).
-- **Curated Public Surface & Rich Schema Compilation:** `@j-tech/taac` (`197` documented exports) and `@j-tech/taac/node` (`200` documented exports) ship explicit named barrels (`0` `export *`, `100%` JSDoc), supporting Zod v4 `.transform()`, `.pipe()`, `z.date()`, `z.bigint()`, `z.tuple()`, `z.record()`, Standard JSON Schema v1, and `10 MiB` / `50 MiB` `BlobUploadPort` limits (`DEFAULT_MAX_BLOB_BYTES` / `DEFAULT_MAX_TOTAL_BLOB_BYTES`).
+- **Tri-Phase Safety & Multi-Tool Turn Sagas:** Built-in `dryRun -> execute -> undo` with single-use `dryRunApprovalToken` JTI replay locks, `preconditionStateHash` drift locks (`409 ERR_DRYRUN_STATE_DRIFT`), `UNDO_PENDING` state-safe SQLite WAL rollback (`SqliteWalUndoLedger` via `@j-tech-sa/taac/node` with lazy `node:sqlite` loading — zero `ExperimentalWarning` on bare import), `withTransaction()` / `executeTransaction()` issuing composite `groupUndoToken` (`grp_undo_...`) with `LIFO` rollback, and optional distributed lock hooks (`acquireIdempotencyLock`).
+- **Curated Public Surface & Rich Schema Compilation:** `@j-tech-sa/taac` (`197` documented exports) and `@j-tech-sa/taac/node` (`200` documented exports) ship explicit named barrels (`0` `export *`, `100%` JSDoc), supporting Zod v4 `.transform()`, `.pipe()`, `z.date()`, `z.bigint()`, `z.tuple()`, `z.record()`, Standard JSON Schema v1, and `10 MiB` / `50 MiB` `BlobUploadPort` limits (`DEFAULT_MAX_BLOB_BYTES` / `DEFAULT_MAX_TOTAL_BLOB_BYTES`).
 - **Saudi PDPL Article 29 Bidirectional `pii_ref` Vault & Opt-In Credentials:** Fields tagged with `pii()` (and free text scrubbed via `scrubFreeTextPii()`) emit opaque `pii_ref:<16hex>` tokens to AI/MCP/UDS and SQLite WAL logs (`0.0 B` raw PII leaked) while detokenizing in RAM for multi-step workflows. Forwarded credentials reside in non-enumerable `CallerCredentialsPort` instances scrubbed unconditionally across errors, dry-run receipts, ledger rows, and custom ports.
 - **Cooperative Mid-Progress Cancellation (`wrapScrubbedProgress`):** `ToolContext.reportProgress()` scrubs progress events and enforces `throwIfAborted(signal)` both before and after emitting each progress event, halting mutating `execute()` calls immediately with `499 ERR_ABORTED` (`0.0 B` raw PII leaked) when a listener aborts mid-flight.
 - **NCA ECC-2:2024 4-Tier RBAC & Escalation Gates:** Enforces `admin > team > user > auditor` (`auditor` is strictly read-only and may only `dryRun` tools with `policy.minRole === 'auditor'`; mutations and higher-privilege previews fail closed with `403 ERR_RBAC_DENIED`), `requiresStepUp` TOTP verification, and `irreversibleReason` supervisor confirmation.
 - **~90% Smaller AI Context (Compact Catalog + On-Demand Schema Hydration + `500+` Bilingual BM25):** `toCompactCatalog()` packs tools at `<= 15` tokens/tool, `rankCatalogTools()` / `toFilteredCompactCatalog()` filters `500+` Arabic/English tools to `< 250` tokens with zero dependencies, and `toZoneBHydrationSchema()` / `toStrictOpenAiToolSchema()` hydrates schemas on demand.
-- **Frozen `v0.3.0` Paired Full-Stack Evaluation (`N = 4` Scenarios / `16` Paired Runs):** Recorded in the archived `v0.3.0` paired benchmark receipt (evaluating `@j-tech/taac*` `v0.3.0` alongside archived `v0.2.0` UI styling tokens) on `gemini-3-flash-preview` (recorded as `gemini-3.8-flash` / fallback `gemini-3-flash-preview`) and offline local `J-Agent B1: 12B`. `Pass (<= 1 repair)` rose from `1/4` to `3/4` on Gemini (`+50.00 pp`, `98.96%` rubric) and `0/4` to `3/4` on `12B` (`+75.00 pp`, `0.0 B` WAN, `$0.00` COGS), with `Turn-1 Pass@1` at `1/4 (25.00%)` (`FS-03`, Control `0/4`). Tradeoffs: upfront guide tokens fell `-43.30%`, while full session `meanPromptTokens` grew `+188.8%` on Gemini (`9,654.75 -> 27,885.50`) and `+237.4%` on `12B` (`8,249.00 -> 27,834.25`), and `12B` wall time rose `+23.66%` (`267.13 s -> 330.32 s`, `FS-01` `65.22% -> 0%`). Pairs optionally with `J-Decision` (`@j-tech/decision-taac`) for deterministic risk gating.
+- **Frozen `v0.3.0` Paired Full-Stack Evaluation (`N = 4` Scenarios / `16` Paired Runs):** Recorded in the archived `v0.3.0` paired benchmark receipt (evaluating `@j-tech-sa/taac*` `v0.3.0` alongside archived `v0.2.0` UI styling tokens) on `gemini-3-flash-preview` (recorded as `gemini-3.8-flash` / fallback `gemini-3-flash-preview`) and offline local `J-Agent B1: 12B`. `Pass (<= 1 repair)` rose from `1/4` to `3/4` on Gemini (`+50.00 pp`, `98.96%` rubric) and `0/4` to `3/4` on `12B` (`+75.00 pp`, `0.0 B` WAN, `$0.00` COGS), with `Turn-1 Pass@1` at `1/4 (25.00%)` (`FS-03`, Control `0/4`). Tradeoffs: upfront guide tokens fell `-43.30%`, while full session `meanPromptTokens` grew `+188.8%` on Gemini (`9,654.75 -> 27,885.50`) and `+237.4%` on `12B` (`8,249.00 -> 27,834.25`), and `12B` wall time rose `+23.66%` (`267.13 s -> 330.32 s`, `FS-01` `65.22% -> 0%`). Pairs optionally with `J-Decision` (`@j-tech/decision-taac`) for deterministic risk gating.
 
 ---
 
-## Isomorphic Split (`@j-tech/taac` vs `@j-tech/taac/node`)
+## Isomorphic Split (`@j-tech-sa/taac` vs `@j-tech-sa/taac/node`)
 
 | Import Path | Target Environment | Included Primitives |
 | :--- | :--- | :--- |
-| **`@j-tech/taac`** | Browser, Edge, Web Workers, Node.js (`0` `node:*` imports) | `z` (Zod v4), `@standard-schema/spec` v1 support, `defineTool`, `definePort`, `InferToolMap`, `pii`, `PiiSessionVault`, `createInMemoryPiiVaultStore`, `InMemoryUndoLedger`, `ToolRegistry`, `createRegistry`, `createRuntime`, `TransactionScope`, `rankCatalogTools`, `toFilteredCompactCatalog`, `toCompactCatalog`, `toZoneBHydrationSchema`, `toStrictOpenAiToolSchema`, `toUiFormDescriptor`, `computeDryRunFieldChanges`, `compileDryRunFeedback`, `scrubFreeTextPii`, `createCanonicalStateHasher`, `createInMemoryBlobUploadPort`, `WebCryptoProvider`, `canonicalizeJson` |
-| **`@j-tech/taac/node`** | Node.js `>= 22.0.0` Server Only | Re-exports all of `@j-tech/taac`, plus `NodeCryptoProvider` (`node:crypto`) and `SqliteWalUndoLedger` (native `node:sqlite` WAL with `0.0 B` raw PII persisted) |
+| **`@j-tech-sa/taac`** | Browser, Edge, Web Workers, Node.js (`0` `node:*` imports) | `z` (Zod v4), `@standard-schema/spec` v1 support, `defineTool`, `definePort`, `InferToolMap`, `pii`, `PiiSessionVault`, `createInMemoryPiiVaultStore`, `InMemoryUndoLedger`, `ToolRegistry`, `createRegistry`, `createRuntime`, `TransactionScope`, `rankCatalogTools`, `toFilteredCompactCatalog`, `toCompactCatalog`, `toZoneBHydrationSchema`, `toStrictOpenAiToolSchema`, `toUiFormDescriptor`, `computeDryRunFieldChanges`, `compileDryRunFeedback`, `scrubFreeTextPii`, `createCanonicalStateHasher`, `createInMemoryBlobUploadPort`, `WebCryptoProvider`, `canonicalizeJson` |
+| **`@j-tech-sa/taac/node`** | Node.js `>= 22.0.0` Server Only | Re-exports all of `@j-tech-sa/taac`, plus `NodeCryptoProvider` (`node:crypto`) and `SqliteWalUndoLedger` (native `node:sqlite` WAL with `0.0 B` raw PII persisted) |
 
 ---
 
 ## Installation
 
 ```bash
-pnpm add @j-tech/taac zod @standard-schema/spec
+pnpm add @j-tech-sa/taac zod @standard-schema/spec
 ```
 
-> **Note:** Requires Node.js `>= 22.0.0` when importing `@j-tech/taac/node`.
+> **Note:** Requires Node.js `>= 22.0.0` when importing `@j-tech-sa/taac/node`.
 
 ---
 
@@ -56,8 +56,8 @@ import {
   type DryRunReceipt,
   type ExtendedToolContext,
   type InferToolMap,
-} from '@j-tech/taac';
-import { SqliteWalUndoLedger } from '@j-tech/taac/node';
+} from '@j-tech-sa/taac';
+import { SqliteWalUndoLedger } from '@j-tech-sa/taac/node';
 
 export interface BillingPorts {
   payouts: {

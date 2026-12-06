@@ -15,7 +15,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { TaacError } from '@j-tech/taac';
+import { TaacError } from '@j-tech-sa/taac';
 import { DEFAULT_PRESERVE_PATTERNS, ejectResidentBridge } from '../src/eject.ts';
 
 describe('0-Residue Clean Eject & Workstation SHM Safety (eject.ts)', () => {

@@ -1,5 +1,5 @@
 /**
- * @j-tech/taac-ui — React Parity Component Test Suite
+ * @j-tech-sa/taac-ui — React Parity Component Test Suite
  *
  * Interactive DOM tests executing completely in RAM via happy-dom.
  * Tests:
@@ -22,7 +22,7 @@ import { z } from 'zod';
 import { GlobalWindow } from 'happy-dom';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { defineTool, pii } from '@j-tech/taac';
+import { defineTool, pii } from '@j-tech-sa/taac';
 import { toUiFormDescriptor, createToolFormController } from '../dist/index.js';
 import type { ToolRuntimeClient } from '../dist/types.js';
 import {
@@ -32,7 +32,7 @@ import {
   ToolActionFlow,
 } from '../dist/react/index.js';
 
-describe('React Parity 70/20/10 UI Components (@j-tech/taac-ui/react)', () => {
+describe('React Parity 70/20/10 UI Components (@j-tech-sa/taac-ui/react)', () => {
   let win: GlobalWindow;
   let container: HTMLDivElement;
   let root: Root;

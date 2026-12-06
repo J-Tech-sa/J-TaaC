@@ -1,8 +1,19 @@
 # Changelog
 
-All notable verified releases and hardening milestones for **`J-TaaC`** (`@j-tech/taac*`) are documented in this file.
+All notable verified releases and hardening milestones for **`J-TaaC`** (`@j-tech-sa/taac*`) are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+---
+
+## [0.4.3] — 2026-12-07 — npm Organization Scope Alignment (`@j-tech-sa/taac*`)
+
+### Packaging & Ecosystem Alignment
+- **npm Organization Scope Migration (`@j-tech-sa/*`):** Migrated all `5` publishable `Apache-2.0` packages (`@j-tech-sa/taac`, `@j-tech-sa/taac-http`, `@j-tech-sa/taac-mcp`, `@j-tech-sa/taac-ui`, `@j-tech-sa/taac-j-agent`), internal `Symbol.for` runtime keys, clean-room CI consumer smoke checks, tarball filenames (`j-tech-sa-taac*.tgz`), `Gate J` package audits, `NOTICE` / `TRADEMARKS.md`, and documentation to the `@j-tech-sa` npm scope matching [`https://github.com/J-Tech-sa/J-TaaC`](https://github.com/J-Tech-sa/J-TaaC).
+
+### Verified Metrics (`v0.4.3`)
+- **Tests:** `936 / 937` (`936` passing, `1` optional sibling skip, `0` failures) across `301` suites (`911 / 292` workspace + `25 / 26` across `9` benchmark suites).
+- **Release Tarballs (`Apache-2.0`):** `5 / 5` tarballs totaling `351,309 B` (`0` `.map` files).
 
 ---
 

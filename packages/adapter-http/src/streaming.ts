@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * @j-tech/taac-http — Streaming Execution (SSE / NDJSON), Ranked Catalog & Batch Transactions
+ * @j-tech-sa/taac-http — Streaming Execution (SSE / NDJSON), Ranked Catalog & Batch Transactions
  *
  * 100% Web-Standard isomorphic (`ReadableStream`, `Response`, `AbortController`).
  * Zero `node:*` imports.
@@ -20,7 +20,7 @@ import {
   type ExtendedToolContext,
   type ToolProgressEvent,
   type TransactionBatchStep,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 import type { HttpAdapterOptions, HttpRecipient } from './types.ts';
 import { extractToolContext } from './context.ts';
 

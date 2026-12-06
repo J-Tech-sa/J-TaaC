@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * @j-tech/taac-mcp — Types and Contract Definitions
+ * @j-tech-sa/taac-mcp — Types and Contract Definitions
  *
  * Wire adapter contracts for Model Context Protocol (MCP) gateway.
  */
 
-import type { Role, ExtendedToolContext, PiiSessionVault } from '@j-tech/taac';
+import type { Role, ExtendedToolContext, PiiSessionVault } from '@j-tech-sa/taac';
 import type { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
 
@@ -38,7 +38,7 @@ export interface McpElicitationChallenge {
   irreversibleReason?: string | undefined;
 }
 
-/** Configuration options for creating a `@j-tech/taac-mcp` wire adapter. */
+/** Configuration options for creating a `@j-tech-sa/taac-mcp` wire adapter. */
 export interface McpAdapterOptions {
   /** Name of the MCP server advertised to clients (default: 'j-taac-mcp') */
   serverName?: string | undefined;

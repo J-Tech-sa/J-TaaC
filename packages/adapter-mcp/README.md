@@ -1,8 +1,8 @@
-# `@j-tech/taac-mcp`
+# `@j-tech-sa/taac-mcp`
 
 > **Cut MCP schema token usage by ~87% and eliminate raw PII leakage across Claude Desktop, Cursor, Windsurf, OpenAI, and Gemini over `stdio` and Streamable HTTP.**
 
-`@j-tech/taac-mcp` wraps the official `@modelcontextprotocol/sdk` behind a thin seam to expose any `@j-tech/taac` runtime with progressive disclosure, automatic `ToolAnnotations`, `taac://` `Resources`, `notifications/progress`, and step-up / irreversible confirmation elicitation.
+`@j-tech-sa/taac-mcp` wraps the official `@modelcontextprotocol/sdk` behind a thin seam to expose any `@j-tech-sa/taac` runtime with progressive disclosure, automatic `ToolAnnotations`, `taac://` `Resources`, `notifications/progress`, and step-up / irreversible confirmation elicitation.
 
 ---
 
@@ -18,7 +18,7 @@
 ## Installation
 
 ```bash
-pnpm add @j-tech/taac-mcp @j-tech/taac @modelcontextprotocol/sdk
+pnpm add @j-tech-sa/taac-mcp @j-tech-sa/taac @modelcontextprotocol/sdk
 ```
 
 > **Note:** Server-side Node.js `>= 22.0.0` adapter.
@@ -30,7 +30,7 @@ pnpm add @j-tech/taac-mcp @j-tech/taac @modelcontextprotocol/sdk
 ### 1. Local `stdio` MCP Server
 
 ```ts
-import { createMcpAdapter } from '@j-tech/taac-mcp';
+import { createMcpAdapter } from '@j-tech-sa/taac-mcp';
 import { runtime } from './tools.js';
 
 export async function startLocalMcpServer() {
@@ -61,8 +61,8 @@ import {
   mountMcpStreamableHttp,
   TAAC_CATALOG_RESOURCE_URI,
   TAAC_POLICIES_RESOURCE_URI,
-} from '@j-tech/taac-mcp';
-import type { Role } from '@j-tech/taac';
+} from '@j-tech-sa/taac-mcp';
+import type { Role } from '@j-tech-sa/taac';
 import { runtime } from './tools.js';
 
 // Example session stub for local quickstarts — swap with verified JWT/cookie auth in production

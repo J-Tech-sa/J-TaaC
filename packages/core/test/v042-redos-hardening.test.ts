@@ -1,5 +1,5 @@
 /**
- * J-TaaC v0.4.2 Linear-Time Security Hardening Regression Tests (@j-tech/taac)
+ * J-TaaC v0.4.2 Linear-Time Security Hardening Regression Tests (@j-tech-sa/taac)
  *
  * Verifies O(N) authorization scheme/payload parsing on 50 KB adversarial
  * whitespace and Unicode line-separator inputs while preserving secret extraction.

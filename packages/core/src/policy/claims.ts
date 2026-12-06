@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * @j-tech/taac — Shared Wire-Surface Claim, Receipt Scrubbing & Undo Authorization Helpers
+ * @j-tech-sa/taac — Shared Wire-Surface Claim, Receipt Scrubbing & Undo Authorization Helpers
  *
- * Isomorphic, zero-dependency helpers shared across @j-tech/taac-http, @j-tech/taac-mcp,
- * and @j-tech/taac-j-agent. 100% browser-bundler-safe (0 node:* imports).
+ * Isomorphic, zero-dependency helpers shared across @j-tech-sa/taac-http, @j-tech-sa/taac-mcp,
+ * and @j-tech-sa/taac-j-agent. 100% browser-bundler-safe (0 node:* imports).
  */
 
 import { TaacError } from '../errors.ts';

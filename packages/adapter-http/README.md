@@ -1,8 +1,8 @@
-# `@j-tech/taac-http`
+# `@j-tech-sa/taac-http`
 
-> **Expose any `@j-tech/taac` runtime as a typed Hono REST API, 100% offline OpenAPI 3.1.0 spec, SSE/NDJSON progress stream, and end-to-end typed browser client — with zero duplicate route handlers.**
+> **Expose any `@j-tech-sa/taac` runtime as a typed Hono REST API, 100% offline OpenAPI 3.1.0 spec, SSE/NDJSON progress stream, and end-to-end typed browser client — with zero duplicate route handlers.**
 
-`@j-tech/taac-http` wraps `hono` behind a thin `< 200`-line seam and pairs it with a zero-`node:*`, browser-safe typed client (`createTaacClient<TTools>()`) powered by zero-byte `InferToolMap<TTools>` generics.
+`@j-tech-sa/taac-http` wraps `hono` behind a thin `< 200`-line seam and pairs it with a zero-`node:*`, browser-safe typed client (`createTaacClient<TTools>()`) powered by zero-byte `InferToolMap<TTools>` generics.
 
 ---
 
@@ -10,15 +10,15 @@
 
 - **Instant REST + Offline OpenAPI 3.1.0:** `createHttpAdapter(runtime, options)` mounts catalog discovery, OpenAPI 3.1.0 generation (`$0.00` external CDN calls), `dryRun`, `execute`, multi-tool `transactions`, and `undo` endpoints from your existing `Runtime`.
 - **SSE & NDJSON Progress Streaming:** `POST /tools/:toolId/execute?stream=sse|ndjson` (or `Accept: text/event-stream` / `application/x-ndjson`) streams Saudi PDPL-scrubbed `ToolContext.reportProgress()` events and propagates client disconnect aborts into core `wrapScrubbedProgress` (`throwIfAborted(signal)`), halting mutating executions immediately with `499 ERR_ABORTED` and `0.0 B` raw PII leaked.
-- **End-to-End TypeScript Client Inference & Minimal Browser Entrypoint:** `createTaacClient<BillingToolMap>(baseUrl)` (exported from both `@j-tech/taac-http/client` for minimal browser client bundles without Hono server code and `@j-tech/taac-http`) infers every `toolId`, input payload, and output receipt type at compile time with zero runtime overhead. Across `N = 4` paired full-stack scenarios (`16` runs, frozen `v0.3.0` receipt alongside archived `v0.2.0` UI styling tokens), `Pass (<= 1 repair)` rose `1/4 -> 3/4` on `gemini-3-flash-preview` (recorded as `gemini-3.8-flash` / fallback `gemini-3-flash-preview`) and `0/4 -> 3/4` on offline `J-Agent B1: 12B` (`0.0 B` WAN / `$0.00` COGS), with `Turn-1 Pass@1` at `1/4 (25.00%)` (`FS-03`, Control `0/4`); upfront guide tokens dropped `-43.30%`, while session `meanPromptTokens` grew `+188.8%` (`9,654.75 -> 27,885.50`) on Gemini and `+237.4%` (`8,249.00 -> 27,834.25`) on `12B`, and `12B` wall time rose `+23.66%` (`267.13 s -> 330.32 s`, `FS-01` `65.22% -> 0%`).
-- **Fail-Closed Header, CSRF, SSRF & OpenAPI Security (`v0.4.0`):** Rejects spoofed `x-caller-role`, `x-tenant-id`, `x-caller-id`, `x-recipient`, and `stepUpConfirmed` headers (`403 ERR_RBAC_DENIED`) unless authoritative claims are supplied via `contextFactory`, defaults `forwardCallerCredentials` to `false` (requiring explicit opt-in plus `allowedCredentialOrigins` and stripping `Cookie` / CSRF headers unless enabled), enforces `csrfProtection` + `application/json` on `POST` routes and `413` via `maxBodyBytes` (`1,048,576 B` default), protects outbound `defineHttpProxyTool` / `RestProxyPort` calls against IPv4/IPv6 CIDR SSRF, DNS rebinding, and oversized responses (`maxResponseBytes`), and enforces strict budgets (`maxSpecBytes`, `maxDepth`, `maxExpandedNodes`, `trustVendorExtensions: false`, Swagger 2.0 rejection) in `parseOpenApiToToolDrafts()`. Exports `44` curated symbols (`16` on `@j-tech/taac-http/client`) with `100%` JSDoc (`0` `export *`).
+- **End-to-End TypeScript Client Inference & Minimal Browser Entrypoint:** `createTaacClient<BillingToolMap>(baseUrl)` (exported from both `@j-tech-sa/taac-http/client` for minimal browser client bundles without Hono server code and `@j-tech-sa/taac-http`) infers every `toolId`, input payload, and output receipt type at compile time with zero runtime overhead. Across `N = 4` paired full-stack scenarios (`16` runs, frozen `v0.3.0` receipt alongside archived `v0.2.0` UI styling tokens), `Pass (<= 1 repair)` rose `1/4 -> 3/4` on `gemini-3-flash-preview` (recorded as `gemini-3.8-flash` / fallback `gemini-3-flash-preview`) and `0/4 -> 3/4` on offline `J-Agent B1: 12B` (`0.0 B` WAN / `$0.00` COGS), with `Turn-1 Pass@1` at `1/4 (25.00%)` (`FS-03`, Control `0/4`); upfront guide tokens dropped `-43.30%`, while session `meanPromptTokens` grew `+188.8%` (`9,654.75 -> 27,885.50`) on Gemini and `+237.4%` (`8,249.00 -> 27,834.25`) on `12B`, and `12B` wall time rose `+23.66%` (`267.13 s -> 330.32 s`, `FS-01` `65.22% -> 0%`).
+- **Fail-Closed Header, CSRF, SSRF & OpenAPI Security (`v0.4.0`):** Rejects spoofed `x-caller-role`, `x-tenant-id`, `x-caller-id`, `x-recipient`, and `stepUpConfirmed` headers (`403 ERR_RBAC_DENIED`) unless authoritative claims are supplied via `contextFactory`, defaults `forwardCallerCredentials` to `false` (requiring explicit opt-in plus `allowedCredentialOrigins` and stripping `Cookie` / CSRF headers unless enabled), enforces `csrfProtection` + `application/json` on `POST` routes and `413` via `maxBodyBytes` (`1,048,576 B` default), protects outbound `defineHttpProxyTool` / `RestProxyPort` calls against IPv4/IPv6 CIDR SSRF, DNS rebinding, and oversized responses (`maxResponseBytes`), and enforces strict budgets (`maxSpecBytes`, `maxDepth`, `maxExpandedNodes`, `trustVendorExtensions: false`, Swagger 2.0 rejection) in `parseOpenApiToToolDrafts()`. Exports `44` curated symbols (`16` on `@j-tech-sa/taac-http/client`) with `100%` JSDoc (`0` `export *`).
 
 ---
 
 ## Installation
 
 ```bash
-pnpm add @j-tech/taac-http @j-tech/taac hono
+pnpm add @j-tech-sa/taac-http @j-tech-sa/taac hono
 ```
 
 ---
@@ -41,8 +41,8 @@ pnpm add @j-tech/taac-http @j-tech/taac hono
 ### 1. Mount on Next.js App Router, Hono, or Node.js
 
 ```ts
-import { createHttpAdapter } from '@j-tech/taac-http';
-import type { Role } from '@j-tech/taac';
+import { createHttpAdapter } from '@j-tech-sa/taac-http';
+import type { Role } from '@j-tech-sa/taac';
 import { runtime } from './tools.js';
 
 // Example session stub for local quickstarts — swap with verified JWT/cookie auth in production
@@ -73,12 +73,12 @@ export const GET = httpApp.fetch;
 export const POST = httpApp.fetch;
 ```
 
-### 2. Consume from Browser or Node with Full Type Inference (`@j-tech/taac-http/client`, `0` `node:*` imports)
+### 2. Consume from Browser or Node with Full Type Inference (`@j-tech-sa/taac-http/client`, `0` `node:*` imports)
 
-Import from `@j-tech/taac-http/client` for minimal browser client bundles (zero Hono server code; `@j-tech/taac-http` also re-exports `createTaacClient`):
+Import from `@j-tech-sa/taac-http/client` for minimal browser client bundles (zero Hono server code; `@j-tech-sa/taac-http` also re-exports `createTaacClient`):
 
 ```ts
-import { createTaacClient } from '@j-tech/taac-http/client';
+import { createTaacClient } from '@j-tech-sa/taac-http/client';
 import type { BillingToolMap } from './tools.js';
 
 const client = createTaacClient<BillingToolMap>('/api/taac', {

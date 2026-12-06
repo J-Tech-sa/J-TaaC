@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * @j-tech/taac-http — Authoritative Context, Bounded Body Reader & Header Claim Enforcement
+ * @j-tech-sa/taac-http — Authoritative Context, Bounded Body Reader & Header Claim Enforcement
  *
  * Enforces authoritative contextFactory identity/role/tenant/recipient claims,
  * bounded HTTP request body sizes (413 Payload Too Large), and fails closed
@@ -35,7 +35,7 @@ import {
   type Runtime,
   type ExtendedToolContext,
   type ToolDefinition,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 import type { HttpAdapterOptions, HttpRecipient } from './types.ts';
 
 export const authorizeHttpUndo = authorizeAdapterUndo;

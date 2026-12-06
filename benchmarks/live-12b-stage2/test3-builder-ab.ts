@@ -465,7 +465,7 @@ function compileIsolatedTsWorkspace(tempDir: string): { ok: boolean; error: stri
 }
 
 function buildArmAControlPrompt(spec: BuilderSpec): string {
-  return `Build a complete TypeScript multi-surface DIY application slice WITHOUT using @j-tech/taac* (use only zod, hono, @modelcontextprotocol/sdk/server/index.js, @modelcontextprotocol/sdk/types.js, and node:crypto via ESM imports, NEVER require()).
+  return `Build a complete TypeScript multi-surface DIY application slice WITHOUT using @j-tech-sa/taac* (use only zod, hono, @modelcontextprotocol/sdk/server/index.js, @modelcontextprotocol/sdk/types.js, and node:crypto via ESM imports, NEVER require()).
 
 Specification (${spec.title}):
 ${spec.promptRequirements}
@@ -507,7 +507,7 @@ Exact exports required for strict \`NodeNext\` ESM:
 }
 
 function buildArmBTreatmentPrompt(spec: BuilderSpec): string {
-  return `Build ONE single self-contained TypeScript module (\`src/slice.ts\`) using @j-tech/taac* and output it inside a single \`\`\`ts\`\`\` Markdown code block.
+  return `Build ONE single self-contained TypeScript module (\`src/slice.ts\`) using @j-tech-sa/taac* and output it inside a single \`\`\`ts\`\`\` Markdown code block.
 
 Specification (${spec.title}):
 ${spec.promptRequirements}
@@ -521,11 +521,11 @@ Always wrap every PII Zod field using \`pii(zodSchema, { category })\` — NEVER
 
 Use this exact concise single-file structure (strict TypeScript \`NodeNext\` ESM):
 \`\`\`ts
-import { defineTool, pii, ToolRegistry, createRuntime, SqliteWalUndoLedger, PiiSessionVault, NodeCryptoProvider, TaacError } from '@j-tech/taac/node';
-import { createHttpAdapter, generateOpenApiSpec } from '@j-tech/taac-http';
-import { createMcpAdapter } from '@j-tech/taac-mcp';
-import { toUiFormDescriptor } from '@j-tech/taac-ui';
-import { ResidentServer } from '@j-tech/taac-j-agent';
+import { defineTool, pii, ToolRegistry, createRuntime, SqliteWalUndoLedger, PiiSessionVault, NodeCryptoProvider, TaacError } from '@j-tech-sa/taac/node';
+import { createHttpAdapter, generateOpenApiSpec } from '@j-tech-sa/taac-http';
+import { createMcpAdapter } from '@j-tech-sa/taac-mcp';
+import { toUiFormDescriptor } from '@j-tech-sa/taac-ui';
+import { ResidentServer } from '@j-tech-sa/taac-j-agent';
 import { z } from 'zod';
 
 export async function createSlice(opts: { socketPath: string; secret: string; dbPath: string }) {
@@ -650,7 +650,7 @@ async function runArmAForSpec(llama: LlamaUdsHandle, spec: BuilderSpec): Promise
     };
   }
 
-  if (/@j-tech\/taac/.test(combinedSource)) {
+  if (/@j-tech(?:-sa)?\/taac/.test(combinedSource)) {
     return {
       specId: spec.specId,
       title: spec.title,
@@ -670,7 +670,7 @@ async function runArmAForSpec(llama: LlamaUdsHandle, spec: BuilderSpec): Promise
       completionTokens: res.telemetry.completionTokens,
       decodeTokPerSec: res.telemetry.predictedPerSecond,
       wallMs: Number((performance.now() - t0).toFixed(2)),
-      error: 'Control Arm A unlawfully imported @j-tech/taac',
+      error: 'Control Arm A unlawfully imported @j-tech-sa/taac',
     };
   }
 

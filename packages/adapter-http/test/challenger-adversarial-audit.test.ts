@@ -1,5 +1,5 @@
 /**
- * Challenger Adversarial Stress Suite for @j-tech/taac-http
+ * Challenger Adversarial Stress Suite for @j-tech-sa/taac-http
  *
  * M1_2 Stress Tests:
  * Attack 1: Auditor mutation breach (POST /execute & /undo with X-Caller-Role: auditor) -> 403 ERR_FORBIDDEN
@@ -27,7 +27,7 @@ import {
   pii,
   TAAC_ERROR_CODES,
   type ToolDefinition,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 
 import { createHttpAdapter } from '../src/adapter.ts';
 import { createTaacClient } from '../src/client.ts';

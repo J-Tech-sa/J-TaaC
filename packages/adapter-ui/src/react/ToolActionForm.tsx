@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * @j-tech/taac-ui — React ToolActionForm Component
+ * @j-tech-sa/taac-ui — React ToolActionForm Component
  *
  * Renders an auto-generated, validated human input form for any J-TaaC tool,
  * including structured repeating array rows, nested object groups, declarative

@@ -1,5 +1,5 @@
 /**
- * J-TaaC v0.4.2 Linear-Time Security Hardening Regression Tests (@j-tech/taac-j-agent)
+ * J-TaaC v0.4.2 Linear-Time Security Hardening Regression Tests (@j-tech-sa/taac-j-agent)
  *
  * Verifies O(N) runtime on 50 KB trailing path-separator inputs in resolveTaacAppSocketPath.
  */

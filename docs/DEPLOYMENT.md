@@ -1,6 +1,6 @@
 # `J-TaaC` Production Deployment, Scaling & Hardening Guide
 
-Operational guide for deploying **`J-TaaC` (`v0.4.2`)** across Node.js `>= 22`, Next.js, Hono, MCP, and on-premises `J-Agent` Unix Domain Socket topologies with `0.0 B` raw PII leakage and `0.0 B` unintended WAN egress. See also [`README.md`](../README.md), [`SECURITY.md`](../SECURITY.md), [`AGENTS.md`](../AGENTS.md), and [`CHANGELOG.md`](../CHANGELOG.md).
+Operational guide for deploying **`J-TaaC` (`v0.4.3`)** across Node.js `>= 22`, Next.js, Hono, MCP, and on-premises `J-Agent` Unix Domain Socket topologies with `0.0 B` raw PII leakage and `0.0 B` unintended WAN egress. See also [`README.md`](../README.md), [`SECURITY.md`](../SECURITY.md), [`AGENTS.md`](../AGENTS.md), and [`CHANGELOG.md`](../CHANGELOG.md).
 
 ---
 
@@ -21,8 +21,8 @@ Terminate TLS (`https://`) at your reverse proxy or load balancer, allowlist exp
 ```ts
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
-import { TaacError, type Role } from '@j-tech/taac';
-import { createHttpAdapter } from '@j-tech/taac-http';
+import { TaacError, type Role } from '@j-tech-sa/taac';
+import { createHttpAdapter } from '@j-tech-sa/taac-http';
 import { runtime } from './tools.js';
 
 const ALLOWED_ORIGINS: readonly string[] = ['https://app.example.com'];
@@ -106,7 +106,7 @@ import {
   type ToolRegistry,
   type UndoLedger,
   type UndoRecord,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 
 export interface RedisClusterClient {
   get(key: string): Promise<string | null>;
@@ -202,16 +202,16 @@ export function createClusterRuntime<TTools>(
 ## 4. Offline Tarball Consumption (`pnpm-workspace.yaml` `overrides`)
 
 - **Air-Gapped `.tarballs/` Bundles:** Run `pnpm pack:release` to emit self-contained `dist/`-only archives into `.tarballs/` (`5 / 5` tarballs totaling `348,764 B` with `0` `.map` files + `manifest.json`, with all `workspace:*` specifiers resolved and strict `files: ["dist", "README.md", "LICENSE", "NOTICE"]` allowlists excluding `src/`, `test/`, and internal docs).
-- **Downstream `pnpm` Pinning:** Downstream `pnpm` workspaces (`nodeLinker: isolated`, `blockExoticSubdeps: true`) can copy the `externalPnpmConfig` snippets from `.tarballs/manifest.json` to pin `@j-tech/taac*` cleanly via top-level `overrides` in `pnpm-workspace.yaml` (required on pnpm v10/v11+; `pnpm.overrides` in `package.json` is ignored by pnpm v11) pointing to `file:../J-TaaC/.tarballs/*.tgz` without external npm registry calls.
+- **Downstream `pnpm` Pinning:** Downstream `pnpm` workspaces (`nodeLinker: isolated`, `blockExoticSubdeps: true`) can copy the `externalPnpmConfig` snippets from `.tarballs/manifest.json` to pin `@j-tech-sa/taac*` cleanly via top-level `overrides` in `pnpm-workspace.yaml` (required on pnpm v10/v11+; `pnpm.overrides` in `package.json` is ignored by pnpm v11) pointing to `file:../J-TaaC/.tarballs/*.tgz` without external npm registry calls.
 
 ---
 
 ## 5. Browser vs. Node Boundary, State Hashing & Host CSS Inheritance
 
-- **Browser vs. Node Boundary:** Only import `@j-tech/taac/node` (`SqliteWalUndoLedger`, `NodeCryptoProvider`), `@j-tech/taac-mcp`, and `@j-tech/taac-j-agent` on Node `>= 22` servers. Client/browser bundles should use `@j-tech/taac`, `createTaacClient` from `@j-tech/taac-http/client` (minimal browser bundle; `@j-tech/taac-http` also re-exports it), keep `@j-tech/taac-ui` root strictly framework-neutral (`types`, `theme`, `mask`, `headless`, `0` `react`/`solid-js` imports), and import UI components exclusively from `@j-tech/taac-ui/react`, `@j-tech/taac-ui/solid`, or `@j-tech/taac-ui/headless`.
+- **Browser vs. Node Boundary:** Only import `@j-tech-sa/taac/node` (`SqliteWalUndoLedger`, `NodeCryptoProvider`), `@j-tech-sa/taac-mcp`, and `@j-tech-sa/taac-j-agent` on Node `>= 22` servers. Client/browser bundles should use `@j-tech-sa/taac`, `createTaacClient` from `@j-tech-sa/taac-http/client` (minimal browser bundle; `@j-tech-sa/taac-http` also re-exports it), keep `@j-tech-sa/taac-ui` root strictly framework-neutral (`types`, `theme`, `mask`, `headless`, `0` `react`/`solid-js` imports), and import UI components exclusively from `@j-tech-sa/taac-ui/react`, `@j-tech-sa/taac-ui/solid`, or `@j-tech-sa/taac-ui/headless`.
 - **Fail-Closed Auth & Zero Raw PII Errors:** Always supply an authoritative `contextFactory` in production HTTP/MCP mounts (`allowUnverifiedClaimsForDev: true` is strictly for local dev tests). Pass a shared `PiiSessionVault` into `createRuntime({ piiVault })` so thrown errors, `409`/`403` payloads, and SQLite WAL records emit `0.0 B` raw PII.
 - **ID-Scoped State Hashing & Undo:** Key `createCanonicalStateHasher()` and domain `undo()` handlers off `input.<recordId>` rather than global table snapshots so concurrent operations on unrelated records never trigger false `409 ERR_DRYRUN_STATE_DRIFT`.
-- **Host `--jd-*` CSS Custom-Property Inheritance:** `@j-tech/taac-ui` ships brand-neutral `NEUTRAL_THEME` out of the box, while `toTaacThemeCssVars()` emits semantic `--taac-*` variables reading `var(--jd-*, <fallback>)` so host portals defining `--jd-bg`, `--jd-surface`, `--jd-accent`, or `--jd-font-sans` inherit styling and RTL direction seamlessly with zero external design-system package dependency.
+- **Host `--jd-*` CSS Custom-Property Inheritance:** `@j-tech-sa/taac-ui` ships brand-neutral `NEUTRAL_THEME` out of the box, while `toTaacThemeCssVars()` emits semantic `--taac-*` variables reading `var(--jd-*, <fallback>)` so host portals defining `--jd-bg`, `--jd-surface`, `--jd-accent`, or `--jd-font-sans` inherit styling and RTL direction seamlessly with zero external design-system package dependency.
 
 ---
 
@@ -230,7 +230,7 @@ export function createClusterRuntime<TTools>(
 
 ## 7. Semantic Versioning & Upgrade Policy
 
-- **Pre-`1.0` (`0.x`) Stability:** All `5` `@j-tech/taac*` packages follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (`0.x.y` patch releases guarantee backwards-compatible bug fixes and security hardening; `0.x.0` minor releases may introduce documented API or default-policy improvements).
-- **Synchronized Workspace Releases:** Every `@j-tech/taac*` package versions and ships together so generics (`InferToolMap<TTools>`), receipts, and wire envelopes stay aligned across REST, MCP, Auto-UI, and UDS.
+- **Pre-`1.0` (`0.x`) Stability:** All `5` `@j-tech-sa/taac*` packages follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (`0.x.y` patch releases guarantee backwards-compatible bug fixes and security hardening; `0.x.0` minor releases may introduce documented API or default-policy improvements).
+- **Synchronized Workspace Releases:** Every `@j-tech-sa/taac*` package versions and ships together so generics (`InferToolMap<TTools>`), receipts, and wire envelopes stay aligned across REST, MCP, Auto-UI, and UDS.
 - **Upgrade & Migration Notes:** Every breaking change, default policy adjustment, or deprecation is documented explicitly with migration guidance in [`CHANGELOG.md`](../CHANGELOG.md).
-- **Runtime Support Floor:** `Node.js >= 22.0.0` (`"engines": { "node": ">=22.0.0" }`, `pnpm >= 9.0.0`) is required across server adapters (`@j-tech/taac/node`, `@j-tech/taac-mcp`, `@j-tech/taac-j-agent`), leveraging native `node:sqlite`, `node:test`, and TypeScript type stripping. Browser entrypoints (`@j-tech/taac`, `@j-tech/taac-http/client`, `@j-tech/taac-ui`) remain zero-`node:*` isomorphic ES2023 modules.
+- **Runtime Support Floor:** `Node.js >= 22.0.0` (`"engines": { "node": ">=22.0.0" }`, `pnpm >= 9.0.0`) is required across server adapters (`@j-tech-sa/taac/node`, `@j-tech-sa/taac-mcp`, `@j-tech-sa/taac-j-agent`), leveraging native `node:sqlite`, `node:test`, and TypeScript type stripping. Browser entrypoints (`@j-tech-sa/taac`, `@j-tech-sa/taac-http/client`, `@j-tech-sa/taac-ui`) remain zero-`node:*` isomorphic ES2023 modules.

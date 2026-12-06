@@ -16,9 +16,9 @@ import {
   VALID_ROLES,
   InMemoryUndoLedger,
   PiiSessionVault,
-} from '@j-tech/taac';
-import type { HttpAdapterOptions } from '@j-tech/taac-http';
-import type { McpAdapterOptions } from '@j-tech/taac-mcp';
+} from '@j-tech-sa/taac';
+import type { HttpAdapterOptions } from '@j-tech-sa/taac-http';
+import type { McpAdapterOptions } from '@j-tech-sa/taac-mcp';
 import type { SlicePorts } from '../ports/interfaces.ts';
 import { SqliteSliceRepository } from '../ports/sqlite.ts';
 import { createZatcaRuntime } from '../registry.ts';

@@ -12,7 +12,7 @@ import {
   PiiSessionVault,
   TAAC_ERROR_CODES,
   type Role,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 import {
   createMcpAdapter,
   createMcpStreamableHttpGateway,

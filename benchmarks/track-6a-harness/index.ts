@@ -1,7 +1,7 @@
 /**
  * Track 6A — Sovereign Compliance & Full 4-Capability CPU Lifecycle Proof Harness
  *
- * Exercises @j-tech/taac-j-agent + examples/zatca-invoice-slice end-to-end over
+ * Exercises @j-tech-sa/taac-j-agent + examples/zatca-invoice-slice end-to-end over
  * ephemeral Mode 0660 Unix Domain Sockets in os.tmpdir()/j-taac-bench-6a-*:
  * 1. Tool Calling: Zone A <= 15 tok/tool, Zone B <= 850 tok hydration + thought triggers,
  *    <tool_result trust="untrusted"> escaping + 512-tok cap, blob:sha256:<64hex> QR handle

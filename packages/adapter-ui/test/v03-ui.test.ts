@@ -1,7 +1,7 @@
 /**
- * @j-tech/taac-ui — v0.3.0 Structured Forms, Lookup Selects, BlobUpload, OutputView & Slots Suite
+ * @j-tech-sa/taac-ui — v0.3.0 Structured Forms, Lookup Selects, BlobUpload, OutputView & Slots Suite
  *
- * Exercises 1:1 parity across React (`@j-tech/taac-ui/react`) and SolidJS (`@j-tech/taac-ui/solid`):
+ * Exercises 1:1 parity across React (`@j-tech-sa/taac-ui/react`) and SolidJS (`@j-tech-sa/taac-ui/solid`):
  * 1. Structured repeating array rows (`Add Item`, edit subfields, `Remove`)
  * 2. Nested object field groups (`<fieldset>` sub-inputs + collapsible Raw Data sync)
  * 3. Declarative `lookupToolId` async `<select>` option loading via governed runtime (`0` `fetch()`)
@@ -25,7 +25,7 @@ import {
   BLOB_HANDLE_REGEX,
   createInMemoryBlobUploadPort,
   type InferToolMap,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 
 // Ensure solid-js & solid-js/web resolve to browser/DOM client builds in RAM DOM
 const loaderCode = `
@@ -119,7 +119,7 @@ function setInputValue(el: HTMLInputElement | HTMLSelectElement, val: string): v
   el.dispatchEvent(new win.Event('change', { bubbles: true }) as unknown as Event);
 }
 
-describe('@j-tech/taac-ui v0.3.0 Structured Forms, Lookup, BlobUpload, OutputView & Slots', () => {
+describe('@j-tech-sa/taac-ui v0.3.0 Structured Forms, Lookup, BlobUpload, OutputView & Slots', () => {
   let container: HTMLDivElement;
   let reactRoot: Root | null = null;
   let solidDispose: (() => void) | null = null;

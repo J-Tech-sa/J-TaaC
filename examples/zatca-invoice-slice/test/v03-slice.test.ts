@@ -1,5 +1,5 @@
 /**
- * @j-tech/example-zatca-invoice-slice — v0.3.0 End-to-End Integration Suite
+ * @j-tech-sa/example-zatca-invoice-slice — v0.3.0 End-to-End Integration Suite
  *
  * Verifies:
  * 1. ZatcaToolMap TypeScript inference, Zone A <= 15 tok/tool, Zone B <= 850 tok,
@@ -28,9 +28,9 @@ import {
   PiiSessionVault,
   TaacError,
   type ExtendedToolContext,
-} from '@j-tech/taac';
-import { SqliteWalUndoLedger, NodeCryptoProvider } from '@j-tech/taac/node';
-import { extractOutputRows, formatOutputCell } from '@j-tech/taac-ui';
+} from '@j-tech-sa/taac';
+import { SqliteWalUndoLedger, NodeCryptoProvider } from '@j-tech-sa/taac/node';
+import { extractOutputRows, formatOutputCell } from '@j-tech-sa/taac-ui';
 import {
   ZATCA_DOMAIN_TOOLS,
   customerLookupTool,

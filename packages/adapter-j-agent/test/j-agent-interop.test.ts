@@ -37,8 +37,8 @@ import {
   TaacError,
   TAAC_ERROR_CODES,
   type Role,
-} from '@j-tech/taac';
-import { NodeCryptoProvider } from '@j-tech/taac/node';
+} from '@j-tech-sa/taac';
+import { NodeCryptoProvider } from '@j-tech-sa/taac/node';
 import {
   bindDomainPortToUds,
   createJAgentSessionEnvelope,

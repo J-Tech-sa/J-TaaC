@@ -10,7 +10,7 @@
  */
 
 import { Hono } from 'hono';
-import type { Runtime, ToolDefinition } from '@j-tech/taac';
+import type { Runtime, ToolDefinition } from '@j-tech-sa/taac';
 import {
   DEFAULT_TAAC_THEME,
   toTaacThemeCssVars,
@@ -18,7 +18,7 @@ import {
   toUiFormDescriptor,
   type UiFormDescriptor,
   type UiFieldDescriptor,
-} from '@j-tech/taac-ui';
+} from '@j-tech-sa/taac-ui';
 import { ZATCA_DOMAIN_TOOLS } from '../registry.ts';
 
 export interface ZatcaUiServerOptions {

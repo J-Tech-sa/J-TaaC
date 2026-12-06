@@ -1,5 +1,5 @@
 /**
- * J-TaaC v0.4.2 Linear-Time Security Hardening Regression Tests (@j-tech/taac-ui)
+ * J-TaaC v0.4.2 Linear-Time Security Hardening Regression Tests (@j-tech-sa/taac-ui)
  *
  * Verifies O(N) runtime on 50 KB adversarial inputs in sanitizeUiErrorMessage
  * and parseBridgeCssVarDeclarations (via toTaacThemeCssVars).

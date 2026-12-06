@@ -1,5 +1,5 @@
 /**
- * @j-tech/taac-ui — Concurrency, Idempotency & Reactivity Test Suite
+ * @j-tech-sa/taac-ui — Concurrency, Idempotency & Reactivity Test Suite
  *
  * Verifies:
  * 1. React DryRunDiffCard: 10 rapid clicks on Confirm debounced to 1 backend execute call.
@@ -20,7 +20,7 @@ import { z } from 'zod';
 import { GlobalWindow } from 'happy-dom';
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { defineTool } from '@j-tech/taac';
+import { defineTool } from '@j-tech-sa/taac';
 
 // Setup module resolver for solid-js in RAM DOM
 const loaderCode = `

@@ -14,7 +14,7 @@ import {
   TAAC_ERROR_CODES,
   type ExecutionPlane,
   type Role,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 import type {
   CompatibleSessionEnvelope,
   JAgentSessionEnvelopeInput,

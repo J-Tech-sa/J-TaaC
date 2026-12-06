@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * @j-tech/taac-ui — Saudi PDPL Article 29 Human UI Masking Utility
+ * @j-tech-sa/taac-ui — Saudi PDPL Article 29 Human UI Masking Utility
  *
  * Client-side deterministic privacy masking for human display surfaces:
  * - national_id / saudi_national_id: 1******890 (first digit + 6 asterisks + last 3 digits)

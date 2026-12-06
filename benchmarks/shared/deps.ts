@@ -1,8 +1,8 @@
 /**
  * J-TaaC Phase 6 CPU Benchmark Suite — Isolated Linker Dependency Barrel
  *
- * Resolves the 5 compiled workspace packages (@j-tech/taac, @j-tech/taac-http,
- * @j-tech/taac-mcp, @j-tech/taac-ui, @j-tech/taac-j-agent), the ZATCA reference
+ * Resolves the 5 compiled workspace packages (@j-tech-sa/taac, @j-tech-sa/taac-http,
+ * @j-tech-sa/taac-mcp, @j-tech-sa/taac-ui, @j-tech-sa/taac-j-agent), the ZATCA reference
  * slice, and pinned MIT dependencies (Zod v4, Hono) without adding a 6th package
  * or modifying pnpm-workspace.yaml (preserving COV-03 & GATE-6.12).
  */

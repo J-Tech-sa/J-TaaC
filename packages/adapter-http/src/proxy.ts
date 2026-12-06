@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * @j-tech/taac-http — Guarded Outbound REST Proxy Port & Tool Factory
+ * @j-tech-sa/taac-http — Guarded Outbound REST Proxy Port & Tool Factory
  *
  * Provides SSRF-protected outbound REST proxy execution (`validateProxyTargetUrl`,
  * `createRestProxyPort`, `defineHttpProxyTool`) with:
@@ -38,7 +38,7 @@ import {
   type ToolPolicy,
   type ToolReversibility,
   type UiOutputDescriptor,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 
 /** Allowed HTTP methods for outbound REST proxy operations and OpenAPI drafts. */
 export type HttpProxyMethod = 'GET' | 'HEAD' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -55,7 +55,7 @@ const ALLOWED_PROXY_METHODS = new Set<HttpProxyMethod>([
 const FORBIDDEN_PROTO_KEYS = new Set<string>(['__proto__', 'constructor', 'prototype']);
 const DEFAULT_MAX_PROXY_RESPONSE_BYTES = 5 * 1024 * 1024;
 const MAX_PROXY_ERROR_DATA_CHARS = 2048;
-const PROXY_ALLOWED_HOSTS_SYMBOL = Symbol.for('@j-tech/taac-http.proxyAllowedHosts');
+const PROXY_ALLOWED_HOSTS_SYMBOL = Symbol.for('@j-tech-sa/taac-http.proxyAllowedHosts');
 
 /** Default loopback-only allowlist used when `allowedHosts` is omitted from proxy options. */
 export const DEFAULT_PROXY_ALLOWED_HOSTS: readonly string[] = Object.freeze([
@@ -1268,7 +1268,7 @@ export interface HttpProxyToolConfig<
   readonly input: TInputSchema;
   /** Optional Zod or Standard JSON Schema output validator. */
   readonly output?: TOutputSchema | undefined;
-  /** Optional UI output descriptor (`table` or `kv`) for `@j-tech/taac-ui`. */
+  /** Optional UI output descriptor (`table` or `kv`) for `@j-tech-sa/taac-ui`. */
   readonly outputDescriptor?: UiOutputDescriptor | undefined;
   /** Explicit input keys forced into URL path interpolation. */
   readonly pathParamKeys?: readonly string[] | undefined;

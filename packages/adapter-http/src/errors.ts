@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * @j-tech/taac-http — Global Error Mapping
+ * @j-tech-sa/taac-http — Global Error Mapping
  *
  * Maps TaacError (400, 401, 403, 404, 409, 410, 500),
  * Zod validation errors, and unhandled errors to standard HTTP JSON responses.
@@ -18,7 +18,7 @@ import {
   extractCallerCredentialsFromHeaders,
   isCallerCredentialsPort,
   type CallerCredentialsPort,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 
 /** Configuration options for {@link createErrorHandler}. */
 export interface HttpErrorHandlerOptions {

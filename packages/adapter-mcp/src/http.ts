@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * @j-tech/taac-mcp — Streamable HTTP Transport Gateway (< 200 LOC)
+ * @j-tech-sa/taac-mcp — Streamable HTTP Transport Gateway (< 200 LOC)
  *
  * Mounts @modelcontextprotocol/sdk WebStandardStreamableHTTPServerTransport
  * onto any Web Standard fetch handler or Hono router (`0` extra dependencies),
@@ -10,7 +10,7 @@
 
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
-import type { Runtime } from '@j-tech/taac';
+import type { Runtime } from '@j-tech-sa/taac';
 import { createMcpAdapter } from './adapter.ts';
 import { buildScopedMcpAdapterOptions, ensureGlobalWebCrypto, generateCsprngId, jsonRpcErrorResponse, readBoundedMcpRequestBody, resolveMcpHttpSessionOwner, validateMcpHttpHeaders, warnIfMcpDevClaimsInProduction, wrapMcpSseCleanup, type ActiveMcpHttpRequestState } from './tools.ts';
 import type { HonoMountableLike, McpAdapter, McpStreamableHttpGateway, McpStreamableHttpHandler, McpStreamableHttpOptions } from './types.ts';

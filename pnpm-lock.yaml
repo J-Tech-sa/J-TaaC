@@ -29,19 +29,19 @@ importers:
 
   examples/zatca-invoice-slice:
     dependencies:
-      '@j-tech/taac':
+      '@j-tech-sa/taac':
         specifier: workspace:*
         version: link:../../packages/core
-      '@j-tech/taac-http':
+      '@j-tech-sa/taac-http':
         specifier: workspace:*
         version: link:../../packages/adapter-http
-      '@j-tech/taac-j-agent':
+      '@j-tech-sa/taac-j-agent':
         specifier: workspace:*
         version: link:../../packages/adapter-j-agent
-      '@j-tech/taac-mcp':
+      '@j-tech-sa/taac-mcp':
         specifier: workspace:*
         version: link:../../packages/adapter-mcp
-      '@j-tech/taac-ui':
+      '@j-tech-sa/taac-ui':
         specifier: workspace:*
         version: link:../../packages/adapter-ui
       hono:
@@ -66,7 +66,7 @@ importers:
 
   packages/adapter-http:
     dependencies:
-      '@j-tech/taac':
+      '@j-tech-sa/taac':
         specifier: workspace:*
         version: link:../core
       hono:
@@ -85,7 +85,7 @@ importers:
 
   packages/adapter-j-agent:
     dependencies:
-      '@j-tech/taac':
+      '@j-tech-sa/taac':
         specifier: workspace:*
         version: link:../core
     devDependencies:
@@ -101,7 +101,7 @@ importers:
 
   packages/adapter-mcp:
     dependencies:
-      '@j-tech/taac':
+      '@j-tech-sa/taac':
         specifier: workspace:*
         version: link:../core
       '@modelcontextprotocol/sdk':
@@ -120,7 +120,7 @@ importers:
 
   packages/adapter-ui:
     dependencies:
-      '@j-tech/taac':
+      '@j-tech-sa/taac':
         specifier: workspace:*
         version: link:../core
       '@tanstack/form-core':

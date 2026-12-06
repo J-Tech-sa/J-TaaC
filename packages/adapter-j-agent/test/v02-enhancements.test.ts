@@ -13,7 +13,7 @@ import {
   pii,
   TaacError,
   TAAC_ERROR_CODES,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 import {
   createResidentServer,
   createResidentClient,
@@ -321,7 +321,7 @@ describe('J-TaaC v0.2.0 Mode 0660 UDS Adapter Enhancements', () => {
   });
 
   it('propagates resident server piiVault into UDS undo so tool.undo restores raw PII in RAM even when runtime.piiVault is unset', async () => {
-    const { PiiSessionVault } = await import('@j-tech/taac');
+    const { PiiSessionVault } = await import('@j-tech-sa/taac');
     const secret = 'uds-v02-undo-vault-secret-key-64-bytes-long-for-hmac-sha256-test!';
     let restoredInUndo = '';
     let activeNationalId = '';

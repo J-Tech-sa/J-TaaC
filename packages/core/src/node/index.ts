@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * @j-tech/taac/node — J-Tech Tools-as-a-Core (Node.js Platform Services)
+ * @j-tech-sa/taac/node — J-Tech Tools-as-a-Core (Node.js Platform Services)
  *
  * Provides Node.js crypto acceleration and SQLite WAL persistence alongside
  * the curated isomorphic core API surface.

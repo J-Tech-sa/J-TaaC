@@ -11,7 +11,7 @@ import {
   isCallerCredentialsPort,
   estimateTokenCount,
   TaacError,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 import {
   createHttpAdapter,
   createRestProxyPort,
@@ -24,7 +24,7 @@ import {
 
 const TEST_SECRET = 'v04-http-adapter-test-secret-0123456789abcdef';
 
-describe('@j-tech/taac-http v0.4.0 Suite (REST Proxy, SSRF Gate, OpenAPI Parser & Ephemeral Credentials)', () => {
+describe('@j-tech-sa/taac-http v0.4.0 Suite (REST Proxy, SSRF Gate, OpenAPI Parser & Ephemeral Credentials)', () => {
   describe('1. validateProxyTargetUrl SSRF & Path Traversal Guards', () => {
     it('allows default localhost/127.0.0.1 targets, preserves base paths, and encodes path params', () => {
       const res = validateProxyTargetUrl(

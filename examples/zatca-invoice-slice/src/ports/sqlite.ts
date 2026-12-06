@@ -26,7 +26,7 @@ import {
   TaacError,
   TAAC_ERROR_CODES,
   createInMemoryBlobUploadPort,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 
 export interface SqliteSliceRepositoryOptions {
   /** File path for SQLite database or ':memory:' */

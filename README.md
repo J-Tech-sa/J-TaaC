@@ -9,7 +9,7 @@
 <h1 align="center">J-TaaC</h1>
 
 <p align="center">
-  <strong>Tools-as-a-Core (<code>@j-tech/taac</code>) — Sovereign AI-Ready Application SDK &amp; Reversible Tool Runtime</strong><br>
+  <strong>Tools-as-a-Core (<code>@j-tech-sa/taac</code>) — Sovereign AI-Ready Application SDK &amp; Reversible Tool Runtime</strong><br>
   <code>1</code> TypeScript contract -&gt; <code>5</code> synchronized surfaces · <code>0.0 B</code> raw PII &amp; default WAN egress · Apache-2.0
 </p>
 
@@ -27,7 +27,7 @@
 ## Contents
 
 - [When to Use J-TaaC](#when-to-use-j-taac)
-- [Why Developers Adopt @j-tech/taac](#why-developers-adopt-j-techtaac)
+- [Why Developers Adopt @j-tech-sa/taac](#why-developers-adopt-j-tech-sataac)
 - [Set Up J-TaaC With Your AI Agent](#set-up-j-taac-with-your-ai-agent)
 - [Quickstart: Write 1 Tool, Ship All 5 Surfaces](#quickstart-write-1-tool-ship-all-5-surfaces)
 - [Packages & Documentation](#packages--documentation)
@@ -40,11 +40,11 @@
 **Write `1` TypeScript tool -> get a typed REST API, OpenAPI 3.1 spec, ~90%-smaller MCP server (Claude / Cursor / OpenAI / Gemini), React & SolidJS UI forms, automatic PII masking/tokenization, and `dryRun -> execute -> undo` for ANY model.**
 
 ```bash
-pnpm add @j-tech/taac
-# Optional surface adapters: @j-tech/taac-http · @j-tech/taac-mcp · @j-tech/taac-ui · @j-tech/taac-j-agent
+pnpm add @j-tech-sa/taac
+# Optional surface adapters: @j-tech-sa/taac-http · @j-tech-sa/taac-mcp · @j-tech-sa/taac-ui · @j-tech-sa/taac-j-agent
 ```
 
-> **Release Baseline:** **`v0.4.2`** · **`936` Passing Tests (`301` Suites · `911/911` workspace + `25/26` benchmark, `1` optional sibling skip, `0` failures)** · **`12 / 12` Release Gates `PASS`** (`0` pending) · **Zero Runtime Dependency on `J-Agent`** · **`0.0 B` Default WAN Egress** · **`https://github.com/J-Tech-sa/J-TaaC`**
+> **Release Baseline:** **`v0.4.3`** · **`936` Passing Tests (`301` Suites · `911/911` workspace + `25/26` benchmark, `1` optional sibling skip, `0` failures)** · **`12 / 12` Release Gates `PASS`** (`0` pending) · **Zero Runtime Dependency on `J-Agent`** · **`0.0 B` Default WAN Egress** · **`https://github.com/J-Tech-sa/J-TaaC`**
 
 ---
 
@@ -57,16 +57,16 @@ pnpm add @j-tech/taac
 ### 30-Second Local Demo (examples/zatca-invoice-slice)
 
 ```bash
-pnpm install && PORT=4090 pnpm --filter @j-tech/example-zatca-invoice-slice start
+pnpm install && PORT=4090 pnpm --filter @j-tech-sa/example-zatca-invoice-slice start
 ```
 
 Starts an ephemeral local ZATCA Phase-2 Tags `1..9` invoice server exposing `/ui` (interactive `70/20/10` dashboard), `/taac` (REST), `/taac/openapi.json` (OpenAPI 3.1.0), and `/taac/catalog` (2-tier progressive catalog).
 
 ---
 
-## Why Developers Adopt @j-tech/taac
+## Why Developers Adopt @j-tech-sa/taac
 
-| What breaks without `J-TaaC` | What `1` `defineTool()` contract gives you | Verified Metric (`v0.4.2`) |
+| What breaks without `J-TaaC` | What `1` `defineTool()` contract gives you | Verified Metric (`v0.4.3`) |
 | :--- | :--- | :--- |
 | **Bloated MCP & OpenAPI prompts** burn tokens on every turn | **~90% Smaller AI Tool Payloads (`2-Tier Progressive Catalog` + `500+` AR/EN Ranker):** Send a `<= 15`-token index upfront (`< 250` tokens filtered at `500+` tools) and hydrate full schemas only when invoked | **`607` tokens** (`~chars/4 est.`) for `50` tools; **`-87.18%`** vs MCP, **`-93.29%`** vs OpenAPI over `10` turns |
 | **Multi-file glue & schema drift** across API, UI, and AI | **1 Source -> 5 Synchronized Surfaces + End-to-End Inference:** Zero-byte `InferToolMap<TTools>` generics across REST + OpenAPI 3.1.0 + Streamable HTTP/stdio MCP + React/Solid/Headless UI + `Mode 0660` UDS | **`-68.71%` fewer lines of code** (`83.3` vs `266.1` LoC); **`7/7 (100%)`** 5-surface `Pass@1` vs `0/7` DIY |
@@ -96,17 +96,17 @@ flowchart LR
 Paste any prompt below into **Claude Code, Cursor, Antigravity, Windsurf, Codex, Copilot, or `J-Agent`** (governed by [`AGENTS.md`](AGENTS.md)):
 
 - **Prompt 1 — Wrap an Existing App / OpenAPI Backend:**
-  > Integrate `@j-tech/taac`, `@j-tech/taac/node` (`SqliteWalUndoLedger`), and `@j-tech/taac-http` into this repo following `AGENTS.md`: wrap handlers with `defineTool()` + `definePort()` (or `parseOpenApiToToolDrafts()` + SSRF-guarded `createRestProxyPort()`), implement `dryRun -> execute -> undo` with ID-scoped `computeStateHash`, tag sensitive fields with `pii()` (Saudi PDPL Article 29), attach deterministic `goldenTests` (`verifyUndo: true`), mount `createHttpAdapter(runtime, { contextFactory })` with server-verified session claims (`allowUnverifiedClaimsForDev: false`), and verify tests pass.
+  > Integrate `@j-tech-sa/taac`, `@j-tech-sa/taac/node` (`SqliteWalUndoLedger`), and `@j-tech-sa/taac-http` into this repo following `AGENTS.md`: wrap handlers with `defineTool()` + `definePort()` (or `parseOpenApiToToolDrafts()` + SSRF-guarded `createRestProxyPort()`), implement `dryRun -> execute -> undo` with ID-scoped `computeStateHash`, tag sensitive fields with `pii()` (Saudi PDPL Article 29), attach deterministic `goldenTests` (`verifyUndo: true`), mount `createHttpAdapter(runtime, { contextFactory })` with server-verified session claims (`allowUnverifiedClaimsForDev: false`), and verify tests pass.
 - **Prompt 2 — Add a Low-Token, PII-Safe MCP Server:**
-  > Add `@j-tech/taac-mcp` wired to our shared `ToolRegistry`, `PiiSessionVault`, and `SqliteWalUndoLedger`: expose `stdio` (`createMcpAdapter(runtime, { mode: 'progressive' })`) and/or `createMcpStreamableHttpGateway(runtime, { stateful: true, contextFactory })` preserving `Host`/`Origin` DNS-rebinding `403` guards, register `taac://` resources with `registerMcpResources()`, and verify `0.0 B` raw PII leaks, `auditor` `403` blocks, and full `dryRun -> execute -> undo` round-trips.
+  > Add `@j-tech-sa/taac-mcp` wired to our shared `ToolRegistry`, `PiiSessionVault`, and `SqliteWalUndoLedger`: expose `stdio` (`createMcpAdapter(runtime, { mode: 'progressive' })`) and/or `createMcpStreamableHttpGateway(runtime, { stateful: true, contextFactory })` preserving `Host`/`Origin` DNS-rebinding `403` guards, register `taac://` resources with `registerMcpResources()`, and verify `0.0 B` raw PII leaks, `auditor` `403` blocks, and full `dryRun -> execute -> undo` round-trips.
 - **Prompt 3 — Ship a Full-Stack Reversible Feature (API + MCP + Auto-UI):**
-  > Build a reversible full-stack slice from one browser-safe `@j-tech/taac` contract (`0` `node:*` imports, `InferToolMap`), serve it over `@j-tech/taac-http` (`recipient: 'human'` for verified UI sessions) + `@j-tech/taac-mcp` (`progressive`), and connect `createTaacClient()` (`@j-tech/taac-http/client`) with `ToolActionFlow` (`@j-tech/taac-ui/react` with `'use client';` or `@j-tech/taac-ui/solid` with `jsxImportSource`), keeping `NEUTRAL_THEME` default and `0` keyboard-shortcut tags/listeners.
+  > Build a reversible full-stack slice from one browser-safe `@j-tech-sa/taac` contract (`0` `node:*` imports, `InferToolMap`), serve it over `@j-tech-sa/taac-http` (`recipient: 'human'` for verified UI sessions) + `@j-tech-sa/taac-mcp` (`progressive`), and connect `createTaacClient()` (`@j-tech-sa/taac-http/client`) with `ToolActionFlow` (`@j-tech-sa/taac-ui/react` with `'use client';` or `@j-tech-sa/taac-ui/solid` with `jsxImportSource`), keeping `NEUTRAL_THEME` default and `0` keyboard-shortcut tags/listeners.
 
 ---
 
 ## Quickstart: Write 1 Tool, Ship All 5 Surfaces
 
-### 1. Define Your Reversible Tool Once (`@j-tech/taac`)
+### 1. Define Your Reversible Tool Once (`@j-tech-sa/taac`)
 
 ```ts
 import {
@@ -119,8 +119,8 @@ import {
   type ToolContext,
   type DryRunReceipt,
   type InferToolMap,
-} from '@j-tech/taac';
-import { SqliteWalUndoLedger } from '@j-tech/taac/node';
+} from '@j-tech-sa/taac';
+import { SqliteWalUndoLedger } from '@j-tech-sa/taac/node';
 
 export interface BillingPorts {
   payouts: {
@@ -225,11 +225,11 @@ export const runtime = createRuntime({
 
 ### 2. Project to All 5 Surfaces
 
-- **REST + OpenAPI 3.1 & Typed Browser Client ([`@j-tech/taac-http`](packages/adapter-http/README.md)):** Mount `createHttpAdapter(runtime, { basePath: '/api/taac', contextFactory })` on Hono, Next.js App Router, or Node, and call `createTaacClient<BillingToolMap>('/api/taac')` from `@j-tech/taac-http/client` (`0` Hono/`node:*` imports) with `dryRun -> execute -> undo`, `?stream=sse|ndjson`, and `executeTransaction()`.
+- **REST + OpenAPI 3.1 & Typed Browser Client ([`@j-tech-sa/taac-http`](packages/adapter-http/README.md)):** Mount `createHttpAdapter(runtime, { basePath: '/api/taac', contextFactory })` on Hono, Next.js App Router, or Node, and call `createTaacClient<BillingToolMap>('/api/taac')` from `@j-tech-sa/taac-http/client` (`0` Hono/`node:*` imports) with `dryRun -> execute -> undo`, `?stream=sse|ndjson`, and `executeTransaction()`.
 
 ```ts
-import { createHttpAdapter } from '@j-tech/taac-http';
-import { createTaacClient } from '@j-tech/taac-http/client';
+import { createHttpAdapter } from '@j-tech-sa/taac-http';
+import { createTaacClient } from '@j-tech-sa/taac-http/client';
 import { runtime, type BillingToolMap } from './tools.js';
 
 export const httpApp = createHttpAdapter(runtime, {
@@ -239,13 +239,13 @@ export const httpApp = createHttpAdapter(runtime, {
 const client = createTaacClient<BillingToolMap>('/api/taac');
 ```
 
-- **Progressive / Streamable HTTP MCP ([`@j-tech/taac-mcp`](packages/adapter-mcp/README.md)):** Run `createMcpAdapter(runtime, { mode: 'progressive' }).startStdio()` for local IDE agents or `createMcpStreamableHttpGateway(runtime, { stateful: true, contextFactory })` with `5` meta-tools (`taac_list_tools`, `taac_inspect_tool`, `taac_dry_run`, `taac_execute`, `taac_undo`), `taac://` resources, and DNS-rebinding `403` protection.
-- **Function Calling Schemas ([`@j-tech/taac`](packages/core/README.md)):** Emit `<= 15`-token catalog entries via `toCompactCatalog(registry.listTools())` (or `< 250`-token AR/EN BM25 slices via `toFilteredCompactCatalog()`), then hydrate `toStrictOpenAiToolSchema(tool)` on demand.
-- **React 19 / SolidJS 1.9 / Headless Auto-UI ([`@j-tech/taac-ui`](packages/adapter-ui/README.md)):** Render `<ToolActionFlow />`, `<DryRunDiffCard />`, `<ToolOutputView />`, and `10/10` `components` slot overrides via `@j-tech/taac-ui/react`, `@j-tech/taac-ui/solid`, or `@j-tech/taac-ui/headless`. Ships brand-neutral `NEUTRAL_THEME` by default (`0` CDN fetches, `0` keyboard shortcuts), while `toTaacThemeCssVars()` reads `var(--jd-*, <fallback>)` so host applications defining `--jd-*` CSS custom properties inherit surfaces, accents, typography, and RTL seamlessly with `0` external design-system dependency.
+- **Progressive / Streamable HTTP MCP ([`@j-tech-sa/taac-mcp`](packages/adapter-mcp/README.md)):** Run `createMcpAdapter(runtime, { mode: 'progressive' }).startStdio()` for local IDE agents or `createMcpStreamableHttpGateway(runtime, { stateful: true, contextFactory })` with `5` meta-tools (`taac_list_tools`, `taac_inspect_tool`, `taac_dry_run`, `taac_execute`, `taac_undo`), `taac://` resources, and DNS-rebinding `403` protection.
+- **Function Calling Schemas ([`@j-tech-sa/taac`](packages/core/README.md)):** Emit `<= 15`-token catalog entries via `toCompactCatalog(registry.listTools())` (or `< 250`-token AR/EN BM25 slices via `toFilteredCompactCatalog()`), then hydrate `toStrictOpenAiToolSchema(tool)` on demand.
+- **React 19 / SolidJS 1.9 / Headless Auto-UI ([`@j-tech-sa/taac-ui`](packages/adapter-ui/README.md)):** Render `<ToolActionFlow />`, `<DryRunDiffCard />`, `<ToolOutputView />`, and `10/10` `components` slot overrides via `@j-tech-sa/taac-ui/react`, `@j-tech-sa/taac-ui/solid`, or `@j-tech-sa/taac-ui/headless`. Ships brand-neutral `NEUTRAL_THEME` by default (`0` CDN fetches, `0` keyboard shortcuts), while `toTaacThemeCssVars()` reads `var(--jd-*, <fallback>)` so host applications defining `--jd-*` CSS custom properties inherit surfaces, accents, typography, and RTL seamlessly with `0` external design-system dependency.
 
 ```tsx
-import { toUiFormDescriptor, createToolFormController, ToolActionFlow, PRESET_THEMES } from '@j-tech/taac-ui/react';
-import { createTaacClient } from '@j-tech/taac-http/client';
+import { toUiFormDescriptor, createToolFormController, ToolActionFlow, PRESET_THEMES } from '@j-tech-sa/taac-ui/react';
+import { createTaacClient } from '@j-tech-sa/taac-http/client';
 import { updatePayoutIbanTool, type BillingToolMap } from './tools.js';
 
 const controller = createToolFormController({ tool: updatePayoutIbanTool, runtime: createTaacClient<BillingToolMap>('/api/taac') });
@@ -254,10 +254,10 @@ export const PayoutEditor = () => (
 );
 ```
 
-- **1-Click On-Premises `J-Agent` UDS Bridge ([`@j-tech/taac-j-agent`](packages/adapter-j-agent/README.md)):** Start `new ResidentServer({ runtime, appId: 'billing-app', secret }).start()` over Mode `0660` Unix Domain Sockets (`RFC 8785` JCS + `HMAC-SHA256`, `previousSecrets` rotation, `128D` MRL + BM25 routing) for `$0.00` token COGS and `0.0 B` WAN egress without editing tool contracts.
+- **1-Click On-Premises `J-Agent` UDS Bridge ([`@j-tech-sa/taac-j-agent`](packages/adapter-j-agent/README.md)):** Start `new ResidentServer({ runtime, appId: 'billing-app', secret }).start()` over Mode `0660` Unix Domain Sockets (`RFC 8785` JCS + `HMAC-SHA256`, `previousSecrets` rotation, `128D` MRL + BM25 routing) for `$0.00` token COGS and `0.0 B` WAN egress without editing tool contracts.
 
 ```ts
-import { ResidentServer } from '@j-tech/taac-j-agent';
+import { ResidentServer } from '@j-tech-sa/taac-j-agent';
 import { runtime } from './tools.js';
 
 const resident = new ResidentServer({ runtime, appId: 'billing-app', secret: process.env.TAAC_UDS_SECRET! });
@@ -270,11 +270,11 @@ await resident.start();
 
 | Package / Directory | Role & Runtime Boundary | Tests | Documentation |
 | :--- | :--- | :---: | :--- |
-| **`@j-tech/taac`** | Isomorphic core (`defineTool`, `definePort`, `InferToolMap`, `withTransaction`, `PiiSessionVault`, bilingual BM25, compact/strict schemas) + `/node` (`SqliteWalUndoLedger`) | `296 / 296` (`115` suites) | [`packages/core/README.md`](packages/core/README.md) |
-| **`@j-tech/taac-http`** | Hono REST + offline OpenAPI 3.1.0 + `?stream=sse\|ndjson` + SSRF-guarded `RestProxyPort` + browser `/client` | `104 / 104` (`48` suites) | [`packages/adapter-http/README.md`](packages/adapter-http/README.md) |
-| **`@j-tech/taac-mcp`** | `@modelcontextprotocol/sdk` `stdio` + Streamable HTTP gateway (`progressive` / `direct` / `both`, `taac://` resources, elicitation) | `93 / 93` (`30` suites) | [`packages/adapter-mcp/README.md`](packages/adapter-mcp/README.md) |
-| **`@j-tech/taac-ui`** | Framework-neutral root (`types`, `theme`, `mask`, `headless`) + isolated `/react`, `/solid` (SSR), and `/headless` | `75 / 75` (`16` suites) | [`packages/adapter-ui/README.md`](packages/adapter-ui/README.md) |
-| **`@j-tech/taac-j-agent`** | Mode `0660` UDS `ResidentServer` / `ResidentClient`, `RFC 8785` JCS + `HMAC-SHA256`, `ToolRouterPort`, Clean Eject | `225 / 225` (`53` suites) | [`packages/adapter-j-agent/README.md`](packages/adapter-j-agent/README.md) |
+| **`@j-tech-sa/taac`** | Isomorphic core (`defineTool`, `definePort`, `InferToolMap`, `withTransaction`, `PiiSessionVault`, bilingual BM25, compact/strict schemas) + `/node` (`SqliteWalUndoLedger`) | `296 / 296` (`115` suites) | [`packages/core/README.md`](packages/core/README.md) |
+| **`@j-tech-sa/taac-http`** | Hono REST + offline OpenAPI 3.1.0 + `?stream=sse\|ndjson` + SSRF-guarded `RestProxyPort` + browser `/client` | `104 / 104` (`48` suites) | [`packages/adapter-http/README.md`](packages/adapter-http/README.md) |
+| **`@j-tech-sa/taac-mcp`** | `@modelcontextprotocol/sdk` `stdio` + Streamable HTTP gateway (`progressive` / `direct` / `both`, `taac://` resources, elicitation) | `93 / 93` (`30` suites) | [`packages/adapter-mcp/README.md`](packages/adapter-mcp/README.md) |
+| **`@j-tech-sa/taac-ui`** | Framework-neutral root (`types`, `theme`, `mask`, `headless`) + isolated `/react`, `/solid` (SSR), and `/headless` | `75 / 75` (`16` suites) | [`packages/adapter-ui/README.md`](packages/adapter-ui/README.md) |
+| **`@j-tech-sa/taac-j-agent`** | Mode `0660` UDS `ResidentServer` / `ResidentClient`, `RFC 8785` JCS + `HMAC-SHA256`, `ToolRouterPort`, Clean Eject | `225 / 225` (`53` suites) | [`packages/adapter-j-agent/README.md`](packages/adapter-j-agent/README.md) |
 | **`examples/zatca-invoice-slice`** | Complete Saudi ZATCA Phase-2 Tags `1..9` TLV + PDPL Article 29 reference app across REST, MCP, `/ui`, & UDS | `118 / 118` (`30` suites) | [`examples/zatca-invoice-slice/README.md`](examples/zatca-invoice-slice/README.md) |
 
 **Operational & Verification Guides:** [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) (Hono CORS/rate limits, Redis cluster `PiiVaultStorePort` & `UndoLedger`, offline `.tarballs/`, troubleshooting, SemVer) · [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) · [`benchmarks/README.md`](benchmarks/README.md) · [`AGENTS.md`](AGENTS.md)
@@ -294,7 +294,7 @@ Reproduced from [`benchmarks/world-sdk-shootout/index.ts`](benchmarks/world-sdk-
 
 | Project | Role & License | Repository |
 | :--- | :--- | :--- |
-| **`J-TaaC`** (`@j-tech/taac*`) | Sovereign AI-ready application SDK & reversible 5-surface tool runtime (`Apache-2.0`) | [`https://github.com/J-Tech-sa/J-TaaC`](https://github.com/J-Tech-sa/J-TaaC) |
+| **`J-TaaC`** (`@j-tech-sa/taac*`) | Sovereign AI-ready application SDK & reversible 5-surface tool runtime (`Apache-2.0`) | [`https://github.com/J-Tech-sa/J-TaaC`](https://github.com/J-Tech-sa/J-TaaC) |
 | **`J-Decision`** (`@j-tech/decision*`) | Calibrated bilingual EN/AR decision control plane; pairs optionally with `J-TaaC` via `@j-tech/decision-taac` for deterministic PDPL/ZATCA/NCA risk gating (`Apache-2.0`) | [`https://github.com/J-Tech-sa/J-Decision`](https://github.com/J-Tech-sa/J-Decision) |
 | **`J-Agent`** *(Optional On-Premises Organism)* | Sovereign local agent runtime connecting directly to `J-TaaC` over Mode `0660` UDS for `0.0 B` WAN & `$0.00` token COGS | [`J-Tech` (Saudi Arabia) — starify.thej.sa](https://starify.thej.sa/) |
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * @j-tech/taac-ui — Headless Form & Output Helpers
+ * @j-tech-sa/taac-ui — Headless Form & Output Helpers
  *
  * Pure browser-safe helpers for repeating array items, nested object fields,
  * declarative `lookupToolId` async option loading, `BlobUploadPort` (`blob:sha256:`),
@@ -22,7 +22,7 @@ import {
   type UiOutputColumn,
   type UiOutputDescriptor,
   type UiSelectOption,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 import { maskPii } from '../mask.ts';
 import type { ToolFormControllerOptions, ToolRuntimeClient } from '../types.ts';
 import { ToolFormController } from './controller.ts';

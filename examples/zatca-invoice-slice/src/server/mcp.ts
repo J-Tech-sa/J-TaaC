@@ -2,7 +2,7 @@
  * J-Tech Tools-as-a-Core (J-TaaC) — ZATCA Invoice Slice
  * Model Context Protocol (MCP) Wire Surface
  *
- * Mounts @j-tech/taac-mcp to expose all 5 ZATCA domain tools over MCP:
+ * Mounts @j-tech-sa/taac-mcp to expose all 5 ZATCA domain tools over MCP:
  * - Progressive Disclosure meta-tools (taac_list_tools, taac_inspect_tool, taac_dry_run, taac_execute, taac_undo)
  * - Direct domain tool projection (Claude Desktop, Cursor, and enterprise gateways)
  * - Saudi PDPL Article 29 outbound PII tokenization (0.0 B raw PII in CallToolResult)
@@ -16,12 +16,12 @@ import {
   type UndoLedger,
   InMemoryUndoLedger,
   PiiSessionVault,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 import {
   createMcpAdapter,
   type McpAdapter,
   type McpAdapterOptions,
-} from '@j-tech/taac-mcp';
+} from '@j-tech-sa/taac-mcp';
 import type { SlicePorts } from '../ports/interfaces.ts';
 import { createZatcaRuntime } from '../registry.ts';
 

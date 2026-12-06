@@ -2,7 +2,7 @@
  * J-Tech Tools-as-a-Core (J-TaaC) — ZATCA Invoice Slice
  * Scale 2 Resident J-Agent UDS Wire Surface
  *
- * Mounts @j-tech/taac-j-agent to expose all 5 ZATCA domain tools over Mode 0660 UDS:
+ * Mounts @j-tech-sa/taac-j-agent to expose all 5 ZATCA domain tools over Mode 0660 UDS:
  * - NDJSON (\n) streaming framing
  * - RFC 8785 JCS + HMAC-SHA256 SignedSessionEnvelope verification
  * - Tri-Plane & 4-Tier Sovereign RBAC enforcement
@@ -18,11 +18,11 @@ import {
   type Runtime,
   InMemoryUndoLedger,
   PiiSessionVault,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 import {
   ResidentServer,
   createResidentServer,
-} from '@j-tech/taac-j-agent';
+} from '@j-tech-sa/taac-j-agent';
 import type { SlicePorts } from '../ports/interfaces.ts';
 import { createZatcaRuntime } from '../registry.ts';
 

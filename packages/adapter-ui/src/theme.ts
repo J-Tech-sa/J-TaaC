@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * @j-tech/taac-ui — Brand-Neutral Default Theme, Presets & J-Design CSS Bridge
+ * @j-tech-sa/taac-ui — Brand-Neutral Default Theme, Presets & J-Design CSS Bridge
  *
  * Visual Token Contract:
  * - Ships brand-neutral `NEUTRAL_THEME` (`DEFAULT_TAAC_THEME`) out of the box
@@ -539,7 +539,7 @@ function resolvePrimaryAccentForeground(theme: TaacUiTheme): string {
 
 /**
  * Emits `--taac-*` CSS custom properties with `var(--jd-*, <fallback>)` bindings
- * so `@j-tech/taac-ui` surfaces inherit `J-Design` tokens automatically with 0 coupling.
+ * so `@j-tech-sa/taac-ui` surfaces inherit `J-Design` tokens automatically with 0 coupling.
  */
 export function toTaacThemeCssVars(theme: TaacUiTheme = DEFAULT_TAAC_THEME): string {
   const safe = sanitizeThemeForCss(theme);

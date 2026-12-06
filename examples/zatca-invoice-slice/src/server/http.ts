@@ -2,7 +2,7 @@
  * J-Tech Tools-as-a-Core (J-TaaC) — ZATCA Invoice Slice
  * REST & OpenAPI 3.1 Wire Surface
  *
- * Mounts @j-tech/taac-http on ephemeral 127.0.0.1:0
+ * Mounts @j-tech-sa/taac-http on ephemeral 127.0.0.1:0
  * Guarantees zero host benchmark collision (BANNED_HOST_PORTS).
  */
 
@@ -15,11 +15,11 @@ import {
   type UndoLedger,
   InMemoryUndoLedger,
   PiiSessionVault,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 import {
   createHttpAdapter,
   type HttpAdapterOptions,
-} from '@j-tech/taac-http';
+} from '@j-tech-sa/taac-http';
 import type { SlicePorts } from '../ports/interfaces.ts';
 import { createZatcaRuntime } from '../registry.ts';
 

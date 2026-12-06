@@ -30,7 +30,7 @@ importers:
 
   examples/zatca-invoice-slice:
     dependencies:
-      '@j-tech/taac':
+      '@j-tech-sa/taac':
         specifier: workspace:*
         version: link:../../packages/core
       zod:
@@ -114,7 +114,7 @@ describe('Hardened Constitutional Supply-Chain & Gate J Verifier (P1-OSS-05)', (
     const tmpPkgDir = fs.mkdtempSync(path.join(os.tmpdir(), 'jtaac-pkg-hygiene-'));
     try {
       const missingFilesEntry = auditPackageJsonObject(
-        { name: '@j-tech/taac', license: 'Apache-2.0', files: ['dist'] },
+        { name: '@j-tech-sa/taac', license: 'Apache-2.0', files: ['dist'] },
         { relPath: 'packages/core/package.json', pkgDir: tmpPkgDir }
       );
       assert.equal(missingFilesEntry.ok, false);
@@ -122,7 +122,7 @@ describe('Hardened Constitutional Supply-Chain & Gate J Verifier (P1-OSS-05)', (
       assert.ok(missingFilesEntry.violations.some((v: string) => v.includes('missing LICENSE file')));
 
       const missingDistEntry = auditPackageJsonObject(
-        { name: '@j-tech/taac', license: 'Apache-2.0', files: ['LICENSE'] },
+        { name: '@j-tech-sa/taac', license: 'Apache-2.0', files: ['LICENSE'] },
         { relPath: 'packages/core/package.json', pkgDir: tmpPkgDir }
       );
       assert.equal(missingDistEntry.ok, false);
@@ -130,13 +130,13 @@ describe('Hardened Constitutional Supply-Chain & Gate J Verifier (P1-OSS-05)', (
 
       fs.writeFileSync(path.join(tmpPkgDir, 'LICENSE'), 'Apache-2.0\n', 'utf8');
       const validPkg = auditPackageJsonObject(
-        { name: '@j-tech/taac', license: 'Apache-2.0', files: ['dist', 'LICENSE'] },
+        { name: '@j-tech-sa/taac', license: 'Apache-2.0', files: ['dist', 'LICENSE'] },
         { relPath: 'packages/core/package.json', pkgDir: tmpPkgDir }
       );
       assert.equal(validPkg.ok, true, `Expected valid package, got: ${validPkg.violations.join('; ')}`);
 
       const unlicensedPublicPkg = auditPackageJsonObject(
-        { name: '@j-tech/taac', license: 'UNLICENSED', files: ['dist', 'LICENSE'] },
+        { name: '@j-tech-sa/taac', license: 'UNLICENSED', files: ['dist', 'LICENSE'] },
         { relPath: 'packages/core/package.json', pkgDir: tmpPkgDir }
       );
       assert.equal(unlicensedPublicPkg.ok, false);
@@ -310,7 +310,7 @@ snapshots:
       `Expected WORKSPACE-ISOLATION violation, got: ${badBenchImport.violations.join('; ')}`
     );
 
-    const benignNodeModules = ['packages', 'consumer-host', 'node_modules', '@j-tech', 'taac-j-agent'].join('/');
+    const benignNodeModules = ['packages', 'consumer-host', 'node_modules', '@j-tech-sa', 'taac-j-agent'].join('/');
     const benignComment = auditBenchmarkIsolation(
       `// Checks (\`${benignNodeModules}\` exists)\n`,
       'benchmarks/scale-and-link-bench/index.ts'
@@ -324,7 +324,7 @@ snapshots:
       fs.writeFileSync(path.join(tmpDir, 'LICENSE'), 'Apache-2.0\n', 'utf8');
       const coupled = auditPackageJsonObject(
         {
-          name: '@j-tech/taac-ui',
+          name: '@j-tech-sa/taac-ui',
           license: 'Apache-2.0',
           files: ['dist', 'LICENSE'],
           dependencies: { '@j-tech/design': '0.2.0' },

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * @j-tech/taac-ui — React DryRunDiffCard Component
+ * @j-tech-sa/taac-ui — React DryRunDiffCard Component
  *
  * Pre-execution preview diff card displaying:
  * - Summary & Structured before/after state diff in monospace
@@ -16,7 +16,7 @@
  */
 
 import React, { useSyncExternalStore } from 'react';
-import { computeDryRunFieldChanges, type DryRunChangeType, type DryRunReceipt } from '@j-tech/taac';
+import { computeDryRunFieldChanges, type DryRunChangeType, type DryRunReceipt } from '@j-tech-sa/taac';
 import type { UiFormDescriptor, TaacUiTheme, TaacComponentSlots } from '../types.ts';
 import { resolveComponentStyleTokens } from '../theme.ts';
 import type { ToolFormController } from '../headless/controller.ts';

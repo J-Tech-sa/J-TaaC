@@ -13,7 +13,7 @@ import {
   createRegistry,
   createRuntime,
   InMemoryUndoLedger,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 import { createMcpStreamableHttpGateway } from '../src/index.ts';
 import { resolveMcpHttpSessionOwner } from '../src/tools.ts';
 

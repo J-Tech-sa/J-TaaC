@@ -12,7 +12,7 @@ import {
   pii,
   TaacError,
   TAAC_ERROR_CODES,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 import { createMcpAdapter } from '../src/index.ts';
 
 describe('J-TaaC v0.2.0 MCP Adapter Enhancements & Step-Up Spoof Guard', () => {
@@ -249,7 +249,7 @@ describe('J-TaaC v0.2.0 MCP Adapter Enhancements & Step-Up Spoof Guard', () => {
   });
 
   it('propagates options.piiVault into taac_undo so tool.undo restores raw PII in RAM even when runtime.piiVault is unset', async () => {
-    const { PiiSessionVault } = await import('@j-tech/taac');
+    const { PiiSessionVault } = await import('@j-tech-sa/taac');
     let restoredInUndo = '';
     let activeNationalId = '';
     const restoreTool = defineTool({

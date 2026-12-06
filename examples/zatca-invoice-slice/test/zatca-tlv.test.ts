@@ -26,7 +26,7 @@ import { customerRegisterTool } from '../src/tools/customer-register.ts';
 import { invoiceIssueTool } from '../src/tools/invoice-issue.ts';
 import { invoiceDiscountTool } from '../src/tools/invoice-discount.ts';
 import type { SlicePorts } from '../src/ports/interfaces.ts';
-import type { ToolContext } from '@j-tech/taac';
+import type { ToolContext } from '@j-tech-sa/taac';
 
 function makeToolCtx(ports: SlicePorts): ToolContext<SlicePorts> {
   return {

@@ -16,12 +16,12 @@ Work and reproducing the content of this NOTICE file.
 Third-Party Software Notices:
 Workspace packages in this repository declare the following third-party
 runtime dependencies (and transitive runtime dependencies):
-- @j-tech/taac:
+- @j-tech-sa/taac:
   - zod (MIT)
   - @standard-schema/spec (MIT)
-- @j-tech/taac-http:
+- @j-tech-sa/taac-http:
   - hono (MIT)
-- @j-tech/taac-mcp:
+- @j-tech-sa/taac-mcp:
   - @modelcontextprotocol/sdk (MIT)
   - Transitive runtime dependencies via @modelcontextprotocol/sdk:
     - fast-uri (BSD-3-Clause)
@@ -34,8 +34,8 @@ runtime dependencies (and transitive runtime dependencies):
     - which (ISC)
     - wrappy (ISC)
     - zod-to-json-schema (ISC)
-- @j-tech/taac-ui:
+- @j-tech-sa/taac-ui:
   - @tanstack/form-core (MIT)
   - @tanstack/store (MIT)
-- @j-tech/taac-j-agent:
+- @j-tech-sa/taac-j-agent:
   - No third-party runtime dependencies

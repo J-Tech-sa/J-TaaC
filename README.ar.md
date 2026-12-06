@@ -9,7 +9,7 @@
 <h1 align="center">J-TaaC</h1>
 
 <p align="center">
-  <strong>منصة الأدوات السيادية كجوهر تطبيق (<code>@j-tech/taac</code>) — حزمة تطوير تطبيقات جاهزة للذكاء الاصطناعي وقابلة للتراجع</strong><br>
+  <strong>منصة الأدوات السيادية كجوهر تطبيق (<code>@j-tech-sa/taac</code>) — حزمة تطوير تطبيقات جاهزة للذكاء الاصطناعي وقابلة للتراجع</strong><br>
   عقد <code>TypeScript</code> واحد -&gt; <code>5</code> واجهات متزامنة · خروج شبكي وتسرب بيانات شخصية <code>0.0 B</code> · ترخيص <code>Apache-2.0</code>
 </p>
 
@@ -26,13 +26,13 @@
 
 <div dir="rtl">
 
-> **خط الأساس المعتمد:** **`v0.4.2`** · اجتياز **`936`** اختباراً (`911 / 911` للحزم + `25 / 26` للمعايير مع تخطٍ اختياري واحد وصفر إخفاقات عبر **`301`** مجموعة) · اجتياز **`12 / 12`** بوابة إطلاق (`0` معلّق) · اعتماد وقت تشغيل صفري على `J-Agent` · خروج شبكي افتراضي **`0.0 B`** · [`https://github.com/J-Tech-sa/J-TaaC`](https://github.com/J-Tech-sa/J-TaaC)
+> **خط الأساس المعتمد:** **`v0.4.3`** · اجتياز **`936`** اختباراً (`911 / 911` للحزم + `25 / 26` للمعايير مع تخطٍ اختياري واحد وصفر إخفاقات عبر **`301`** مجموعة) · اجتياز **`12 / 12`** بوابة إطلاق (`0` معلّق) · اعتماد وقت تشغيل صفري على `J-Agent` · خروج شبكي افتراضي **`0.0 B`** · [`https://github.com/J-Tech-sa/J-TaaC`](https://github.com/J-Tech-sa/J-TaaC)
 
 ## لماذا J-TaaC؟
 
 تفرض تطبيقات الذكاء الاصطناعي الحديثة تكرار تعريف القدرة نفسها عبر 4–5 طبقات منفصلة (`Zod`، مسارات `REST`، مواصفات `OpenAPI`، مخططات `MCP` ضخمة تُرسل في كل دورة، ونماذج واجهة مستخدم مع كود حجب البيانات الشخصية والتراجع). يحوّل **`J-TaaC`** عقد `defineTool()` واحداً إلى **5 واجهات متزامنة** بسلامة مدمجة:
 
-| التحدي دون `J-TaaC` | ما يمنحه عقد `defineTool()` الواحد | النتيجة الموثّقة (`v0.4.2`) |
+| التحدي دون `J-TaaC` | ما يمنحه عقد `defineTool()` الواحد | النتيجة الموثّقة (`v0.4.3`) |
 | :--- | :--- | :--- |
 | **تضخّم استهلاك رموز `MCP` و`OpenAPI`** | **فهرس مضغوط من مستويين ومرتّب عربي/إنجليزي (`BM25`):** إرسال فهرس `<= 15` رمزاً للأداة (`< 250` رمزاً لـ `500+` أداة) وتحميل المخطط الكامل عند الاستدعاء فقط | **`607` رموز** لـ `50` أداة · وفر **`-87.18%`** أمام `MCP` و **`-93.29%`** أمام `OpenAPI` عبر `10` دورات |
 | **تكرار الكود وانحراف المخططات** | **مصدر واحد -> `5` واجهات واستدلال أنواع كامل:** واجهات `REST` + `OpenAPI 3.1.0` + `MCP` (`stdio` / `Streamable HTTP`) + واجهات `React 19` / `SolidJS 1.9` / `Headless` + مقبس `Mode 0660 UDS` | تقليص الأسطر **`-68.71%`** (`83.3` مقابل `266.1`) · نجاح **`7 / 7 (100%)`** مقابل `0 / 7` |
@@ -49,7 +49,7 @@
 <div dir="ltr">
 
 ```bash
-pnpm install && PORT=4090 pnpm --filter @j-tech/example-zatca-invoice-slice start
+pnpm install && PORT=4090 pnpm --filter @j-tech-sa/example-zatca-invoice-slice start
 ```
 
 </div>
@@ -63,14 +63,14 @@ pnpm install && PORT=4090 pnpm --filter @j-tech/example-zatca-invoice-slice star
 يمكنك لصق التوجيهات الجاهزة داخل **Claude Code أو Cursor أو Antigravity أو Windsurf أو Codex أو Copilot أو `J-Agent`** مع الالتزام بضوابط [`AGENTS.md`](AGENTS.md):
 
 1. **تغليف خادم حالي أو مواصفات `OpenAPI`:** استخدم `defineTool()` و`definePort()` (أو `parseOpenApiToToolDrafts()` مع `createRestProxyPort()` المحمي ضد `SSRF`)، وطبّق `dryRun -> execute -> undo` و`pii()` وفق المادة 29 من نظام حماية البيانات الشخصية، واربط `createHttpAdapter(runtime, { contextFactory })` بالتحقق الفعلي من الجلسات (`allowUnverifiedClaimsForDev: false`).
-2. **إضافة خادم `MCP` منخفض الرموز وآمن للبيانات:** اربط `@j-tech/taac-mcp` (`mode: 'progressive'`) عبر `stdio` أو `createMcpStreamableHttpGateway()` مع حماية `Host`/`Origin` (`403`) وموارد `taac://`، وتحقّق من تسرب `0.0 B` للبيانات الشخصية ومنع تعديلات `auditor` (`403`).
-3. **بناء ميزة متكاملة قابلة للتراجع (`REST` + `MCP` + `Auto-UI`):** عرّف العقد في `@j-tech/taac` (دون أي استيراد `node:*`) واستهلكه عبر `@j-tech/taac-http/client` مع `@j-tech/taac-ui/react` أو `@j-tech/taac-ui/solid` والسمة الحيادية الافتراضية `NEUTRAL_THEME` دون أزرار اختصارات لوحة مفاتيح.
+2. **إضافة خادم `MCP` منخفض الرموز وآمن للبيانات:** اربط `@j-tech-sa/taac-mcp` (`mode: 'progressive'`) عبر `stdio` أو `createMcpStreamableHttpGateway()` مع حماية `Host`/`Origin` (`403`) وموارد `taac://`، وتحقّق من تسرب `0.0 B` للبيانات الشخصية ومنع تعديلات `auditor` (`403`).
+3. **بناء ميزة متكاملة قابلة للتراجع (`REST` + `MCP` + `Auto-UI`):** عرّف العقد في `@j-tech-sa/taac` (دون أي استيراد `node:*`) واستهلكه عبر `@j-tech-sa/taac-http/client` مع `@j-tech-sa/taac-ui/react` أو `@j-tech-sa/taac-ui/solid` والسمة الحيادية الافتراضية `NEUTRAL_THEME` دون أزرار اختصارات لوحة مفاتيح.
 
 ---
 
 ## البدء السريع
 
-### 1. عرّف أداتك القابلة للتراجع مرة واحدة (`@j-tech/taac`)
+### 1. عرّف أداتك القابلة للتراجع مرة واحدة (`@j-tech-sa/taac`)
 
 <div dir="ltr">
 
@@ -85,8 +85,8 @@ import {
   type ToolContext,
   type DryRunReceipt,
   type InferToolMap,
-} from '@j-tech/taac';
-import { SqliteWalUndoLedger } from '@j-tech/taac/node';
+} from '@j-tech-sa/taac';
+import { SqliteWalUndoLedger } from '@j-tech-sa/taac/node';
 
 export interface BillingPorts {
   payouts: {
@@ -191,11 +191,11 @@ export const runtime = createRuntime({
 
 ### 2. التشغيل عبر جميع الواجهات الخمس دون تكرار
 
-- **`REST + OpenAPI 3.1` ([`@j-tech/taac-http`](packages/adapter-http/README.md)):** مرّر `runtime` إلى `createHttpAdapter()` مع `contextFactory`، واستخدم `createTaacClient<BillingToolMap>()` من `@j-tech/taac-http/client` في المتصفح.
-- **`MCP` ([`@j-tech/taac-mcp`](packages/adapter-mcp/README.md)):** شغّل `createMcpAdapter(runtime, { mode: 'progressive' }).startStdio()` أو بوابة `createMcpStreamableHttpGateway()` بخمس أدوات فائقة الاختصار وموارد `taac://`.
-- **استدعاء الدوال ([`@j-tech/taac`](packages/core/README.md)):** ولّد فهرساً مضغوطاً عبر `toCompactCatalog()` ومرشّح `AR/EN BM25` عبر `toFilteredCompactCatalog()` وحمّل `toStrictOpenAiToolSchema()` عند الطلب فقط.
-- **واجهات المستخدم التلقائية ([`@j-tech/taac-ui`](packages/adapter-ui/README.md)):** اعرض نماذج `Input -> Preview Diff -> Receipt & Undo` عبر `@j-tech/taac-ui/react` أو `@j-tech/taac-ui/solid` أو `@j-tech/taac-ui/headless` بسمة `NEUTRAL_THEME` الحيادية ودعم `dir="rtl"` الأصلي مع وراثة متغيرات `--jd-*` اختيارياً دون أي اعتماد حزم تصميم خارجية.
-- **التشغيل السيادي المحلي (`@j-tech/taac-j-agent`):** اربط التطبيق نفسه عبر `ResidentServer` على مقابس `Mode 0660 UDS` ([`@j-tech/taac-j-agent`](packages/adapter-j-agent/README.md)) للتكامل المباشر مع **`J-Agent`** بتكلفة رموز `$0.00` وخروج شبكي `0.0 B`.
+- **`REST + OpenAPI 3.1` ([`@j-tech-sa/taac-http`](packages/adapter-http/README.md)):** مرّر `runtime` إلى `createHttpAdapter()` مع `contextFactory`، واستخدم `createTaacClient<BillingToolMap>()` من `@j-tech-sa/taac-http/client` في المتصفح.
+- **`MCP` ([`@j-tech-sa/taac-mcp`](packages/adapter-mcp/README.md)):** شغّل `createMcpAdapter(runtime, { mode: 'progressive' }).startStdio()` أو بوابة `createMcpStreamableHttpGateway()` بخمس أدوات فائقة الاختصار وموارد `taac://`.
+- **استدعاء الدوال ([`@j-tech-sa/taac`](packages/core/README.md)):** ولّد فهرساً مضغوطاً عبر `toCompactCatalog()` ومرشّح `AR/EN BM25` عبر `toFilteredCompactCatalog()` وحمّل `toStrictOpenAiToolSchema()` عند الطلب فقط.
+- **واجهات المستخدم التلقائية ([`@j-tech-sa/taac-ui`](packages/adapter-ui/README.md)):** اعرض نماذج `Input -> Preview Diff -> Receipt & Undo` عبر `@j-tech-sa/taac-ui/react` أو `@j-tech-sa/taac-ui/solid` أو `@j-tech-sa/taac-ui/headless` بسمة `NEUTRAL_THEME` الحيادية ودعم `dir="rtl"` الأصلي مع وراثة متغيرات `--jd-*` اختيارياً دون أي اعتماد حزم تصميم خارجية.
+- **التشغيل السيادي المحلي (`@j-tech-sa/taac-j-agent`):** اربط التطبيق نفسه عبر `ResidentServer` على مقابس `Mode 0660 UDS` ([`@j-tech-sa/taac-j-agent`](packages/adapter-j-agent/README.md)) للتكامل المباشر مع **`J-Agent`** بتكلفة رموز `$0.00` وخروج شبكي `0.0 B`.
 
 ---
 
@@ -203,11 +203,11 @@ export const runtime = createRuntime({
 
 | الحزمة / الدليل | الدور والحدود التشغيلية | الاختبارات | الوثائق |
 | :--- | :--- | :---: | :--- |
-| **`@j-tech/taac`** | النواة المتماثلة للمتصفح والخادم + `/node` لـ `SqliteWalUndoLedger` | `296 / 296` (`115` مجموعة) | [`packages/core/README.md`](packages/core/README.md) |
-| **`@j-tech/taac-http`** | واجهات `Hono REST` + `OpenAPI 3.1.0` + `SSE/NDJSON` + حماية `SSRF` + عميل المتصفح `/client` | `104 / 104` (`48` مجموعة) | [`packages/adapter-http/README.md`](packages/adapter-http/README.md) |
-| **`@j-tech/taac-mcp`** | محوّل `@modelcontextprotocol/sdk` عبر `stdio` و`Streamable HTTP` مع حماية `Host`/`Origin` | `93 / 93` (`30` مجموعة) | [`packages/adapter-mcp/README.md`](packages/adapter-mcp/README.md) |
-| **`@j-tech/taac-ui`** | نواة حيادية للإطار + مداخل معزولة لـ `React 19` (`/react`) و`SolidJS 1.9` (`/solid`) و`/headless` | `75 / 75` (`16` مجموعة) | [`packages/adapter-ui/README.md`](packages/adapter-ui/README.md) |
-| **`@j-tech/taac-j-agent`** | جسر `Mode 0660 UDS` الموقّع (`RFC 8785 JCS` + `HMAC-SHA256`) وتوجيه `128D MRL + BM25` | `225 / 225` (`53` مجموعة) | [`packages/adapter-j-agent/README.md`](packages/adapter-j-agent/README.md) |
+| **`@j-tech-sa/taac`** | النواة المتماثلة للمتصفح والخادم + `/node` لـ `SqliteWalUndoLedger` | `296 / 296` (`115` مجموعة) | [`packages/core/README.md`](packages/core/README.md) |
+| **`@j-tech-sa/taac-http`** | واجهات `Hono REST` + `OpenAPI 3.1.0` + `SSE/NDJSON` + حماية `SSRF` + عميل المتصفح `/client` | `104 / 104` (`48` مجموعة) | [`packages/adapter-http/README.md`](packages/adapter-http/README.md) |
+| **`@j-tech-sa/taac-mcp`** | محوّل `@modelcontextprotocol/sdk` عبر `stdio` و`Streamable HTTP` مع حماية `Host`/`Origin` | `93 / 93` (`30` مجموعة) | [`packages/adapter-mcp/README.md`](packages/adapter-mcp/README.md) |
+| **`@j-tech-sa/taac-ui`** | نواة حيادية للإطار + مداخل معزولة لـ `React 19` (`/react`) و`SolidJS 1.9` (`/solid`) و`/headless` | `75 / 75` (`16` مجموعة) | [`packages/adapter-ui/README.md`](packages/adapter-ui/README.md) |
+| **`@j-tech-sa/taac-j-agent`** | جسر `Mode 0660 UDS` الموقّع (`RFC 8785 JCS` + `HMAC-SHA256`) وتوجيه `128D MRL + BM25` | `225 / 225` (`53` مجموعة) | [`packages/adapter-j-agent/README.md`](packages/adapter-j-agent/README.md) |
 | **`examples/zatca-invoice-slice`** | تطبيق مرجعي متكامل لفوترة `ZATCA Phase-2 Tags 1..9` و**PDPL Article 29** | `118 / 118` (`30` مجموعة) | [`examples/zatca-invoice-slice/README.md`](examples/zatca-invoice-slice/README.md) |
 
 **الأدلة التشغيلية والمعايير:** [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) · [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) · [`benchmarks/README.md`](benchmarks/README.md) · [`AGENTS.md`](AGENTS.md)
@@ -227,7 +227,7 @@ export const runtime = createRuntime({
 
 | المشروع | الدور والترخيص | المستودع |
 | :--- | :--- | :--- |
-| **`J-TaaC`** (`@j-tech/taac*`) | حزمة تطوير تطبيقات سيادية وعقد أدوات قابل للتراجع عبر 5 واجهات (`Apache-2.0`) | [`https://github.com/J-Tech-sa/J-TaaC`](https://github.com/J-Tech-sa/J-TaaC) |
+| **`J-TaaC`** (`@j-tech-sa/taac*`) | حزمة تطوير تطبيقات سيادية وعقد أدوات قابل للتراجع عبر 5 واجهات (`Apache-2.0`) | [`https://github.com/J-Tech-sa/J-TaaC`](https://github.com/J-Tech-sa/J-TaaC) |
 | **`J-Decision`** (`@j-tech/decision*`) | طبقة تحكم ومعايرة سيادية للقرارات باللغتين العربية والإنجليزية؛ تتكامل اختيارياً عبر `@j-tech/decision-taac` لبوابات المخاطر والحوكمة (`Apache-2.0`) | [`https://github.com/J-Tech-sa/J-Decision`](https://github.com/J-Tech-sa/J-Decision) |
 | **`J-Agent`** *(منظومة محلية اختيارية)* | وكيل سيادي على الخوادم الخاصة يتصل مباشرةً بـ `J-TaaC` عبر مقابس `Mode 0660 UDS` بخروج شبكي `0.0 B` وتكلفة رموز `$0.00` | [`J-Tech` (المملكة العربية السعودية) — starify.thej.sa](https://starify.thej.sa/) |
 

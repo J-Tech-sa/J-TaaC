@@ -20,7 +20,7 @@ import { resolveLocalJsonPointer } from '../engine/schema.ts';
 const FORBIDDEN_PROTO_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
 /** Symbol key storing Saudi PDPL Article 29 metadata (`PiiOptions`) on schema nodes. */
-export const PII_METADATA_SYMBOL = Symbol.for('@j-tech/taac.pii');
+export const PII_METADATA_SYMBOL = Symbol.for('@j-tech-sa/taac.pii');
 
 /** Saudi PDPL Article 29 personally identifiable information category identifiers. */
 export type PiiCategory =

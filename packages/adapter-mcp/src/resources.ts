@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * @j-tech/taac-mcp — Sovereign `taac://` MCP Resource Registry
+ * @j-tech-sa/taac-mcp — Sovereign `taac://` MCP Resource Registry
  *
  * Exposes read-only MCP Resources (`taac://catalog`, `taac://policies`,
  * and `taac://tools/{toolId}`) enforcing 4-tier RBAC visibility.
@@ -21,7 +21,7 @@ import {
   scrubCredentialsFromError,
   type PiiSessionVault,
   type Runtime,
-} from '@j-tech/taac';
+} from '@j-tech-sa/taac';
 import type { McpAdapterOptions, McpResolvedContext } from './types.ts';
 import { buildToolContext, getScopedMcpCredentials } from './tools.ts';
 
