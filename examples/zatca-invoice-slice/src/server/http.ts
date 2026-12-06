@@ -249,7 +249,12 @@ export async function startZatcaHttpServer(
     break;
   }
 
-  const basePath = (options?.basePath ?? '/taac').replace(/\/+$/, '');
+  const rawBasePath = options?.basePath ?? '/taac';
+  let basePathEnd = rawBasePath.length;
+  while (basePathEnd > 0 && rawBasePath.charCodeAt(basePathEnd - 1) === 0x2f) {
+    basePathEnd--;
+  }
+  const basePath = basePathEnd === rawBasePath.length ? rawBasePath : rawBasePath.slice(0, basePathEnd);
   const baseUrl = `http://${requestedHost}:${boundPort}`;
   const apiUrl = `${baseUrl}${basePath}`;
 

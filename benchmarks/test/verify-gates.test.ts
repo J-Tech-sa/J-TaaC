@@ -488,4 +488,36 @@ snapshots:
       fs.rmSync(tmpRoot, { recursive: true, force: true });
     }
   });
+
+  it('strips inline HTML tags in markdown headings linearly without polynomial backtracking', () => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'j-taac-md-slug-linear-'));
+    try {
+      const adversarialHeading = '# ' + '<'.repeat(50_000) + 'Safe Heading';
+      fs.writeFileSync(
+        path.join(tmpRoot, 'README.md'),
+        [
+          '# <code>API</code> & <span>Security</span>',
+          '',
+          '## Latency < 50 ms',
+          '',
+          adversarialHeading,
+          '',
+          '- [API](#api--security)',
+          '- [Latency](#latency--50-ms)',
+          '- [Safe](#safe-heading)',
+          '',
+        ].join('\n'),
+        'utf8'
+      );
+
+      const t0 = performance.now();
+      const res = auditMarkdownLinksAndAssets(tmpRoot);
+      const elapsedMs = performance.now() - t0;
+
+      assert.equal(res.ok, true, `Expected valid heading slugs, got: ${res.violations.join('; ')}`);
+      assert.ok(elapsedMs < 150, `Expected linear heading slugging (< 150 ms), took ${elapsedMs.toFixed(2)} ms`);
+    } finally {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
+  });
 });

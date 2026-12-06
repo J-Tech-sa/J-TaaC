@@ -428,6 +428,80 @@ export function seedDefaultFormValues<TValues extends Record<string, unknown>>(
   return base as TValues;
 }
 
+function isUiWhitespaceChar(ch: string): boolean {
+  const code = ch.charCodeAt(0);
+  if (code === 0x20 || code === 0x09 || code === 0x0d || code === 0x0a || code === 0x0b || code === 0x0c) {
+    return true;
+  }
+  if (code < 0x80) {
+    return false;
+  }
+  return ch.trim().length === 0;
+}
+
+/**
+ * Linear O(N) removal of inline JS stack frames (`\s+at\s+\S+\s+\([^)]+\).*$`).
+ * Guarantees linear worst-case runtime on adversarial whitespace or repeated `' at ! ('` inputs.
+ */
+function stripInlineStackFrame(line: string): string {
+  const len = line.length;
+  let searchFrom = 0;
+  while (searchFrom < len) {
+    const atIdx = line.indexOf('at', searchFrom);
+    if (atIdx === -1) {
+      break;
+    }
+    searchFrom = atIdx + 2;
+    if (atIdx === 0 || !isUiWhitespaceChar(line[atIdx - 1]!)) {
+      continue;
+    }
+
+    let ws2End = atIdx + 2;
+    while (ws2End < len && isUiWhitespaceChar(line[ws2End]!)) {
+      ws2End++;
+    }
+    if (ws2End === atIdx + 2 || ws2End >= len) {
+      continue;
+    }
+
+    let fnEnd = ws2End;
+    while (fnEnd < len && !isUiWhitespaceChar(line[fnEnd]!)) {
+      fnEnd++;
+    }
+    if (fnEnd === ws2End || fnEnd >= len) {
+      continue;
+    }
+
+    let ws3End = fnEnd;
+    while (ws3End < len && isUiWhitespaceChar(line[ws3End]!)) {
+      ws3End++;
+    }
+    if (ws3End === fnEnd || ws3End >= len || line.charCodeAt(ws3End) !== 0x28) {
+      continue;
+    }
+    if (ws3End + 1 >= len) {
+      break;
+    }
+    // Empty `()` does not match `[^)]+`; skip in O(1)
+    if (line.charCodeAt(ws3End + 1) === 0x29) {
+      continue;
+    }
+
+    const closeIdx = line.indexOf(')', ws3End + 1);
+    if (closeIdx === -1) {
+      // No closing `)` exists anywhere in the remainder of the line
+      break;
+    }
+
+    let start = atIdx - 1;
+    while (start > 0 && isUiWhitespaceChar(line[start - 1]!)) {
+      start--;
+    }
+    return line.slice(0, start);
+  }
+  return line;
+}
+
 /** Sanitizes runtime error messages to single-line PDPL-masked strings with zero stack frames */
 export function sanitizeUiErrorMessage(err: unknown): string {
   const raw =
@@ -436,10 +510,12 @@ export function sanitizeUiErrorMessage(err: unknown): string {
       : typeof err === 'object' && err !== null && 'message' in err
       ? String((err as { message?: unknown }).message ?? '')
       : String(err ?? '');
-  const firstLine = raw
-    .split(/\r?\n/)[0]
-    ?.replace(/\s+at\s+\S+\s+\([^)]+\).*$/, '')
-    .trim();
+  const nlIdx = raw.indexOf('\n');
+  const firstRawLine =
+    nlIdx === -1
+      ? raw
+      : raw.slice(0, nlIdx > 0 && raw.charCodeAt(nlIdx - 1) === 0x0d ? nlIdx - 1 : nlIdx);
+  const firstLine = stripInlineStackFrame(firstRawLine).trim();
   return maskFreeTextForUi(firstLine || 'Request failed');
 }
 

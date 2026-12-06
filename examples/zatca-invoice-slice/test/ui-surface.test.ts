@@ -1023,4 +1023,54 @@ describe('ZATCA Invoice Slice — 70/20/10 Human Auto-UI Surface', () => {
       await subWin.happyDOM.close();
     }
   });
+
+  it('13. sanitizes malformed </script\\t\\n bar> & nested CSS script spans and handles 50 KB trailing slashes in linear time', async () => {
+    const runtime = await createZatcaRuntime();
+
+    const maliciousCss = [
+      ':root { --taac-bg: #05070D; }',
+      '</style><script>window.__tabXss=1</script\t\n bar>',
+      '</style\t\n baz><scr<script></script>ipt>window.__nestedXss=1</script\t\n qux>',
+      '<script type="text/javascript">window.__unclosedXss=1',
+      '@import url(https://evil.test/y.css);',
+      'body { background: url(https://evil.test/bg.png); width: expression(alert(1)); }',
+    ].join('\n');
+
+    const longSlashes = '/'.repeat(50_000);
+    const t0 = performance.now();
+    const html = generateDashboardHtml(runtime, {
+      apiUrl: `/taac${longSlashes}`,
+      theme: {
+        ...JTECH_THEME,
+        cssVars: maliciousCss,
+      },
+    });
+    const elapsedMs = performance.now() - t0;
+
+    assert.ok(elapsedMs < 100, `Expected linear-time dashboard render (< 100 ms), took ${elapsedMs.toFixed(2)} ms`);
+    assert.ok(html.includes('--taac-bg: #05070D;'));
+    assert.strictEqual(html.includes('window.__tabXss'), false);
+    assert.strictEqual(html.includes('window.__nestedXss'), false);
+    assert.strictEqual(html.includes('window.__unclosedXss'), false);
+    assert.strictEqual(html.includes('https://evil.test'), false);
+    assert.strictEqual(html.includes('expression('), false);
+    assert.ok(html.includes('const API_BASE = "/taac";'));
+
+    const domWin = new Window({
+      url: 'http://127.0.0.1:3000/ui',
+      settings: {
+        enableJavaScriptEvaluation: true,
+        suppressInsecureJavaScriptEnvironmentWarning: true,
+      },
+    });
+    domWin.document.write(html);
+    domWin.document.close();
+    try {
+      assert.strictEqual((domWin as any).__tabXss, undefined);
+      assert.strictEqual((domWin as any).__nestedXss, undefined);
+      assert.strictEqual((domWin as any).__unclosedXss, undefined);
+    } finally {
+      await domWin.happyDOM.close();
+    }
+  });
 });

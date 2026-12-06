@@ -47,14 +47,137 @@ function getToolCtaLabel(toolId: string): string {
   }
 }
 
+function stripTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value.charCodeAt(end - 1) === 0x2f) {
+    end--;
+  }
+  return end === value.length ? value : value.slice(0, end);
+}
+
+function isHtmlTagWs(code: number): boolean {
+  return code === 0x20 || code === 0x09 || code === 0x0a || code === 0x0d || code === 0x0c;
+}
+
+function isAsciiAlphaNum(code: number): boolean {
+  return (
+    (code >= 0x41 && code <= 0x5a) || // A-Z
+    (code >= 0x61 && code <= 0x7a) || // a-z
+    (code >= 0x30 && code <= 0x39) // 0-9
+  );
+}
+
+function matchTagNameAt(input: string, pos: number, lowerTag: 'script' | 'style'): number {
+  const tagLen = lowerTag.length;
+  if (pos + tagLen > input.length) return -1;
+  for (let i = 0; i < tagLen; i++) {
+    const chCode = input.charCodeAt(pos + i);
+    const lowerCode = chCode >= 0x41 && chCode <= 0x5a ? chCode + 0x20 : chCode;
+    if (lowerCode !== lowerTag.charCodeAt(i)) {
+      return -1;
+    }
+  }
+  const nextPos = pos + tagLen;
+  if (nextPos < input.length && isAsciiAlphaNum(input.charCodeAt(nextPos))) {
+    return -1;
+  }
+  return nextPos;
+}
+
+/**
+ * Finds the end index (exclusive) of the next closing `</script...>` tag (including malformed
+ * variants such as `</script\t\n bar>`), or returns `input.length` if unclosed.
+ */
+function findClosingScriptTagEnd(input: string, from: number): number {
+  const len = input.length;
+  let scan = from;
+  while (scan < len) {
+    const lt = input.indexOf('<', scan);
+    if (lt === -1) return len;
+    let p = lt + 1;
+    while (p < len && isHtmlTagWs(input.charCodeAt(p))) p++;
+    if (p < len && input.charCodeAt(p) === 0x2f) {
+      p++;
+      while (p < len && isHtmlTagWs(input.charCodeAt(p))) p++;
+      const afterName = matchTagNameAt(input, p, 'script');
+      if (afterName !== -1) {
+        const gt = input.indexOf('>', afterName);
+        return gt === -1 ? len : gt + 1;
+      }
+    }
+    scan = lt + 1;
+  }
+  return len;
+}
+
+/**
+ * Linear O(N) `indexOf`-based stripper removing `<script...>...</script...>` spans
+ * (including `</script\t\n bar>` variants) and `<style...>` / `</style...>` / stray `</script...>` tags.
+ */
+function stripScriptAndStyleSpans(input: string): string {
+  const len = input.length;
+  let out = '';
+  let cursor = 0;
+
+  while (cursor < len) {
+    const lt = input.indexOf('<', cursor);
+    if (lt === -1) {
+      out += input.slice(cursor);
+      break;
+    }
+
+    let p = lt + 1;
+    while (p < len && isHtmlTagWs(input.charCodeAt(p))) p++;
+    let isClosing = false;
+    if (p < len && input.charCodeAt(p) === 0x2f) {
+      isClosing = true;
+      p++;
+      while (p < len && isHtmlTagWs(input.charCodeAt(p))) p++;
+    }
+
+    const afterScript = matchTagNameAt(input, p, 'script');
+    if (afterScript !== -1) {
+      out += input.slice(cursor, lt);
+      if (!isClosing) {
+        const openGt = input.indexOf('>', afterScript);
+        if (openGt === -1) {
+          cursor = len;
+          break;
+        }
+        cursor = findClosingScriptTagEnd(input, openGt + 1);
+      } else {
+        const closeGt = input.indexOf('>', afterScript);
+        cursor = closeGt === -1 ? len : closeGt + 1;
+      }
+      continue;
+    }
+
+    const afterStyle = matchTagNameAt(input, p, 'style');
+    if (afterStyle !== -1) {
+      out += input.slice(cursor, lt);
+      const gt = input.indexOf('>', afterStyle);
+      cursor = gt === -1 ? len : gt + 1;
+      continue;
+    }
+
+    out += input.slice(cursor, lt + 1);
+    cursor = lt + 1;
+  }
+
+  return out;
+}
+
 function sanitizeEmbeddedCss(css: string): string {
   let out = String(css ?? '').replace(/\u0000/g, '');
   let prev: string;
   do {
     prev = out;
+    for (let pass = 0; pass < 8; pass++) {
+      const stripped = stripScriptAndStyleSpans(out);
+      if (stripped === out) break;
+      out = stripped;
+    }
     out = out
-      .replace(/<\s*script\b[^>]*>[\s\S]*?<\s*\/\s*script\s*>/gi, '')
-      .replace(/<\s*\/?\s*(?:style|script)\b[^>]*>/gi, '')
       .replace(/@import\b[^;\n]*;?/gi, '')
       .replace(/url\s*\([^)]*\)/gi, 'none')
       .replace(/expression\s*\([^)]*\)/gi, 'none')
@@ -300,7 +423,7 @@ export function generateDashboardHtml(
   const docLang = escapeHtml(options?.lang ?? (docDir === 'rtl' ? 'ar' : 'en'));
   const themeCssVars = sanitizeEmbeddedCss(activeTheme.cssVars ?? toTaacThemeCssVars(activeTheme));
   const pageTitle = options?.title ?? 'J-Tech Saudi ZATCA Phase-2 Invoicing Dashboard';
-  const apiBase = (options?.apiUrl ?? options?.basePath ?? '/taac').replace(/\/+$/, '');
+  const apiBase = stripTrailingSlashes(options?.apiUrl ?? options?.basePath ?? '/taac');
   const safeApiBaseJs = JSON.stringify(apiBase)
     .replace(/</g, '\\u003c')
     .replace(/>/g, '\\u003e')

@@ -1,6 +1,6 @@
 # `J-TaaC` Production Deployment, Scaling & Hardening Guide
 
-Operational guide for deploying **`J-TaaC` (`v0.4.1`)** across Node.js `>= 22`, Next.js, Hono, MCP, and on-premises `J-Agent` Unix Domain Socket topologies with `0.0 B` raw PII leakage and `0.0 B` unintended WAN egress. See also [`README.md`](../README.md), [`SECURITY.md`](../SECURITY.md), [`AGENTS.md`](../AGENTS.md), and [`CHANGELOG.md`](../CHANGELOG.md).
+Operational guide for deploying **`J-TaaC` (`v0.4.2`)** across Node.js `>= 22`, Next.js, Hono, MCP, and on-premises `J-Agent` Unix Domain Socket topologies with `0.0 B` raw PII leakage and `0.0 B` unintended WAN egress. See also [`README.md`](../README.md), [`SECURITY.md`](../SECURITY.md), [`AGENTS.md`](../AGENTS.md), and [`CHANGELOG.md`](../CHANGELOG.md).
 
 ---
 

@@ -747,12 +747,34 @@ function truncateSummary(raw: string, maxLen = MAX_SUMMARY_CHARS): string {
   return slice.length > 0 ? `${slice}...` : cleaned.slice(0, maxLen);
 }
 
+function isIdentifierEdgeChar(code: number): boolean {
+  return code === 0x2e || code === 0x5f || code === 0x2d; // . _ -
+}
+
+function trimEdgeIdentifierChars(value: string): string {
+  let start = 0;
+  let end = value.length;
+  while (start < end && isIdentifierEdgeChar(value.charCodeAt(start))) {
+    start++;
+  }
+  while (end > start && isIdentifierEdgeChar(value.charCodeAt(end - 1))) {
+    end--;
+  }
+  return start === 0 && end === value.length ? value : value.slice(start, end);
+}
+
+function trimTrailingIdentifierChars(value: string): string {
+  let end = value.length;
+  while (end > 0 && isIdentifierEdgeChar(value.charCodeAt(end - 1))) {
+    end--;
+  }
+  return end === value.length ? value : value.slice(0, end);
+}
+
 function sanitizeIdentifier(raw: string): string {
-  const cleaned = raw
-    .trim()
-    .replace(/[^A-Za-z0-9._-]+/g, '_')
-    .replace(/^[._-]+|[._-]+$/g, '')
-    .replace(/_{2,}/g, '_');
+  const replaced = raw.trim().replace(/[^A-Za-z0-9._-]+/g, '_');
+  const trimmed = trimEdgeIdentifierChars(replaced);
+  const cleaned = trimmed.replace(/_{2,}/g, '_');
   return cleaned || 'op';
 }
 
@@ -768,7 +790,6 @@ function deriveToolId(
   const rawOpId = typeof operation.operationId === 'string' ? operation.operationId.trim() : '';
   const pathSlug = path
     .replace(/\{([^}]+)\}/g, '$1')
-    .replace(/^\/+|\/+$/g, '')
     .split('/')
     .filter(Boolean)
     .join('_');
@@ -782,7 +803,8 @@ function deriveToolId(
 
   let candidate = `${nsPrefix}${baseName}`;
   if (candidate.length > maxIdLen) {
-    candidate = candidate.slice(0, maxIdLen).replace(/[._-]+$/, '') || candidate.slice(0, maxIdLen);
+    const sliced = candidate.slice(0, maxIdLen);
+    candidate = trimTrailingIdentifierChars(sliced) || sliced;
   }
 
   let finalId = candidate;

@@ -8,7 +8,7 @@
 
 ## Key Capabilities & Outcomes
 
-- **Framework-Isolated & Browser-Bundler-Safe (`0` `node:*`, `0` CDN Calls, `v0.4.1` Curated Barrels):**
+- **Framework-Isolated & Browser-Bundler-Safe (`0` `node:*`, `0` CDN Calls, `v0.4.2` Curated Barrels):**
   - `@j-tech/taac-ui/react`: React 19 / 18 components (`96` curated exports, Line-1 `'use client';`, `0` `solid-js` imports).
   - `@j-tech/taac-ui/solid`: SolidJS 1.9 components (`96` curated exports, `0` `react` imports) + unified JSX/SSR runtime (`@j-tech/taac-ui/solid/jsx-runtime`, camelCase style normalization & 0-arg callback SSR preservation).
   - `@j-tech/taac-ui/headless`: Pure state machine (`ToolFormController` & `createTypedToolFormController`, promise-identity race guards & stale-lookup reset on descriptor swap, `86` curated exports).

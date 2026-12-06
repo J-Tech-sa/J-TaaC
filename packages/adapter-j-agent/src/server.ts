@@ -200,7 +200,14 @@ function resolveRuntimeBaseDir(
 ): string {
   const explicit = runtimeDir || process.env.XDG_RUNTIME_DIR;
   if (explicit) {
-    return explicit.replace(/[/\\]+$/, '') || (platform === 'win32' ? '\\\\.\\pipe' : '/tmp');
+    let end = explicit.length;
+    while (end > 0) {
+      const code = explicit.charCodeAt(end - 1);
+      if (code !== 0x2f && code !== 0x5c) break;
+      end--;
+    }
+    const stripped = end === explicit.length ? explicit : explicit.slice(0, end);
+    return stripped || (platform === 'win32' ? '\\\\.\\pipe' : '/tmp');
   }
   return getFallbackRuntimeDir(platform);
 }

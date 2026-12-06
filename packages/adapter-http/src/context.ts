@@ -478,7 +478,16 @@ export async function extractToolContext(
 }
 
 export function normalizeBasePath(raw?: string): string {
-  const cleanSegs = (raw ?? '/taac').trim().replace(/^\/+|\/+$/g, '');
+  const trimmed = (raw ?? '/taac').trim();
+  let start = 0;
+  let end = trimmed.length;
+  while (start < end && trimmed.charCodeAt(start) === 0x2f) {
+    start++;
+  }
+  while (end > start && trimmed.charCodeAt(end - 1) === 0x2f) {
+    end--;
+  }
+  const cleanSegs = start === 0 && end === trimmed.length ? trimmed : trimmed.slice(start, end);
   return cleanSegs ? `/${cleanSegs}` : '';
 }
 

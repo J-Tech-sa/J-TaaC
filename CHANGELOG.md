@@ -6,6 +6,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
+## [0.4.2] — 2026-12-06 — Linear-Time ReDoS & CSS Sanitization Hardening, Dependency Security Patches & CI/CodeQL Modernization
+
+### Security & Code Scanning Hardening
+- **Linear `O(N)` Parsing & Sanitization Across All Packages (`0` Polynomial ReDoS):** Replaced polynomial-time regular expressions with guaranteed linear-time character and `indexOf` scanners across `@j-tech/taac` (`parseAuthorizationSchemeAndPayload` in `packages/core/src/policy/credentials.ts`), `@j-tech/taac-http` (`sanitizeIdentifier` / `deriveToolId` in `openapi-parser.ts`, trailing-dot/slash strippers in `proxy.ts`, `createTaacClient` in `client.ts`, `normalizeBasePath` in `context.ts`), `@j-tech/taac-ui` (`stripInlineStackFrame` in `sanitizeUiErrorMessage` and linear `--taac-*` declaration scanning in `parseBridgeCssVarDeclarations`), `@j-tech/taac-j-agent` (`resolveRuntimeBaseDir` in `server.ts`), and `examples/zatca-invoice-slice` (`http.ts`, `unified.ts`, `ui.ts`).
+- **Linear HTML Tag & Script Span Stripping:** Replaced HTML tag regular expressions in `examples/zatca-invoice-slice/src/server/ui.ts` (`sanitizeEmbeddedCss`) with a linear `indexOf`-based `<script...>...</script...>` and `<style...>` span stripper handling malformed closing tags such as `</script\t\n bar>` and nested script tags while preserving `@import`/`url()`/`expression()` and fixed-point `[<>]` stripping; replaced `/<[^>]+>/g` in `scripts/verify-gates.mjs` (`githubHeadingSlug`) with a linear `inTag` character loop.
+- **50 KB Adversarial Regression Coverage:** Added deterministic behavioral unit tests across `@j-tech/taac`, `@j-tech/taac-http`, `@j-tech/taac-ui`, `@j-tech/taac-j-agent`, `examples/zatca-invoice-slice`, and `benchmarks/test/verify-gates.test.ts` validating sub-50 ms linear runtimes on 50 KB adversarial inputs and malformed `</script\t\n bar>` / nested CSS script payloads.
+
+### Dependencies & Supply-Chain Hygiene
+- **Dependabot Security & Patch Updates (`0` Overrides):** Updated `hono` to `4.13.23`, `@tanstack/form-core` to `1.33.6`, and `@tanstack/store` to `0.11.3`, removed the stale `minimumReleaseAgeExclude` entry for `hono@4.13.17` from `pnpm-workspace.yaml`, and refreshed `pnpm-lock.yaml` so transitive `cross-spawn` resolves to `7.1.2` and `ws` resolves to `8.23.1` with zero overrides while keeping `react` / `react-dom` pinned at `19.3.0` in lockstep with offline CI clean-room tarball smoke tests.
+
+### CI, CodeQL & Dependabot Governance
+- **CodeQL Configuration & Action Updates:** Added `.github/codeql/codeql-config.yml` excluding `benchmarks/**`, `**/test/**`, and `**/*.test.ts` from production code scanning and updated `.github/workflows/codeql.yml` to pin both `github/codeql-action/init` and `github/codeql-action/analyze` to `7bac640ac6f64ac363059485c29a32930e1abf66` (`v4.39.6`).
+- **Node 24-Native GitHub Actions & Dependabot Rules:** Updated `.github/workflows/{ci,codeql,release}.yml` to SHA-pinned `actions/checkout` `v7.0.1`, `pnpm/action-setup` `v6.1.1`, and `actions/setup-node` `v7.2.0`; updated `.github/dependabot.yml` to group `github/codeql-action*` updates and ignore semver-major updates for `typescript`, `@types/node`, and `solid-js`.
+
+### Verified Metrics (`v0.4.2`)
+- **Tests:** `936 / 937` (`936` passing, `1` optional sibling skip, `0` failures) across `301` suites (`911 / 292` workspace + `25 / 26` across `9` benchmark suites).
+- **Release Tarballs (`Apache-2.0`):** `5 / 5` tarballs totaling `350,866 B` (`0` `.map` files).
+
+---
+
 ## [0.4.1] — 2026-11-22 — Declaration Packaging, Cold-Worker Multi-Tenant Hydration & IP Hygiene
 
 ### Packaging & Verification
