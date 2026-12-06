@@ -1,0 +1,48 @@
+{
+  "name": "@j-tech/j-taac-workspace",
+  "version": "0.4.1",
+  "private": true,
+  "description": "J-Tech Tools-as-a-Core (J-TaaC) — Sovereign AI-Ready Application SDK & Reversible Tool Runtime",
+  "author": "J-Tech (Saudi Arabia)",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "build": "pnpm -r build && node scripts/rewrite-dts-extensions.mjs",
+    "typecheck": "pnpm -r build && pnpm -r typecheck",
+    "test": "pnpm --workspace-concurrency=1 -r test",
+    "pack:release": "node scripts/pack-release.mjs",
+    "verify:gates": "node scripts/verify-gates.mjs",
+    "publish:dry-run": "pnpm build && pnpm typecheck && pnpm -r publish --dry-run --no-git-checks",
+    "publish:release": "pnpm verify:gates && pnpm build && pnpm typecheck && pnpm -r publish --access public --no-git-checks"
+  },
+  "devDependencies": {
+    "@hono/zod-openapi": "1.6.3",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@types/node": "^22.0.0",
+    "hono": "4.13.17",
+    "typescript": "^5.9.0",
+    "zod": "^4.0.0"
+  },
+  "homepage": "https://github.com/J-Tech-sa/J-TaaC#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/J-Tech-sa/J-TaaC.git"
+  },
+  "bugs": {
+    "url": "https://github.com/J-Tech-sa/J-TaaC/issues"
+  },
+  "keywords": [
+    "j-taac",
+    "ai-tools",
+    "mcp",
+    "openapi",
+    "undo",
+    "pdpl",
+    "typescript",
+    "j-tech"
+  ]
+}

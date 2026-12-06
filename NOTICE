@@ -1,0 +1,41 @@
+J-TaaC (J-Tech Tools-as-a-Core)
+Copyright 2026 J-Tech (Saudi Arabia)
+
+This product includes software developed by J-Tech (Saudi Arabia)
+(https://github.com/J-Tech-sa/J-TaaC).
+
+Brand & Trademark Notice (Apache License, Version 2.0, Section 6):
+The marks and names "J-Tech", "J-TaaC", "J-Decision", "J-Agent", and "J-Star"
+are trademarks/brand identifiers of J-Tech (Saudi Arabia)
+and must always be written in English Latin letters across all code,
+documentation, user interfaces, receipts, and logs. The Apache-2.0 License
+does not grant permission to use these trade names or trademarks except as
+required for reasonable and customary use in describing the origin of the
+Work and reproducing the content of this NOTICE file.
+
+Third-Party Software Notices:
+Workspace packages in this repository declare the following third-party
+runtime dependencies (and transitive runtime dependencies):
+- @j-tech/taac:
+  - zod (MIT)
+  - @standard-schema/spec (MIT)
+- @j-tech/taac-http:
+  - hono (MIT)
+- @j-tech/taac-mcp:
+  - @modelcontextprotocol/sdk (MIT)
+  - Transitive runtime dependencies via @modelcontextprotocol/sdk:
+    - fast-uri (BSD-3-Clause)
+    - inherits (ISC)
+    - isexe (ISC)
+    - json-schema-typed (BSD-2-Clause)
+    - once (ISC)
+    - qs (BSD-3-Clause)
+    - setprototypeof (ISC)
+    - which (ISC)
+    - wrappy (ISC)
+    - zod-to-json-schema (ISC)
+- @j-tech/taac-ui:
+  - @tanstack/form-core (MIT)
+  - @tanstack/store (MIT)
+- @j-tech/taac-j-agent:
+  - No third-party runtime dependencies

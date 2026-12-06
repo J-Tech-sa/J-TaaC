@@ -1,0 +1,307 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/assets/logo-cyan-rev.png">
+    <source media="(prefers-color-scheme: light)" srcset="brand/assets/logo-cyan.png">
+    <img alt="J-Tech — J-TaaC" src="brand/assets/logo-cyan.png" width="120">
+  </picture>
+</p>
+
+<h1 align="center">J-TaaC</h1>
+
+<p align="center">
+  <strong>Tools-as-a-Core (<code>@j-tech/taac</code>) — Sovereign AI-Ready Application SDK &amp; Reversible Tool Runtime</strong><br>
+  <code>1</code> TypeScript contract -&gt; <code>5</code> synchronized surfaces · <code>0.0 B</code> raw PII &amp; default WAN egress · Apache-2.0
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img alt="License: Apache-2.0" src="brand/assets/badge-license.svg" height="20"></a>
+  <a href="package.json"><img alt="Node.js >= 22" src="brand/assets/badge-node.svg" height="20"></a>
+  <a href="tsconfig.base.json"><img alt="TypeScript Strict ESM" src="brand/assets/badge-typescript.svg" height="20"></a>
+  <a href="SECURITY.md"><img alt="WAN Egress: 0.0 B" src="brand/assets/badge-wan.svg" height="20"></a>
+  <br>
+  <strong>English</strong> · <a href="README.ar.md">العربية</a> · <a href="https://starify.thej.sa/">Website</a>
+</p>
+
+---
+
+## Contents
+
+- [When to Use J-TaaC](#when-to-use-j-taac)
+- [Why Developers Adopt @j-tech/taac](#why-developers-adopt-j-techtaac)
+- [Set Up J-TaaC With Your AI Agent](#set-up-j-taac-with-your-ai-agent)
+- [Quickstart: Write 1 Tool, Ship All 5 Surfaces](#quickstart-write-1-tool-ship-all-5-surfaces)
+- [Packages & Documentation](#packages--documentation)
+- [Benchmarks at a Glance](#benchmarks-at-a-glance)
+- [The J-Tech Open-Source Ecosystem](#the-j-tech-open-source-ecosystem)
+- [Security, Governance & License](#security-governance--license)
+
+---
+
+**Write `1` TypeScript tool -> get a typed REST API, OpenAPI 3.1 spec, ~90%-smaller MCP server (Claude / Cursor / OpenAI / Gemini), React & SolidJS UI forms, automatic PII masking/tokenization, and `dryRun -> execute -> undo` for ANY model.**
+
+```bash
+pnpm add @j-tech/taac
+# Optional surface adapters: @j-tech/taac-http · @j-tech/taac-mcp · @j-tech/taac-ui · @j-tech/taac-j-agent
+```
+
+> **Release Baseline:** **`v0.4.1`** · **`926` Passing Tests (`297` Suites · `902/902` workspace + `24/25` benchmark, `1` optional sibling skip, `0` failures)** · **`12 / 12` Release Gates `PASS`** (`0` pending) · **Zero Runtime Dependency on `J-Agent`** · **`0.0 B` Default WAN Egress** · **`https://github.com/J-Tech-sa/J-TaaC`**
+
+---
+
+## When to Use J-TaaC
+
+- **Cut AI tool-schema prompt bloat by ~90%:** Publish a compact `<= 15`-token-per-tool index upfront (`607` `~chars/4 est.` tokens across `50` tools; `-87.18%` vs MCP, `-93.29%` vs OpenAPI over `10` turns) and hydrate full schemas only for the tool selected on the active turn.
+- **Make mutating AI actions safe, reversible, and compliant out of the box:** Enforce `dryRun -> execute -> undo` with optimistic TOCTOU state locks (`409 ERR_DRYRUN_STATE_DRIFT`), multi-tool `LIFO` turn rollbacks (`groupUndoToken`), 4-tier RBAC (`admin > team > user > auditor`), and Saudi PDPL Article 29 `pii_ref:<16hex>` redaction (`0.0 B` raw PII leaked).
+- **Define one contract that ships across 5 synchronized surfaces:** Project a single `defineTool()` definition to REST + OpenAPI 3.1, progressive/Streamable HTTP MCP, strict OpenAI function schemas, React 19 / SolidJS 1.9 / Headless Auto-UI, and 1-click on-premises `J-Agent` Mode `0660` UDS (`$0.00` token COGS).
+
+### 30-Second Local Demo (examples/zatca-invoice-slice)
+
+```bash
+pnpm install && PORT=4090 pnpm --filter @j-tech/example-zatca-invoice-slice start
+```
+
+Starts an ephemeral local ZATCA Phase-2 Tags `1..9` invoice server exposing `/ui` (interactive `70/20/10` dashboard), `/taac` (REST), `/taac/openapi.json` (OpenAPI 3.1.0), and `/taac/catalog` (2-tier progressive catalog).
+
+---
+
+## Why Developers Adopt @j-tech/taac
+
+| What breaks without `J-TaaC` | What `1` `defineTool()` contract gives you | Verified Metric (`v0.4.1`) |
+| :--- | :--- | :--- |
+| **Bloated MCP & OpenAPI prompts** burn tokens on every turn | **~90% Smaller AI Tool Payloads (`2-Tier Progressive Catalog` + `500+` AR/EN Ranker):** Send a `<= 15`-token index upfront (`< 250` tokens filtered at `500+` tools) and hydrate full schemas only when invoked | **`607` tokens** (`~chars/4 est.`) for `50` tools; **`-87.18%`** vs MCP, **`-93.29%`** vs OpenAPI over `10` turns |
+| **Multi-file glue & schema drift** across API, UI, and AI | **1 Source -> 5 Synchronized Surfaces + End-to-End Inference:** Zero-byte `InferToolMap<TTools>` generics across REST + OpenAPI 3.1.0 + Streamable HTTP/stdio MCP + React/Solid/Headless UI + `Mode 0660` UDS | **`-68.71%` fewer lines of code** (`83.3` vs `266.1` LoC); **`7/7 (100%)`** 5-surface `Pass@1` vs `0/7` DIY |
+| **AI hallucinates destructive writes** with no rollback | **Single & Multi-Tool `dryRun -> execute -> undo` + TOCTOU Lock:** Diff previews, optimistic state-hash lock (`409`), single-use SQLite WAL `UndoToken`, `withTransaction()` `LIFO` `groupUndoToken`, & `requiresStepUp` | **`100%`** TOCTOU lock & `LIFO` undo; **`5/5`** `τ-Bench` scenarios (`TAU-01..05`) vs **`0/5`** defaults |
+| **Citizen/customer PII leaks** into LLM prompts & logs | **Bidirectional `pii_ref` Vault (`0.0 B` Raw PII):** `pii()` fields and `scrubFreeTextPii()` emit opaque `pii_ref:<16hex>` tokens across AI, MCP, UDS, and SQLite WAL while detokenizing strictly in RAM | **`0.0 B`** raw PII leaked (vs `40–513 B`); **`100%`** multi-step chain completion |
+| **Broken stubs & spoofed headers** slip past CI | **Boot-Time `goldenTests` + Fail-Closed Security:** In-memory `goldenTests` + `verifyUndo` execute at boot (`400 ERR_TOOL_UNVERIFIED`) and spoofed caller headers fail closed (`403 ERR_RBAC_DENIED`) | **`100%`** boot stub-catch rate (vs **`0%`** standard SDKs); **`0` header spoofs** accepted |
+
+```mermaid
+flowchart LR
+    Contract["1 defineTool() Contract"] --> REST["REST + OpenAPI 3.1"]
+    Contract --> MCP["Progressive / Streamable HTTP MCP"]
+    Contract --> Schemas["Strict Function Schemas"]
+    Contract --> UI["React 19 / SolidJS 1.9 / Headless Auto-UI"]
+    Contract --> UDS["Mode 0660 UDS J-Agent Bridge"]
+
+    REST --> Guards["PiiSessionVault · UndoLedger · goldenTests"]
+    MCP --> Guards
+    Schemas --> Guards
+    UI --> Guards
+    UDS --> Guards
+```
+
+---
+
+## Set Up J-TaaC With Your AI Agent
+
+Paste any prompt below into **Claude Code, Cursor, Antigravity, Windsurf, Codex, Copilot, or `J-Agent`** (governed by [`AGENTS.md`](AGENTS.md)):
+
+- **Prompt 1 — Wrap an Existing App / OpenAPI Backend:**
+  > Integrate `@j-tech/taac`, `@j-tech/taac/node` (`SqliteWalUndoLedger`), and `@j-tech/taac-http` into this repo following `AGENTS.md`: wrap handlers with `defineTool()` + `definePort()` (or `parseOpenApiToToolDrafts()` + SSRF-guarded `createRestProxyPort()`), implement `dryRun -> execute -> undo` with ID-scoped `computeStateHash`, tag sensitive fields with `pii()` (Saudi PDPL Article 29), attach deterministic `goldenTests` (`verifyUndo: true`), mount `createHttpAdapter(runtime, { contextFactory })` with server-verified session claims (`allowUnverifiedClaimsForDev: false`), and verify tests pass.
+- **Prompt 2 — Add a Low-Token, PII-Safe MCP Server:**
+  > Add `@j-tech/taac-mcp` wired to our shared `ToolRegistry`, `PiiSessionVault`, and `SqliteWalUndoLedger`: expose `stdio` (`createMcpAdapter(runtime, { mode: 'progressive' })`) and/or `createMcpStreamableHttpGateway(runtime, { stateful: true, contextFactory })` preserving `Host`/`Origin` DNS-rebinding `403` guards, register `taac://` resources with `registerMcpResources()`, and verify `0.0 B` raw PII leaks, `auditor` `403` blocks, and full `dryRun -> execute -> undo` round-trips.
+- **Prompt 3 — Ship a Full-Stack Reversible Feature (API + MCP + Auto-UI):**
+  > Build a reversible full-stack slice from one browser-safe `@j-tech/taac` contract (`0` `node:*` imports, `InferToolMap`), serve it over `@j-tech/taac-http` (`recipient: 'human'` for verified UI sessions) + `@j-tech/taac-mcp` (`progressive`), and connect `createTaacClient()` (`@j-tech/taac-http/client`) with `ToolActionFlow` (`@j-tech/taac-ui/react` with `'use client';` or `@j-tech/taac-ui/solid` with `jsxImportSource`), keeping `NEUTRAL_THEME` default and `0` keyboard-shortcut tags/listeners.
+
+---
+
+## Quickstart: Write 1 Tool, Ship All 5 Surfaces
+
+### 1. Define Your Reversible Tool Once (`@j-tech/taac`)
+
+```ts
+import {
+  z,
+  definePort,
+  defineTool,
+  pii,
+  createRegistry,
+  createRuntime,
+  type ToolContext,
+  type DryRunReceipt,
+  type InferToolMap,
+} from '@j-tech/taac';
+import { SqliteWalUndoLedger } from '@j-tech/taac/node';
+
+export interface BillingPorts {
+  payouts: {
+    getIban(accountId: string): Promise<string | null>;
+    setIban(accountId: string, iban: string): Promise<void>;
+  };
+}
+
+export const billingPorts = definePort<BillingPorts>({
+  id: 'billing.ports',
+  summary: 'Database/API port for customer payout destinations',
+});
+
+const PayoutIbanInputSchema = z.object({
+  accountId: z.string().min(1).describe('Account ID'),
+  iban: pii(
+    z.string().regex(/^SA\d{2}[0-9A-Z]{20}$/i).describe('24-character Saudi IBAN'),
+    { category: 'saudi_iban', redaction: 'tokenize' }
+  ),
+});
+
+export const updatePayoutIbanTool = defineTool({
+  id: 'billing.update_payout_iban',
+  version: '1.0.0',
+  summary: 'Update payout IBAN',
+  mutates: true,
+  policy: {
+    minRole: 'team', // Enforces 4-tier RBAC: admin > team > user > auditor
+    requireDryRunBeforeExecute: true,
+    auditClassification: 'PAYOUT_DESTINATION_CHANGE',
+    plane: 'plane-2',
+  },
+  input: PayoutIbanInputSchema,
+  output: z.object({
+    accountId: z.string(),
+    iban: pii(z.string(), { category: 'saudi_iban', redaction: 'tokenize' }),
+    updated: z.boolean(),
+  }),
+  dryRun: async (input, ctx: ToolContext<BillingPorts>): Promise<DryRunReceipt> => {
+    const previousIban = await ctx.ports.payouts.getIban(input.accountId);
+    return {
+      canExecute: previousIban !== null,
+      preconditionStateHash: await ctx.computeStateHash({ accountId: input.accountId, previousIban }),
+      riskLevel: 'high',
+      affectedRecords: 1,
+      reversible: true,
+      summary: `Update payout IBAN for account ${input.accountId}`,
+      diff: { before: { iban: previousIban }, after: { iban: input.iban } },
+    };
+  },
+  execute: async (input, ctx: ToolContext<BillingPorts>) => {
+    const previousIban = await ctx.ports.payouts.getIban(input.accountId);
+    await ctx.ports.payouts.setIban(input.accountId, input.iban);
+    return {
+      data: { accountId: input.accountId, iban: input.iban, updated: true },
+      undoPayload: { accountId: input.accountId, previousIban },
+    };
+  },
+  undo: async (
+    undoPayload: { accountId: string; previousIban: string | null },
+    ctx: ToolContext<BillingPorts>
+  ) => {
+    if (undoPayload.previousIban !== null) {
+      await ctx.ports.payouts.setIban(undoPayload.accountId, undoPayload.previousIban);
+    }
+  },
+  goldenTests: [
+    {
+      name: 'updates-and-rolls-back-iban-in-memory',
+      mockPorts: () => {
+        const db = new Map([['acct-101', 'SA0380000000608010167519']]);
+        return {
+          payouts: {
+            getIban: async (id: string) => db.get(id) ?? null,
+            setIban: async (id: string, iban: string) => { db.set(id, iban); },
+          },
+          computeStateHash: async (inp: { accountId: string }) =>
+            `${inp.accountId}:${db.get(inp.accountId) ?? 'null'}`,
+        };
+      },
+      input: { accountId: 'acct-101', iban: 'SA4420000001234567891234' },
+      expectOutput: (out) => out.updated === true,
+      verifyUndo: true,
+    },
+  ],
+});
+
+const ibans = new Map<string, string>([['acct-101', 'SA0380000000608010167519']]);
+export const registry = await createRegistry({ tools: [updatePayoutIbanTool] });
+export type BillingToolMap = InferToolMap<typeof registry>;
+export const runtime = createRuntime({
+  registry,
+  undoLedger: new SqliteWalUndoLedger('./taac-undo.sqlite'),
+  ports: {
+    payouts: {
+      getIban: async (accountId: string) => ibans.get(accountId) ?? null,
+      setIban: async (accountId: string, iban: string) => { ibans.set(accountId, iban); },
+    },
+  },
+});
+```
+
+### 2. Project to All 5 Surfaces
+
+- **REST + OpenAPI 3.1 & Typed Browser Client ([`@j-tech/taac-http`](packages/adapter-http/README.md)):** Mount `createHttpAdapter(runtime, { basePath: '/api/taac', contextFactory })` on Hono, Next.js App Router, or Node, and call `createTaacClient<BillingToolMap>('/api/taac')` from `@j-tech/taac-http/client` (`0` Hono/`node:*` imports) with `dryRun -> execute -> undo`, `?stream=sse|ndjson`, and `executeTransaction()`.
+
+```ts
+import { createHttpAdapter } from '@j-tech/taac-http';
+import { createTaacClient } from '@j-tech/taac-http/client';
+import { runtime, type BillingToolMap } from './tools.js';
+
+export const httpApp = createHttpAdapter(runtime, {
+  basePath: '/api/taac',
+  contextFactory: async (c) => verifySession(c.req.raw), // Server-verified caller claims + recipient: 'human'
+});
+const client = createTaacClient<BillingToolMap>('/api/taac');
+```
+
+- **Progressive / Streamable HTTP MCP ([`@j-tech/taac-mcp`](packages/adapter-mcp/README.md)):** Run `createMcpAdapter(runtime, { mode: 'progressive' }).startStdio()` for local IDE agents or `createMcpStreamableHttpGateway(runtime, { stateful: true, contextFactory })` with `5` meta-tools (`taac_list_tools`, `taac_inspect_tool`, `taac_dry_run`, `taac_execute`, `taac_undo`), `taac://` resources, and DNS-rebinding `403` protection.
+- **Function Calling Schemas ([`@j-tech/taac`](packages/core/README.md)):** Emit `<= 15`-token catalog entries via `toCompactCatalog(registry.listTools())` (or `< 250`-token AR/EN BM25 slices via `toFilteredCompactCatalog()`), then hydrate `toStrictOpenAiToolSchema(tool)` on demand.
+- **React 19 / SolidJS 1.9 / Headless Auto-UI ([`@j-tech/taac-ui`](packages/adapter-ui/README.md)):** Render `<ToolActionFlow />`, `<DryRunDiffCard />`, `<ToolOutputView />`, and `10/10` `components` slot overrides via `@j-tech/taac-ui/react`, `@j-tech/taac-ui/solid`, or `@j-tech/taac-ui/headless`. Ships brand-neutral `NEUTRAL_THEME` by default (`0` CDN fetches, `0` keyboard shortcuts), while `toTaacThemeCssVars()` reads `var(--jd-*, <fallback>)` so host applications defining `--jd-*` CSS custom properties inherit surfaces, accents, typography, and RTL seamlessly with `0` external design-system dependency.
+
+```tsx
+import { toUiFormDescriptor, createToolFormController, ToolActionFlow, PRESET_THEMES } from '@j-tech/taac-ui/react';
+import { createTaacClient } from '@j-tech/taac-http/client';
+import { updatePayoutIbanTool, type BillingToolMap } from './tools.js';
+
+const controller = createToolFormController({ tool: updatePayoutIbanTool, runtime: createTaacClient<BillingToolMap>('/api/taac') });
+export const PayoutEditor = () => (
+  <ToolActionFlow controller={controller} descriptor={toUiFormDescriptor(updatePayoutIbanTool)} theme={PRESET_THEMES.neutral} locale="en" />
+);
+```
+
+- **1-Click On-Premises `J-Agent` UDS Bridge ([`@j-tech/taac-j-agent`](packages/adapter-j-agent/README.md)):** Start `new ResidentServer({ runtime, appId: 'billing-app', secret }).start()` over Mode `0660` Unix Domain Sockets (`RFC 8785` JCS + `HMAC-SHA256`, `previousSecrets` rotation, `128D` MRL + BM25 routing) for `$0.00` token COGS and `0.0 B` WAN egress without editing tool contracts.
+
+```ts
+import { ResidentServer } from '@j-tech/taac-j-agent';
+import { runtime } from './tools.js';
+
+const resident = new ResidentServer({ runtime, appId: 'billing-app', secret: process.env.TAAC_UDS_SECRET! });
+await resident.start();
+```
+
+---
+
+## Packages & Documentation
+
+| Package / Directory | Role & Runtime Boundary | Tests | Documentation |
+| :--- | :--- | :---: | :--- |
+| **`@j-tech/taac`** | Isomorphic core (`defineTool`, `definePort`, `InferToolMap`, `withTransaction`, `PiiSessionVault`, bilingual BM25, compact/strict schemas) + `/node` (`SqliteWalUndoLedger`) | `294 / 294` (`114` suites) | [`packages/core/README.md`](packages/core/README.md) |
+| **`@j-tech/taac-http`** | Hono REST + offline OpenAPI 3.1.0 + `?stream=sse\|ndjson` + SSRF-guarded `RestProxyPort` + browser `/client` | `101 / 101` (`47` suites) | [`packages/adapter-http/README.md`](packages/adapter-http/README.md) |
+| **`@j-tech/taac-mcp`** | `@modelcontextprotocol/sdk` `stdio` + Streamable HTTP gateway (`progressive` / `direct` / `both`, `taac://` resources, elicitation) | `93 / 93` (`30` suites) | [`packages/adapter-mcp/README.md`](packages/adapter-mcp/README.md) |
+| **`@j-tech/taac-ui`** | Framework-neutral root (`types`, `theme`, `mask`, `headless`) + isolated `/react`, `/solid` (SSR), and `/headless` | `73 / 73` (`15` suites) | [`packages/adapter-ui/README.md`](packages/adapter-ui/README.md) |
+| **`@j-tech/taac-j-agent`** | Mode `0660` UDS `ResidentServer` / `ResidentClient`, `RFC 8785` JCS + `HMAC-SHA256`, `ToolRouterPort`, Clean Eject | `224 / 224` (`52` suites) | [`packages/adapter-j-agent/README.md`](packages/adapter-j-agent/README.md) |
+| **`examples/zatca-invoice-slice`** | Complete Saudi ZATCA Phase-2 Tags `1..9` TLV + PDPL Article 29 reference app across REST, MCP, `/ui`, & UDS | `117 / 117` (`30` suites) | [`examples/zatca-invoice-slice/README.md`](examples/zatca-invoice-slice/README.md) |
+
+**Operational & Verification Guides:** [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) (Hono CORS/rate limits, Redis cluster `PiiVaultStorePort` & `UndoLedger`, offline `.tarballs/`, troubleshooting, SemVer) · [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) · [`benchmarks/README.md`](benchmarks/README.md) · [`AGENTS.md`](AGENTS.md)
+
+---
+
+## Benchmarks at a Glance
+
+Reproduced from [`benchmarks/world-sdk-shootout/index.ts`](benchmarks/world-sdk-shootout/index.ts) and recorded GPU evaluations under `benchmarks/results/` (`0.0 B` WAN, `$0.00` cloud API spend on local `12B`). See [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) for complete tables, paired `N = 4` full-stack runs, and methodology disclosures:
+
+- **50-Tool World SDK Shootout (`~chars/4 est.`):** `607` upfront tokens (vs `6,062–11,575`), **`-87.18%`** vs MCP and **`-93.29%`** vs OpenAPI over `10` uncached turns, **`100%`** boot-time stub catch (`51` live `goldenTests` in `38.52 ms`), and **`5 / 5 PASS`** on adversarial `τ-Bench` (`TAU-01..05`) vs **`0 / 5`** out-of-the-box defaults on Hono/OpenAPI, MCP SDK, manual Zod, and DIY glue.
+- **Live `B1: J-Star 12B` (`google/gemma-4-12b-it` over Mode `0660` UDS):** **`7 / 7 (100%)`** 5-surface `Pass@1` (`-68.71%` fewer LoC vs `0 / 7` DIY), **`-75.10%`** tokens & `5 / 5` `τ-Bench` on 20 unseen NL prompts (`0.0 B` PII vs `513 B`), and **`-85.29%` uncached / `-95.67%` new prefill** (`10.69x` speedup) on `50`-tool `10`-turn workflows.
+
+---
+
+## The J-Tech Open-Source Ecosystem
+
+| Project | Role & License | Repository |
+| :--- | :--- | :--- |
+| **`J-TaaC`** (`@j-tech/taac*`) | Sovereign AI-ready application SDK & reversible 5-surface tool runtime (`Apache-2.0`) | [`https://github.com/J-Tech-sa/J-TaaC`](https://github.com/J-Tech-sa/J-TaaC) |
+| **`J-Decision`** (`@j-tech/decision*`) | Calibrated bilingual EN/AR decision control plane; pairs optionally with `J-TaaC` via `@j-tech/decision-taac` for deterministic PDPL/ZATCA/NCA risk gating (`Apache-2.0`) | [`https://github.com/J-Tech-sa/J-Decision`](https://github.com/J-Tech-sa/J-Decision) |
+| **`J-Agent`** *(Optional On-Premises Organism)* | Sovereign local agent runtime connecting directly to `J-TaaC` over Mode `0660` UDS for `0.0 B` WAN & `$0.00` token COGS | [`J-Tech` (Saudi Arabia) — starify.thej.sa](https://starify.thej.sa/) |
+
+---
+
+## Security, Governance & License
+
+- **Security & Compliance:** Enforces fail-closed `contextFactory` identity binding, Saudi PDPL Article 29 PII masking/tokenization (`0.0 B` raw PII leaked), NCA ECC-2:2024 4-tier RBAC, optimistic TOCTOU locks, and Gate J permissive non-PRC supply-chain hygiene (`0.0 B` unintended WAN egress). Report vulnerabilities privately via [`SECURITY.md`](SECURITY.md).
+- **Governance & Attribution:** Governed by [`CONTRIBUTING.md`](CONTRIBUTING.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md), [`TRADEMARKS.md`](TRADEMARKS.md), and [`CHANGELOG.md`](CHANGELOG.md). Licensed under **`Apache-2.0`** ([`LICENSE`](LICENSE) · [`NOTICE`](NOTICE)).
+- **Origin & Website:** Built by [**`J-Tech`**](https://starify.thej.sa/) in Riyadh, Saudi Arabia — [`https://starify.thej.sa/`](https://starify.thej.sa/).

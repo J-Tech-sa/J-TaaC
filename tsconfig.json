@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.base.json",
+  "files": [],
+  "references": [
+    { "path": "./packages/core" },
+    { "path": "./packages/adapter-http" },
+    { "path": "./packages/adapter-mcp" },
+    { "path": "./packages/adapter-j-agent" },
+    { "path": "./packages/adapter-ui" },
+    { "path": "./examples/zatca-invoice-slice" }
+  ]
+}

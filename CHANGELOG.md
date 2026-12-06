@@ -1,0 +1,105 @@
+# Changelog
+
+All notable verified releases and hardening milestones for **`J-TaaC`** (`@j-tech/taac*`) are documented in this file.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+---
+
+## [0.4.1] — 2026-11-22 — Declaration Packaging, Cold-Worker Multi-Tenant Hydration & IP Hygiene
+
+### Packaging & Verification
+- **Post-`tsc` `.d.ts` Extension Rewriter (`scripts/rewrite-dts-extensions.mjs`):** Automatically rewrites emitted relative `.ts`/`.tsx`/`.mts`/`.cts` module specifiers inside `*.d.ts`, `*.d.mts`, and `*.d.cts` declarations across all `5` packages (`@j-tech/taac`, `@j-tech/taac-http`, `@j-tech/taac-mcp`, `@j-tech/taac-ui`, `@j-tech/taac-j-agent`) to `.js`/`.mjs`/`.cjs` while leaving `src/` `.ts`/`.tsx` imports untouched for Node 22+ native type-stripping.
+- **Clean-Room 12-Subpath TypeScript Consumer Gate (`scripts/pack-release.mjs` & CI):** Fails closed on any unrewritten `.d.ts` specifier (`[DTS-UNREWRITTEN-EXT]`) or machine-local path leak inside packed tarballs, and compiles an isolated temporary consumer project (`strict: true`, `moduleResolution: "NodeNext"`, `skipLibCheck: false`) exercising value and type imports across all `12` package entrypoints including `@j-tech/taac-ui/solid/jsx-runtime` and `@j-tech/taac-ui/solid/jsx-dev-runtime`.
+
+### Security & Privacy
+- **Cold-Worker Multi-Tenant `PiiVaultStorePort` Hydration:** Forwarded `tenantId` in `maybeElicitLaw4Confirmation()` (`@j-tech/taac-mcp`) and `createRestProxyPort()` (`@j-tech/taac-http`), enabled `restoreTokensInRam(..., { strict: true })` fail-closed `400 ERR_UNKNOWN_PII_REF` guards prior to outbound REST proxy calls, and generalized `restoreTokensInRam` error messaging for all in-RAM token restoration paths.
+- **`minRole: 'user'` Step-Up Floor, Exports & `zatca_tin` / `credit_card` PDPL Coverage:** Allowed `callerRole: 'user'` to execute `requiresStepUp` tools declared with `policy.minRole === 'user'` via `options.verifyStepUp` or `stepUpConfirmed: true` (while rejecting `irreversibleConfirmed` / `attestedIrreversible` fallbacks for `'user'`), re-exported `collectPiiHandlesFromValue` and `toAsciiDigits` from `@j-tech/taac` and `@j-tech/taac/node`, added `'zatca_tin'` masking/placeholders, and added linear-time `zatca_tin` and `credit_card` free-text scrubbing (`ASCII` and `Arabic-Indic` digits) in `scrubFreeTextPii()`.
+
+### Documentation & Hygiene
+- **Accurate Quickstarts & Scope Clarification:** Fixed single-use `dryRunApprovalToken` reuse in `@j-tech/taac-http`'s streaming quickstart (`dryRun` per call) and clarified that `auditor` callers may only `dryRun` tools with `policy.minRole === 'auditor'` in `@j-tech/taac`'s `README.md`.
+- **OSS IP Hygiene:** Replaced personal-name strings in test fixtures with neutral synthetic placeholders and removed internal governance codes from package JSDoc, comments, and test descriptions while preserving all public exported symbol names for SemVer patch compatibility.
+
+### Verified Metrics (`v0.4.1`)
+- **Tests:** `926 / 927` (`926` passing, `1` optional sibling skip, `0` failures) across `297` suites (`902 / 288` workspace + `24 / 25` across `9` benchmark suites).
+- **Release Tarballs (`Apache-2.0`):** `5 / 5` tarballs totaling `348,764 B` (`0` `.map` files).
+
+---
+
+## [0.4.0] — 2026-11-21 — Enterprise Hardening, Curated Surface Barrels & GA Baseline
+
+### Security & Perimeter Hardening
+- **Opt-In Credential Forwarding & Origin Allowlisting:** Defaulted `forwardCallerCredentials` to `false` across `@j-tech/taac-http`, `@j-tech/taac-mcp`, and `@j-tech/taac-j-agent`; added mandatory `allowedCredentialOrigins` checks in `createRestProxyPort()`, omitted `Cookie` and CSRF headers unless explicitly opted in, rejected untrusted outer UDS `callerCredentials`, enclosed forwarded secrets in non-enumerable `CallerCredentialsPort` containers, and stripped credentials unconditionally across custom `ctx.ports`, `dryRun` receipts, review logs, and errors.
+- **SSRF, DNS-Rebinding & OpenAPI 3.x DoS Defenses:** Hardened `createRestProxyPort()` and `defineHttpProxyTool()` against numeric IPv4/IPv6 CIDR and transition-address SSRF, DNS-rebinding private IP resolution, redirect hops, and unbounded upstream responses (`maxResponseBytes`); enforced strict `parseOpenApiToToolDrafts()` expansion budgets (`maxSpecBytes`, `maxDepth`, `maxExpandedNodes`, `trustVendorExtensions: false`, `__proto__` filtering, and explicit Swagger 2.0 rejection); and protected HTTP `POST` routes with `application/json`, `Origin` / `Sec-Fetch-Site` CSRF validation, and `null`-throw error safety.
+- **Streamable HTTP MCP Protections:** Enabled DNS-rebinding `Host` and `Origin` `403` enforcement by default on `createMcpStreamableHttpGateway()`, eliminated SSE-spanning session deadlocks across concurrent `notifications/cancelled` and `elicitation/create` requests, forwarded request correlation IDs and `AbortSignal`s cleanly, and added lifecycle `.close()` / `.stop()`, `.gateway`, `URIError` / `DELETE` hardening, and `unref()`ed idle session reaping.
+- **Same-Origin Dev `/ui` Session Auth (`examples/zatca-invoice-slice`):** Bound an `HMAC-SHA256`-signed `HttpOnly; SameSite=Lax` dev `/ui` session cookie (`taac_ui_session`) with `Origin` and `Sec-Fetch-Site` checks in `startZatcaUnifiedServer()` when no custom `httpContextFactory` is supplied (`allowUnverifiedClaimsForDev: false`).
+
+### Reliability, Runtime & IPC
+- **Zod v4 Schema Richness & Exact Optional Types:** Added full `.transform()`, `.pipe()`, `z.date()`, `z.coerce.date()`, `z.bigint()`, `z.record()`, `z.tuple()` positional indexing, and `ZodPipe` claim unwrapping across core compilation, strict OpenAI schema generation, and UI form descriptors; added explicit `| undefined` compatibility for `--exactOptionalPropertyTypes` consumers and optional `requireExplicitReversibility` enforcement.
+- **Single-Use Approval Locks, Crash-Safe Undo & Lazy `node:sqlite`:** Enforced single-use `dryRunApprovalToken` JTI replay tracking and strict `tenantId !== undefined` binding; added `UNDO_PENDING` pre-compensation locking, active-transaction LRU pinning, composite saga compensation hardening, distributed lock hooks (`acquireIdempotencyLock` / `releaseIdempotencyLock`), safe telemetry isolation, and lazy `node:sqlite` loading inside `@j-tech/taac/node` (`0` bare-import `ExperimentalWarning` on Node 22).
+- **Zero-Downtime `J-Agent` UDS Rotation & Float64 Routing (`@j-tech/taac-j-agent`):** Added rolling `previousSecrets` HMAC verification, socket idle timeouts, `maxConnections` and write backpressure guards, bounded `frameQueue` flushing during `stop()`, strict `lstatSync` / `sun_path` validation, and Float64 MRL cosine routing normalization.
+
+### UI, ZATCA Reference & Developer Experience
+- **WCAG 2.1 AA Auto-UI & SolidJS Stability (`@j-tech/taac-ui`):** Hardened contrast ratios (`>= 4.5:1` / `3.0:1`) and ARIA state wiring across all `4` presets, eliminated SolidJS step remounting and 12-row array re-indexing glitches, added 0-arg SSR styling callbacks and camelCase CSS normalization, enforced `BlobUploadPort` MIME/SVG/`10 MiB`/`50 MiB` (`DEFAULT_MAX_TOTAL_BLOB_BYTES`) upload caps, and hardened `ToolFormController` promise-identity concurrency tracking.
+- **Complete Saudi ZATCA Phase-2 Tags `1..9` & Binary TLV (`examples/zatca-invoice-slice`):** Implemented full binary-safe TLV encoding for ZATCA Phase-2 Tags `1..9`, VAT registration checks, exact decimal halala parsing, `pii()`-masked customer names, and `BlobUploadPort`-backed QR code artifacts.
+- **Curated Public Barrels (`100%` JSDoc) & Community Guides:** Replaced wildcard `export *` barrels across all `11` public package entrypoints with curated named exports and `100%` JSDoc coverage (`0` missing docs, `'use client';` preserved on Line 1 of React modules), and added `CODE_OF_CONDUCT.md`, GitHub issue/PR templates, `benchmarks/README.md`, `examples/zatca-invoice-slice/README.md`, `SECURITY.md` threat model, SemVer policy, and production Redis/CORS/rate-limit guides.
+
+### Verified Metrics (`v0.4.0`)
+- **Tests:** `913 / 913` passing across `289` suites (`890 / 280` workspace + `23 / 9` benchmark).
+- **Release Tarballs (`Apache-2.0`):** `5 / 5` tarballs totaling `346,283 B` (`0` `.map` files).
+
+---
+
+## [0.3.1] — Open-Source Packaging, PDPL Article 29 Alignment, Security & Benchmark Portability
+
+### Added & Packaging
+- **Zero-Bloat Tree-Shaking & Explicit Subpaths:** Marked all `5` packages `"sideEffects": false` and lazy-wrapped internal schema definitions (`/*#__PURE__*/`), cutting browser client bundle output for `createTaacClient` (`@j-tech/taac-http`) by `42x`; exposed dedicated `@j-tech/taac-http/client` subpath alongside `hono` `^4.13.17` range support.
+- **Framework-Isolated `@j-tech/taac-ui` & React Server Components:** Kept `@j-tech/taac-ui` root strictly framework-neutral (`types`, `theme`, `mask`, `headless`, zero `react`/`solid-js` imports), isolated React and SolidJS components exclusively under `@j-tech/taac-ui/react` and `@j-tech/taac-ui/solid`, and added `'use client';` directives to all React client-hook modules.
+- **Node 22+ `require(esm)` & Clean npm Compatibility:** Added `"default"` conditions across all package `"exports"` entries, declared `"engines": { "node": ">=22.0.0" }`, dropped unused non-optional `zod` `peerDependencies` from HTTP, MCP, and `J-Agent` adapters (preventing `npm` `ERESOLVE` conflicts on Zod v3 applications), enforced clean `dist/` builds with `0` `.map` files in `.tarballs/` (`5/5` tarballs totaling `246,266 B`), and guarded `prepublishOnly` with a `pnpm`-only check (`pnpm build && pnpm typecheck`).
+- **Apache-2.0 Governance, SPDX & CI Hardening:** Restored the full Apache-2.0 Appendix to `LICENSE`, tailored per-package `NOTICE` attributions (including transitive MIT/ISC/BSD dependencies), added `TRADEMARKS.md` and `SPDX-License-Identifier: Apache-2.0` source headers, SHA-pinned GitHub Actions CI across Node 22 & 24 with clean-room tarball consumer verification, and added tag-driven provenance `release.yml` and Dependabot configuration.
+
+### Security & Compliance
+- **Saudi PDPL Article 29 Standardization:** Aligned all residency, cross-border transfer, and PII-masking citations across source code, TypeScript declarations, reference apps, and documentation to **PDPL Article 29**, enforced by automated release gates.
+- **Linear-Time PII Email Scrubbing:** Replaced quadratic regular-expression matching in `scrubFreeTextPii()` with linear-time email detection (`< 5 ms` on 40K-character inputs).
+- **Canonical MCP Session Owner Keys & Untrusted Tag Neutralization:** Bound stateful Streamable HTTP MCP sessions via canonical `JSON.stringify([tenantId, callerId])` keys (eliminating colon-delimiter collisions) and hardened `wrapUntrustedResult()` against `undefined` inputs and variant closing `</tool_result>` tags.
+- **Strict Repository & License Verification:** Updated automated gate checks to reject `UNLICENSED` on publishable packages, enforce license presence fail-closed, scan all tracked files for machine-local paths or internal blueprint references, and expand non-PRC supply-chain checks.
+
+### Benchmarks & Documentation
+- **Standalone Clone Portability:** Normalized machine-local filesystem paths in recorded benchmark artifacts to portable repo-relative/logical identifiers, pinned offline tarball transitive resolution (`@hono/node-server`) across `pack:release` and benchmark scaffolds, and allowed standalone offline suites to skip optional sibling packages cleanly when absent.
+- **Runnable Quickstarts & Benchmark Transparency:** Fixed SolidJS SSR quickstart configuration (`@j-tech/taac-ui/solid`), updated `README.md` quickstarts to compile and run directly, and documented heuristic token estimation (`~chars/4 est.`), out-of-the-box SDK defaults, intentional cold-boot/dispatch safety overhead, `N = 4` paired sample disclosures, and live `12B` wall-time/prompt-token tradeoffs.
+
+### Verified Metrics (`v0.3.1`)
+- **Tests:** `798 / 798` passing across `246` suites (`775 / 237` workspace + `23 / 9` benchmark).
+- **Release Tarballs (`Apache-2.0`):** `5 / 5` tarballs totaling `246,266 B` (`0` `.map` files).
+
+---
+
+## [0.3.0] — `Apache-2.0` Release, Paired Benchmarks & Agentic/DX Completeness
+
+### Added
+- **Multi-Tool Composite `TransactionScope`:** `runtime.createTransaction()`, `runtime.withTransaction()`, and `runtime.executeTransaction()` issuing cryptographic `groupUndoToken` (`grp_undo_...`) handles with deterministic `LIFO` reverse compensation (`N -> ... -> 1`) on mid-chain failure or 1-click turn rollback (`0.0 B` raw PII persisted in ledger), projected across HTTP (`/transactions`, `/transactions/execute`), MCP (`taac_execute` `steps` + `taac_transaction`), and Mode `0660` UDS.
+- **End-to-End Inference, Standard Schema v1 & Enterprise Ports:** Zero-runtime-byte `InferToolMap<TTools>`, `ToolIds<TTools>`, `ToolInputById`, and `ToolOutputById` generics across `createRuntime`, `createTaacClient<TTools>()` (`@j-tech/taac-http/client`), `ResidentClient<TTools>`, `ResidentServer<TTools>`, and `createTypedToolFormController`; full `@standard-schema/spec` v1 JSON Schema (`input` + `output` + `$defs`/`definitions`/`$ref`) support; plus optional `PiiVaultStorePort` (`createInMemoryPiiVaultStore`), PDPL-safe `TelemetryPort`, `previousSystemSecrets` rolling key rotation, and `requireComputeStateHash`.
+- **Structured Forms, `BlobUploadPort`, Lookups & Component Slots:** Repeating array rows (`Add` / `Remove`) and nested object field groups in React 19 and SolidJS 1.9 `<ToolActionForm />` (`1:1` parity), declarative `lookupToolId` async select loaders, `BlobUploadPort` (`blob:sha256:<64hex>`, `0` Base64 bloat), `<ToolOutputView />` (`table` / `kv` / `cards`), and `components?: TaacComponentSlots` (`Input`, `Select`, `Checkbox`, `Button`, `Badge`, `Card`) across all `10/10` UI components.
+- **Streaming Progress, Cancellation & Complete Modern MCP:** Cooperative `ToolContext.signal?: AbortSignal` and PDPL-scrubbed `ToolContext.reportProgress()` routed to HTTP `?stream=sse|ndjson`, Mode `0660` UDS frames, and MCP `notifications/progress`; `toToolAnnotations()`, `taac://` `Resources` (`taac://catalog`, `taac://policies`, `taac://tools/{toolId}`), Hono-mountable Streamable HTTP gateway (`createMcpStreamableHttpGateway`), and per-step confirmation elicitation.
+- **Bilingual (`AR/EN`) Lexical Ranker & `ToolRouterPort`:** Zero-dependency Arabic/English Okapi BM25 + consonantal root-skeleton ranker (`rankCatalogTools` / `toFilteredCompactCatalog`) keeping filtered compact catalog slices `< 250` tokens at `500+` tools, plus `createMrlProbeToolRouter` (`128D` MRL probe with automatic BM25 fallback) in `@j-tech/taac-j-agent`.
+- **OSS Package Docs & `Apache-2.0` Cutover:** Self-contained outcome-first `README.md` guides for all 5 packages (`core`, `adapter-http`, `adapter-mcp`, `adapter-j-agent`, `adapter-ui`), root & per-package `LICENSE` (`Apache-2.0`) and `NOTICE` (`J-Tech`, Saudi Arabia), root `CHANGELOG.md`, `SECURITY.md`, and `CONTRIBUTING.md`, `"publishConfig": { "access": "public" }`, `"prepublishOnly": "pnpm build && pnpm typecheck"`, canonical `https://github.com/J-Tech-sa/J-TaaC` alignment, `0` internal docs in repository or tarballs, and strict tarball `files` allowlists (`dist`, `README.md`, `LICENSE`, `NOTICE`) excluding `src/` and `test/`.
+- **Paired Full-Stack Ecosystem Benchmarks (`N = 4` Scenarios / `16` Paired Runs):** Evaluated alongside `J-Design v0.2.0` on `gemini-3-flash-preview` (recorded as `gemini-3.8-flash` / fallback `gemini-3-flash-preview`) and offline `J-Agent B1: 12B`. `Pass (<= 1 repair)` improved from `1/4` to `3/4` on Gemini (`100%` DOM, `98.96%` rubric, `-38.24%` wall time) and `0/4` to `3/4` on `12B` (`0.0 B` WAN / `$0.00` COGS), with `Turn-1 Pass@1` at `1/4 (25.00%)` (`FS-03`, Control `0/4`). Upfront guide tokens fell `-43.30%`, while full session `meanPromptTokens` grew `+188.8%` (`9,654.75 -> 27,885.50`) on Gemini and `+237.4%` (`8,249.00 -> 27,834.25`) on `12B`, and `12B` mean wall time rose `+23.66%` (`267.13 s -> 330.32 s`, `FS-01` `65.22% -> 0%`).
+
+### Security & Hardening
+- **Core Kernel & Saudi PDPL Vault:** Null-prototype `ROLE_RANKS` (`Object.hasOwn`) defeating prototype-key RBAC bypasses; pre-commit idempotency check in `executeWithTransaction` preventing destructive saga rollbacks on retry; tenant-partitioned `PiiSessionVault` keys + `scrubFreeTextPii()` on `DryRunReceipt.summary` and thrown errors; single-flight `executeTool` coalescing; SQLite WAL `busy_timeout` cold-start ordering + `purgeExpired()`; honest `verifyUndo` gate requiring explicit `computeStateHash` in `mockPorts`; and unified state-hash precedence letting `ports.computeStateHash` supersede empty wire fallback closures across HTTP/MCP/UDS.
+- **Enterprise Wire Surfaces:** RBAC + `plane-1` filtering on UDS `list`/`describe` and MCP `taac_inspect_tool`; per-step tool port & state-hash isolation; tenant-scoped `scrubErrorForVault` formatting across HTTP and MCP elicitation; per-request `contextFactory(req)` + `JSON.stringify([tenantId, callerId])` session-owner binding + `sessionTtlMs` lazy eviction (`0` background timers) on MCP Streamable HTTP; `413` `maxBodyBytes` caps across HTTP and MCP; fail-closed `NonceReplayCache` capacity; `0700` per-UID UDS runtime directory + `lstatSync` non-symlink check + `1,000 ms` stale probe timeout; deterministic mid-connect `ResidentClient.close()` rejection; chunk-list NDJSON framing; and `reader.cancel()` + `\r\n` SSE cleanup.
+- **UI, ZATCA Slice, Supply Chain & Offline Composition:** Exact `BigInt` half-up 15% VAT math + UTF-8 `<= 255`-byte TLV checks + SQLite `BEGIN IMMEDIATE` `VOIDED` guards + ID-scoped `computeStateHash`; WCAG 2.1 AA contrast on `JTECH_LIGHT_THEME` (`#0284C7` -> `#0F172A`), dark-safe status badges, live `var(--jd-*)` bridge preservation + `:focus-visible` & `[dir="rtl"] pre, code` CSS rules; React 19 & SolidJS 1.9 `10/10` slot parity (no double `Card` borders, deduplicated `data-testid`, focus-preserving Solid slots, unified `solid-js` `JSX.Element` client + Node SSR runtime, single-line PDPL/stack error scrubbing, `compact` collapsible details, `opEpoch` cancellation, `finally` epoch guard, Step 1 `disabled` forwarding); `scripts/verify-gates.mjs` offline `pnpm-lock.yaml`, zero-coupling, keyboard-shortcut, benchmark workspace isolation, & `LICENSE`/zero-leak tarball auditing; plus verified `9`-tarball `pnpm install --offline` composition alongside `J-Design v0.2.0`.
+
+### Verified Metrics (`v0.3.0`)
+- **Tests:** `793 / 793` passing across `244` suites (`770 / 235` workspace + `23 / 9` benchmark).
+- **Release Gates:** `12 / 12 PASS` (`9` deterministic CPU gates + `3` live `B1: J-Star 12B` GPU gates).
+
+---
+
+## [0.2.0] — Brand-Neutral Auto-UI, Preview Inspection & Live `12B` Verification
+
+### Added
+- **Brand-Neutral Auto-UI & `J-Design` CSS Bridge (`@j-tech/taac-ui`):** Switched default UI theme to brand-neutral `NEUTRAL_THEME` (`DEFAULT_TAAC_THEME`), added `NEUTRAL_DARK_THEME` and opt-in `JTECH_THEME` / `JTECH_LIGHT_THEME` presets in `PRESET_THEMES`, and introduced `toTaacThemeCssVars()` emitting `--taac-*` custom properties bound to `var(--jd-*, <fallback>)` with `0` runtime dependency on `@j-tech/design`.
+- **Human-in-the-Loop Preview Deltas & Revision Feedback:** Added `computeDryRunFieldChanges()`, `compileDryRunFeedback()`, `ToolFormController.returnToEdit()` (non-destructive return from preview), and `ToolFormController.rejectPreview()` (`0.0 B` raw PII leak, `pii_ref:<16hex>` vault chaining).
+- **Standalone 5-Package SDK & Reference Slice:** Completed `@j-tech/taac`, `@j-tech/taac-http`, `@j-tech/taac-mcp`, `@j-tech/taac-ui` (React 19 + SolidJS 1.9), `@j-tech/taac-j-agent`, and the 5-tool Saudi ZATCA Phase-2 reference slice (`examples/zatca-invoice-slice`).
+- **Live `12B` Empirical Benchmarks:** Certified `94` logged live `B1: J-Star 12B` runs (`-68.71%` LoC, `7/7` 5-surface `Pass@1`, `100%` unseen NL + `5/5` `TAU-01..05`, `-85.29%` uncached / `-95.67%` cached prefill tokens, `10.69x` prefill speedup, `0.0 B` raw PII leaked).

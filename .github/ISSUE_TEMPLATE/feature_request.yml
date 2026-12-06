@@ -1,0 +1,53 @@
+name: Feature Request
+description: Propose a new capability or API enhancement for J-TaaC
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for proposing an improvement to **`J-TaaC`**.
+        Please keep proposals aligned with the 5-package architecture, deterministic `dryRun -> execute -> undo` safety, and strict permissive licensing.
+
+  - type: dropdown
+    id: package
+    attributes:
+      label: Target Package
+      options:
+        - "@j-tech/taac"
+        - "@j-tech/taac-http"
+        - "@j-tech/taac-mcp"
+        - "@j-tech/taac-ui"
+        - "@j-tech/taac-j-agent"
+        - "@j-tech/example-zatca-invoice-slice"
+        - "Cross-Package"
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem_statement
+    attributes:
+      label: Problem Statement
+      description: What workflow gap, developer friction, or safety/residency requirement does this address?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposed_api
+    attributes:
+      label: Proposed API Surface
+      description: Show the proposed TypeScript interfaces, options, or surface behavior across REST/OpenAPI, MCP, Auto-UI, or UDS.
+      placeholder: |
+        ```ts
+        // Proposed types or usage example
+        ```
+    validations:
+      required: true
+
+  - type: textarea
+    id: compatibility_notes
+    attributes:
+      label: Backwards-Compatibility & Safety Notes
+      description: Note any breaking changes, migration considerations, reversibility (`dryRun`/`undo`) impacts, RBAC defaults, Saudi PDPL Article 29 masking impacts, or browser-bundle boundaries.
+    validations:
+      required: true

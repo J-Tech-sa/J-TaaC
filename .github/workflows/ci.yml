@@ -1,0 +1,240 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [22, 24]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+        with:
+          version: 11
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Run Gate J & constitutional hygiene checks
+        run: pnpm verify:gates
+
+      - name: Build all workspaces
+        run: pnpm build
+
+      - name: Typecheck all workspaces
+        run: pnpm typecheck
+
+      - name: Pack release tarballs
+        run: pnpm pack:release
+
+      - name: Clean-room tarball consumer check
+        run: |
+          set -euo pipefail
+          REPO_ROOT="$PWD"
+          TMP_DIR="$(mktemp -d)"
+          trap 'rm -rf "$TMP_DIR"' EXIT
+          REPO_ROOT="$REPO_ROOT" TMP_DIR="$TMP_DIR" node --input-type=module - <<'EOF'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          const repoRoot = process.env.REPO_ROOT;
+          const tmpDir = process.env.TMP_DIR;
+          const manifest = JSON.parse(fs.readFileSync(path.join(repoRoot, '.tarballs', 'manifest.json'), 'utf8'));
+          const extCfg = manifest.externalPnpmConfig.pnpmWorkspaceYaml;
+          const rewrite = (val) => val.replace('../J-TaaC/.tarballs/', `${repoRoot}/.tarballs/`);
+          const overrideLines = Object.entries(extCfg.overrides).map(([k, v]) => `  "${k}": "${rewrite(v)}"`);
+          const workspaceYaml = [
+            'packages:',
+            '  - "."',
+            `nodeLinker: ${extCfg.nodeLinker}`,
+            `blockExoticSubdeps: ${extCfg.blockExoticSubdeps}`,
+            'overrides:',
+            ...overrideLines,
+            '',
+          ].join('\n');
+          fs.writeFileSync(path.join(tmpDir, 'pnpm-workspace.yaml'), workspaceYaml, 'utf8');
+          const deps = Object.fromEntries(
+            Object.entries(manifest.externalPnpmConfig.rootPackageJson.dependencies).map(([k, v]) => [k, rewrite(v)])
+          );
+          const devDeps = {
+            '@types/node': '22.20.5',
+            '@types/react': '19.3.0',
+            '@types/react-dom': '19.3.0',
+            react: '19.3.0',
+            'react-dom': '19.3.0',
+            'solid-js': '1.9.18',
+          };
+          fs.writeFileSync(
+            path.join(tmpDir, 'package.json'),
+            JSON.stringify({ name: 'ci-tarball-smoke', version: '0.0.0', private: true, type: 'module', dependencies: deps, devDependencies: devDeps }, null, 2) + '\n',
+            'utf8'
+          );
+          fs.writeFileSync(
+            path.join(tmpDir, 'tsconfig.json'),
+            JSON.stringify(
+              {
+                compilerOptions: {
+                  target: 'ES2023',
+                  module: 'NodeNext',
+                  moduleResolution: 'NodeNext',
+                  lib: ['ES2023', 'DOM', 'DOM.Iterable'],
+                  strict: true,
+                  noEmit: true,
+                  skipLibCheck: false,
+                  jsx: 'react-jsx',
+                  types: ['node'],
+                },
+                include: ['verify-subpaths.ts', 'verify-solid-jsx.tsx'],
+              },
+              null,
+              2
+            ) + '\n',
+            'utf8'
+          );
+          fs.writeFileSync(
+            path.join(tmpDir, 'verify-subpaths.ts'),
+            [
+              "import { defineTool, z, createRuntime, PiiSessionVault, type ToolDefinition, type PiiCategory } from '@j-tech/taac';",
+              "import { SqliteWalUndoLedger, NodeCryptoProvider, type SqliteWalUndoLedgerOptions } from '@j-tech/taac/node';",
+              "import { createHttpAdapter, createRestProxyPort, type HttpAdapterOptions } from '@j-tech/taac-http';",
+              "import { createTaacClient, type TaacHttpClient, type ClientRequestOptions } from '@j-tech/taac-http/client';",
+              "import { createMcpAdapter, createMcpStreamableHttpGateway, type McpAdapterOptions } from '@j-tech/taac-mcp';",
+              "import { NEUTRAL_THEME, toUiFormDescriptor, type TaacUiTheme, type UiFormDescriptor } from '@j-tech/taac-ui';",
+              "import { ToolFormController, createToolFormController, type ToolFormState } from '@j-tech/taac-ui/headless';",
+              "import { ToolActionForm as ReactToolActionForm, type ToolActionFormProps as ReactToolActionFormProps } from '@j-tech/taac-ui/react';",
+              "import { ToolActionForm as SolidToolActionForm, type ToolActionFormProps as SolidToolActionFormProps } from '@j-tech/taac-ui/solid';",
+              "import { jsx as solidJsx, Fragment as SolidFragment, type JSX as SolidJsxNamespace } from '@j-tech/taac-ui/solid/jsx-runtime';",
+              "import { jsxDEV as solidJsxDev, type JSX as SolidDevJsxNamespace } from '@j-tech/taac-ui/solid/jsx-dev-runtime';",
+              "import { ResidentServer, ResidentClient, type ResidentServerOptions } from '@j-tech/taac-j-agent';",
+              '',
+              'export const verifiedSubpathValues = {',
+              '  defineTool,',
+              '  z,',
+              '  createRuntime,',
+              '  PiiSessionVault,',
+              '  SqliteWalUndoLedger,',
+              '  NodeCryptoProvider,',
+              '  createHttpAdapter,',
+              '  createRestProxyPort,',
+              '  createTaacClient,',
+              '  createMcpAdapter,',
+              '  createMcpStreamableHttpGateway,',
+              '  NEUTRAL_THEME,',
+              '  toUiFormDescriptor,',
+              '  ToolFormController,',
+              '  createToolFormController,',
+              '  ReactToolActionForm,',
+              '  SolidToolActionForm,',
+              '  solidJsx,',
+              '  SolidFragment,',
+              '  solidJsxDev,',
+              '  ResidentServer,',
+              '  ResidentClient,',
+              '};',
+              '',
+              'export type VerifiedSubpathTypes = [',
+              '  ToolDefinition,',
+              '  PiiCategory,',
+              '  SqliteWalUndoLedgerOptions,',
+              '  HttpAdapterOptions,',
+              '  TaacHttpClient,',
+              '  ClientRequestOptions,',
+              '  McpAdapterOptions,',
+              '  TaacUiTheme,',
+              '  UiFormDescriptor,',
+              '  ToolFormState,',
+              '  ReactToolActionFormProps,',
+              '  SolidToolActionFormProps,',
+              '  SolidJsxNamespace.Element,',
+              '  SolidDevJsxNamespace.Element,',
+              '  ResidentServerOptions,',
+              '];',
+              '',
+            ].join('\n'),
+            'utf8'
+          );
+          fs.writeFileSync(
+            path.join(tmpDir, 'verify-solid-jsx.tsx'),
+            [
+              '/** @jsxImportSource @j-tech/taac-ui/solid */',
+              "import { ToolActionForm, type ToolFormController, type UiFormDescriptor } from '@j-tech/taac-ui/solid';",
+              '',
+              'export function renderSolidSmoke(descriptor: UiFormDescriptor, controller: ToolFormController) {',
+              '  return <ToolActionForm descriptor={descriptor} controller={controller} />;',
+              '}',
+              '',
+            ].join('\n'),
+            'utf8'
+          );
+          EOF
+          STORE_DIR="$(pnpm store path)"
+          if ! pnpm --dir "$TMP_DIR" install --offline --ignore-scripts --store-dir "$STORE_DIR"; then
+            pnpm --dir "$TMP_DIR" install --prefer-offline --ignore-scripts --store-dir "$STORE_DIR"
+          fi
+          TMP_DIR="$TMP_DIR" node --input-type=module - <<'EOF'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import assert from 'node:assert/strict';
+          const lock = fs.readFileSync(path.join(process.env.TMP_DIR, 'pnpm-lock.yaml'), 'utf8');
+          for (const tgz of [
+            'j-tech-taac.tgz',
+            'j-tech-taac-http.tgz',
+            'j-tech-taac-mcp.tgz',
+            'j-tech-taac-ui.tgz',
+            'j-tech-taac-j-agent.tgz',
+          ]) {
+            assert.ok(lock.includes(tgz), `Missing tarball resolution in pnpm-lock.yaml: ${tgz}`);
+          }
+          EOF
+          "$REPO_ROOT/node_modules/.bin/tsc" -p "$TMP_DIR/tsconfig.json" --noEmit --skipLibCheck false
+          (cd "$TMP_DIR" && node --input-type=module -e '
+          import assert from "node:assert/strict";
+          const core = await import("@j-tech/taac");
+          const coreNode = await import("@j-tech/taac/node");
+          const http = await import("@j-tech/taac-http");
+          const mcp = await import("@j-tech/taac-mcp");
+          const jagent = await import("@j-tech/taac-j-agent");
+          const uiHeadless = await import("@j-tech/taac-ui/headless");
+          assert.equal(typeof core.defineTool, "function");
+          assert.equal(typeof coreNode.SqliteWalUndoLedger, "function");
+          assert.equal(typeof http.createHttpAdapter, "function");
+          assert.equal(typeof mcp.createMcpAdapter, "function");
+          assert.equal(typeof jagent.ResidentServer, "function");
+          assert.equal(typeof uiHeadless.ToolFormController, "function");
+          ')
+
+      - name: Run workspace test suites
+        run: pnpm --workspace-concurrency=1 -r test
+
+      - name: Run standalone CPU & SDK benchmark checks
+        run: |
+          node --test --test-concurrency=1 'benchmarks/test/*.test.ts'
+          node benchmarks/run-cpu-gates.ts
+          node benchmarks/world-sdk-shootout/index.ts

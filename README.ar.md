@@ -1,0 +1,242 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/assets/logo-cyan-rev.png">
+    <source media="(prefers-color-scheme: light)" srcset="brand/assets/logo-cyan.png">
+    <img alt="J-Tech — J-TaaC" src="brand/assets/logo-cyan.png" width="120">
+  </picture>
+</p>
+
+<h1 align="center">J-TaaC</h1>
+
+<p align="center">
+  <strong>منصة الأدوات السيادية كجوهر تطبيق (<code>@j-tech/taac</code>) — حزمة تطوير تطبيقات جاهزة للذكاء الاصطناعي وقابلة للتراجع</strong><br>
+  عقد <code>TypeScript</code> واحد -&gt; <code>5</code> واجهات متزامنة · خروج شبكي وتسرب بيانات شخصية <code>0.0 B</code> · ترخيص <code>Apache-2.0</code>
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img alt="License: Apache-2.0" src="brand/assets/badge-license.svg" height="20"></a>
+  <a href="package.json"><img alt="Node.js >= 22" src="brand/assets/badge-node.svg" height="20"></a>
+  <a href="tsconfig.base.json"><img alt="TypeScript Strict ESM" src="brand/assets/badge-typescript.svg" height="20"></a>
+  <a href="SECURITY.md"><img alt="WAN Egress: 0.0 B" src="brand/assets/badge-wan.svg" height="20"></a>
+  <br>
+  <a href="README.md">English</a> · <strong>العربية</strong> · <a href="https://starify.thej.sa/">الموقع الرسمي</a>
+</p>
+
+---
+
+<div dir="rtl">
+
+> **خط الأساس المعتمد:** **`v0.4.1`** · اجتياز **`926`** اختباراً (`902 / 902` للحزم + `24 / 25` للمعايير مع تخطٍ اختياري واحد وصفر إخفاقات عبر **`297`** مجموعة) · اجتياز **`12 / 12`** بوابة إطلاق (`0` معلّق) · اعتماد وقت تشغيل صفري على `J-Agent` · خروج شبكي افتراضي **`0.0 B`** · [`https://github.com/J-Tech-sa/J-TaaC`](https://github.com/J-Tech-sa/J-TaaC)
+
+## لماذا J-TaaC؟
+
+تفرض تطبيقات الذكاء الاصطناعي الحديثة تكرار تعريف القدرة نفسها عبر 4–5 طبقات منفصلة (`Zod`، مسارات `REST`، مواصفات `OpenAPI`، مخططات `MCP` ضخمة تُرسل في كل دورة، ونماذج واجهة مستخدم مع كود حجب البيانات الشخصية والتراجع). يحوّل **`J-TaaC`** عقد `defineTool()` واحداً إلى **5 واجهات متزامنة** بسلامة مدمجة:
+
+| التحدي دون `J-TaaC` | ما يمنحه عقد `defineTool()` الواحد | النتيجة الموثّقة (`v0.4.1`) |
+| :--- | :--- | :--- |
+| **تضخّم استهلاك رموز `MCP` و`OpenAPI`** | **فهرس مضغوط من مستويين ومرتّب عربي/إنجليزي (`BM25`):** إرسال فهرس `<= 15` رمزاً للأداة (`< 250` رمزاً لـ `500+` أداة) وتحميل المخطط الكامل عند الاستدعاء فقط | **`607` رموز** لـ `50` أداة · وفر **`-87.18%`** أمام `MCP` و **`-93.29%`** أمام `OpenAPI` عبر `10` دورات |
+| **تكرار الكود وانحراف المخططات** | **مصدر واحد -> `5` واجهات واستدلال أنواع كامل:** واجهات `REST` + `OpenAPI 3.1.0` + `MCP` (`stdio` / `Streamable HTTP`) + واجهات `React 19` / `SolidJS 1.9` / `Headless` + مقبس `Mode 0660 UDS` | تقليص الأسطر **`-68.71%`** (`83.3` مقابل `266.1`) · نجاح **`7 / 7 (100%)`** مقابل `0 / 7` |
+| **تعديلات مدمّرة دون قابلية تراجع** | **دورة `dryRun -> execute -> undo` + قفل تزامن `TOCTOU`:** معاينة الفروقات، رفض الانحراف (`409`)، رمز تراجع `SQLite WAL` أحادي الاستخدام، وتراجع مجموعي بترتيب `LIFO` | حماية `TOCTOU` والتراجع **`100%`** · **`5 / 5`** في سيناريوهات `τ-Bench` مقابل **`0 / 5`** للوضع الافتراضي |
+| **تسرب البيانات الشخصية إلى النماذج والسجلات** | **خزنة `pii_ref` ثنائية الاتجاه (`0.0 B` تسرب):** تحويل الحقول الموسومة بـ `pii()` وفق **نظام حماية البيانات الشخصية (المادة 29 - PDPL Article 29)** إلى رموز `pii_ref:<16hex>` | **`0.0 B`** بيانات خام متسربة (مقابل `40–513 B`) · إتمام سلاسل متعددة الخطوات بنسبة **`100%`** |
+| **مرور الدوال الوهمية وترويسات الهوية المزيفة** | **اختبارات إقلاع حتمية (`goldenTests`) والتحقق الصارم:** رفض الأدوات الوهمية عند التشغيل (`400`) ورفض الترويسات غير الموثقة والصلاحيات المتجاوزة (`403`) | كشف الدوال الوهمية عند الإقلاع **`100%`** · قبول **`0`** ترويسات مزيفة |
+
+---
+
+## تجربة فورية خلال 30 ثانية
+
+يعمل مثال الفوترة الإلكترونية السعودي الكامل (وسوم المرحلة الثانية لهيئة الزكاة والضريبة والجمارك `ZATCA Phase-2 Tags 1..9` و**PDPL Article 29**) محلياً خلال ثوانٍ:
+
+<div dir="ltr">
+
+```bash
+pnpm install && PORT=4090 pnpm --filter @j-tech/example-zatca-invoice-slice start
+```
+
+</div>
+
+يعرض الخادم المحلي لوحة `/ui` التفاعلية، ونقاط `/taac` لـ `REST`، وملف `/taac/openapi.json` دون أي اتصال خارجي، وفهرس `/taac/catalog` التدريجي.
+
+---
+
+## إعداد J-TaaC عبر وكيلك الذكي
+
+يمكنك لصق التوجيهات الجاهزة داخل **Claude Code أو Cursor أو Antigravity أو Windsurf أو Codex أو Copilot أو `J-Agent`** مع الالتزام بضوابط [`AGENTS.md`](AGENTS.md):
+
+1. **تغليف خادم حالي أو مواصفات `OpenAPI`:** استخدم `defineTool()` و`definePort()` (أو `parseOpenApiToToolDrafts()` مع `createRestProxyPort()` المحمي ضد `SSRF`)، وطبّق `dryRun -> execute -> undo` و`pii()` وفق المادة 29 من نظام حماية البيانات الشخصية، واربط `createHttpAdapter(runtime, { contextFactory })` بالتحقق الفعلي من الجلسات (`allowUnverifiedClaimsForDev: false`).
+2. **إضافة خادم `MCP` منخفض الرموز وآمن للبيانات:** اربط `@j-tech/taac-mcp` (`mode: 'progressive'`) عبر `stdio` أو `createMcpStreamableHttpGateway()` مع حماية `Host`/`Origin` (`403`) وموارد `taac://`، وتحقّق من تسرب `0.0 B` للبيانات الشخصية ومنع تعديلات `auditor` (`403`).
+3. **بناء ميزة متكاملة قابلة للتراجع (`REST` + `MCP` + `Auto-UI`):** عرّف العقد في `@j-tech/taac` (دون أي استيراد `node:*`) واستهلكه عبر `@j-tech/taac-http/client` مع `@j-tech/taac-ui/react` أو `@j-tech/taac-ui/solid` والسمة الحيادية الافتراضية `NEUTRAL_THEME` دون أزرار اختصارات لوحة مفاتيح.
+
+---
+
+## البدء السريع
+
+### 1. عرّف أداتك القابلة للتراجع مرة واحدة (`@j-tech/taac`)
+
+<div dir="ltr">
+
+```ts
+import {
+  z,
+  definePort,
+  defineTool,
+  pii,
+  createRegistry,
+  createRuntime,
+  type ToolContext,
+  type DryRunReceipt,
+  type InferToolMap,
+} from '@j-tech/taac';
+import { SqliteWalUndoLedger } from '@j-tech/taac/node';
+
+export interface BillingPorts {
+  payouts: {
+    getIban(accountId: string): Promise<string | null>;
+    setIban(accountId: string, iban: string): Promise<void>;
+  };
+}
+
+export const billingPorts = definePort<BillingPorts>({
+  id: 'billing.ports',
+  summary: 'Database/API port for customer payout destinations',
+});
+
+export const updatePayoutIbanTool = defineTool({
+  id: 'billing.update_payout_iban',
+  version: '1.0.0',
+  summary: 'Update payout IBAN',
+  mutates: true,
+  policy: {
+    minRole: 'team',
+    requireDryRunBeforeExecute: true,
+    auditClassification: 'PAYOUT_DESTINATION_CHANGE',
+    plane: 'plane-2',
+  },
+  input: z.object({
+    accountId: z.string().min(1),
+    iban: pii(z.string().regex(/^SA\d{2}[0-9A-Z]{20}$/i), {
+      category: 'saudi_iban',
+      redaction: 'tokenize',
+    }),
+  }),
+  output: z.object({
+    accountId: z.string(),
+    iban: pii(z.string(), { category: 'saudi_iban', redaction: 'tokenize' }),
+    updated: z.boolean(),
+  }),
+  dryRun: async (input, ctx: ToolContext<BillingPorts>): Promise<DryRunReceipt> => {
+    const previousIban = await ctx.ports.payouts.getIban(input.accountId);
+    return {
+      canExecute: previousIban !== null,
+      preconditionStateHash: await ctx.computeStateHash({ accountId: input.accountId, previousIban }),
+      riskLevel: 'high',
+      affectedRecords: 1,
+      reversible: true,
+      summary: `Update payout IBAN for account ${input.accountId}`,
+      diff: { before: { iban: previousIban }, after: { iban: input.iban } },
+    };
+  },
+  execute: async (input, ctx: ToolContext<BillingPorts>) => {
+    const previousIban = await ctx.ports.payouts.getIban(input.accountId);
+    await ctx.ports.payouts.setIban(input.accountId, input.iban);
+    return {
+      data: { accountId: input.accountId, iban: input.iban, updated: true },
+      undoPayload: { accountId: input.accountId, previousIban },
+    };
+  },
+  undo: async (
+    undoPayload: { accountId: string; previousIban: string | null },
+    ctx: ToolContext<BillingPorts>
+  ) => {
+    if (undoPayload.previousIban !== null) {
+      await ctx.ports.payouts.setIban(undoPayload.accountId, undoPayload.previousIban);
+    }
+  },
+  goldenTests: [
+    {
+      name: 'updates-and-rolls-back-iban-in-memory',
+      mockPorts: () => {
+        const db = new Map([['acct-101', 'SA0380000000608010167519']]);
+        return {
+          payouts: {
+            getIban: async (id: string) => db.get(id) ?? null,
+            setIban: async (id: string, iban: string) => { db.set(id, iban); },
+          },
+          computeStateHash: async (inp: { accountId: string }) =>
+            `${inp.accountId}:${db.get(inp.accountId) ?? 'null'}`,
+        };
+      },
+      input: { accountId: 'acct-101', iban: 'SA4420000001234567891234' },
+      expectOutput: (out) => out.updated === true,
+      verifyUndo: true,
+    },
+  ],
+});
+
+const ibans = new Map<string, string>([['acct-101', 'SA0380000000608010167519']]);
+export const registry = await createRegistry({ tools: [updatePayoutIbanTool] });
+export type BillingToolMap = InferToolMap<typeof registry>;
+export const runtime = createRuntime({
+  registry,
+  undoLedger: new SqliteWalUndoLedger('./taac-undo.sqlite'),
+  ports: {
+    payouts: {
+      getIban: async (accountId: string) => ibans.get(accountId) ?? null,
+      setIban: async (accountId: string, iban: string) => { ibans.set(accountId, iban); },
+    },
+  },
+});
+```
+
+</div>
+
+### 2. التشغيل عبر جميع الواجهات الخمس دون تكرار
+
+- **`REST + OpenAPI 3.1` ([`@j-tech/taac-http`](packages/adapter-http/README.md)):** مرّر `runtime` إلى `createHttpAdapter()` مع `contextFactory`، واستخدم `createTaacClient<BillingToolMap>()` من `@j-tech/taac-http/client` في المتصفح.
+- **`MCP` ([`@j-tech/taac-mcp`](packages/adapter-mcp/README.md)):** شغّل `createMcpAdapter(runtime, { mode: 'progressive' }).startStdio()` أو بوابة `createMcpStreamableHttpGateway()` بخمس أدوات فائقة الاختصار وموارد `taac://`.
+- **استدعاء الدوال ([`@j-tech/taac`](packages/core/README.md)):** ولّد فهرساً مضغوطاً عبر `toCompactCatalog()` ومرشّح `AR/EN BM25` عبر `toFilteredCompactCatalog()` وحمّل `toStrictOpenAiToolSchema()` عند الطلب فقط.
+- **واجهات المستخدم التلقائية ([`@j-tech/taac-ui`](packages/adapter-ui/README.md)):** اعرض نماذج `Input -> Preview Diff -> Receipt & Undo` عبر `@j-tech/taac-ui/react` أو `@j-tech/taac-ui/solid` أو `@j-tech/taac-ui/headless` بسمة `NEUTRAL_THEME` الحيادية ودعم `dir="rtl"` الأصلي مع وراثة متغيرات `--jd-*` اختيارياً دون أي اعتماد حزم تصميم خارجية.
+- **التشغيل السيادي المحلي (`@j-tech/taac-j-agent`):** اربط التطبيق نفسه عبر `ResidentServer` على مقابس `Mode 0660 UDS` ([`@j-tech/taac-j-agent`](packages/adapter-j-agent/README.md)) للتكامل المباشر مع **`J-Agent`** بتكلفة رموز `$0.00` وخروج شبكي `0.0 B`.
+
+---
+
+## الحزم والوثائق
+
+| الحزمة / الدليل | الدور والحدود التشغيلية | الاختبارات | الوثائق |
+| :--- | :--- | :---: | :--- |
+| **`@j-tech/taac`** | النواة المتماثلة للمتصفح والخادم + `/node` لـ `SqliteWalUndoLedger` | `294 / 294` (`114` مجموعة) | [`packages/core/README.md`](packages/core/README.md) |
+| **`@j-tech/taac-http`** | واجهات `Hono REST` + `OpenAPI 3.1.0` + `SSE/NDJSON` + حماية `SSRF` + عميل المتصفح `/client` | `101 / 101` (`47` مجموعة) | [`packages/adapter-http/README.md`](packages/adapter-http/README.md) |
+| **`@j-tech/taac-mcp`** | محوّل `@modelcontextprotocol/sdk` عبر `stdio` و`Streamable HTTP` مع حماية `Host`/`Origin` | `93 / 93` (`30` مجموعة) | [`packages/adapter-mcp/README.md`](packages/adapter-mcp/README.md) |
+| **`@j-tech/taac-ui`** | نواة حيادية للإطار + مداخل معزولة لـ `React 19` (`/react`) و`SolidJS 1.9` (`/solid`) و`/headless` | `73 / 73` (`15` مجموعة) | [`packages/adapter-ui/README.md`](packages/adapter-ui/README.md) |
+| **`@j-tech/taac-j-agent`** | جسر `Mode 0660 UDS` الموقّع (`RFC 8785 JCS` + `HMAC-SHA256`) وتوجيه `128D MRL + BM25` | `224 / 224` (`52` مجموعة) | [`packages/adapter-j-agent/README.md`](packages/adapter-j-agent/README.md) |
+| **`examples/zatca-invoice-slice`** | تطبيق مرجعي متكامل لفوترة `ZATCA Phase-2 Tags 1..9` و**PDPL Article 29** | `117 / 117` (`30` مجموعة) | [`examples/zatca-invoice-slice/README.md`](examples/zatca-invoice-slice/README.md) |
+
+**الأدلة التشغيلية والمعايير:** [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) · [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) · [`benchmarks/README.md`](benchmarks/README.md) · [`AGENTS.md`](AGENTS.md)
+
+---
+
+## ملخص النتائج المعيارية
+
+تُعرض التفاصيل الكاملة والإفصاحات المنهجية وأوامر إعادة الإنتاج المحلية في [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md):
+
+- **مقارنة `50` أداة معيارية (`World SDK Shootout`):** استهلاك **`607` رموز** مقدّرة مبدئياً (مقابل `6,062–11,575`)، وخفض **`-87.18%`** أمام `MCP` و **`-93.29%`** أمام `OpenAPI` خلال `10` دورات، وكشف **`100%`** للدوال الوهمية عند الإقلاع (`38.52 ms` لتشغيل `51` اختباراً حياً)، واجتياز **`5 / 5`** في سيناريوهات `τ-Bench` (`TAU-01..05`) مقابل **`0 / 5`** للوضع الافتراضي للمكتبات المنافسة.
+- **الاختبار الحي على النموذج المحلي `B1: J-Star 12B` (`Mode 0660 UDS`):** تحقيق **`7 / 7 (100%)`** من التمرير الأول عبر 5 واجهات مع تقليص الأسطر **`-68.71%`**، وخفض الرموز **`-75.10%`** مع اجتياز `5 / 5` في `τ-Bench` وتسرب **`0.0 B`** للبيانات الشخصية عبر `20` أمراً طبيعياً غير مرئي، وخفض **`-85.29%`** (دون تخزين مؤقت) و **`-95.67%`** للرموز الجديدة بتسريع **`10.69x`** في مسارات `50` أداة لـ `10` دورات.
+
+---
+
+## منظومة J-Tech مفتوحة المصدر
+
+| المشروع | الدور والترخيص | المستودع |
+| :--- | :--- | :--- |
+| **`J-TaaC`** (`@j-tech/taac*`) | حزمة تطوير تطبيقات سيادية وعقد أدوات قابل للتراجع عبر 5 واجهات (`Apache-2.0`) | [`https://github.com/J-Tech-sa/J-TaaC`](https://github.com/J-Tech-sa/J-TaaC) |
+| **`J-Decision`** (`@j-tech/decision*`) | طبقة تحكم ومعايرة سيادية للقرارات باللغتين العربية والإنجليزية؛ تتكامل اختيارياً عبر `@j-tech/decision-taac` لبوابات المخاطر والحوكمة (`Apache-2.0`) | [`https://github.com/J-Tech-sa/J-Decision`](https://github.com/J-Tech-sa/J-Decision) |
+| **`J-Agent`** *(منظومة محلية اختيارية)* | وكيل سيادي على الخوادم الخاصة يتصل مباشرةً بـ `J-TaaC` عبر مقابس `Mode 0660 UDS` بخروج شبكي `0.0 B` وتكلفة رموز `$0.00` | [`J-Tech` (المملكة العربية السعودية) — starify.thej.sa](https://starify.thej.sa/) |
+
+---
+
+## الأمن والحوكمة والترخيص
+
+- **الأمن والامتثال:** يلتزم `J-TaaC` بالتحقق الإلزامي للهوية عبر `contextFactory`، وحماية البيانات الشخصية وفق **نظام حماية البيانات الشخصية (المادة 29 - PDPL Article 29)**، والتحكم بالوصول (`NCA ECC-2:2024`)، وبوابات التوريد غير الصينية المرخصة (`Gate J`) بخروج شبكي افتراضي `0.0 B`. للإبلاغ السري عن الثغرات راجع [`SECURITY.md`](SECURITY.md).
+- **الحوكمة والعلامات والترخيص:** تحكمه أدلة [`CONTRIBUTING.md`](CONTRIBUTING.md) و[`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) و[`TRADEMARKS.md`](TRADEMARKS.md) و[`CHANGELOG.md`](CHANGELOG.md). مرخّص بالكامل بموجب **`Apache-2.0`** ([`LICENSE`](LICENSE) · [`NOTICE`](NOTICE)).
+- **المصدر والموقع الرسمي:** طُوّر بواسطة [**`J-Tech`**](https://starify.thej.sa/) في الرياض، المملكة العربية السعودية — [`https://starify.thej.sa/`](https://starify.thej.sa/).
+
+</div>

@@ -1,0 +1,69 @@
+{
+  "name": "@j-tech/taac",
+  "version": "0.4.1",
+  "description": "J-Tech Tools-as-a-Core (J-TaaC) — Sovereign AI-Ready Application SDK & Reversible Tool Runtime Core",
+  "author": "J-Tech (Saudi Arabia)",
+  "type": "module",
+  "sideEffects": false,
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./node": {
+      "types": "./dist/node/index.d.ts",
+      "import": "./dist/node/index.js",
+      "default": "./dist/node/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.json && node ../../scripts/rewrite-dts-extensions.mjs dist",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test --test-concurrency=1 'test/**/*.test.ts'",
+    "prepublishOnly": "node -e \"if(!/pnpm/.test(process.env.npm_execpath||'')){console.error('Publish via pnpm only so workspace:* protocol resolves.');process.exit(1)}\" && pnpm build && pnpm typecheck"
+  },
+  "dependencies": {
+    "@standard-schema/spec": "^1.0.0",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.0"
+  },
+  "homepage": "https://github.com/J-Tech-sa/J-TaaC/tree/main/packages/core#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/J-Tech-sa/J-TaaC.git",
+    "directory": "packages/core"
+  },
+  "bugs": {
+    "url": "https://github.com/J-Tech-sa/J-TaaC/issues"
+  },
+  "keywords": [
+    "j-taac",
+    "ai-tools",
+    "mcp",
+    "openapi",
+    "undo",
+    "pdpl",
+    "typescript",
+    "j-tech",
+    "core"
+  ]
+}

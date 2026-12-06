@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security Vulnerability (Private Advisory)
+    url: https://github.com/J-Tech-sa/J-TaaC/security/advisories/new
+    about: Report suspected security vulnerabilities privately (never open a public issue). See SECURITY.md or email security@j-tech.sa.
+  - name: Security Policy & Threat Model
+    url: https://github.com/J-Tech-sa/J-TaaC/blob/main/SECURITY.md
+    about: Review J-TaaC fail-closed trust boundaries, supported versions, and coordinated disclosure policy.

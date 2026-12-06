@@ -1,0 +1,15 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "dist",
+    "jsx": "react-jsx",
+    "rewriteRelativeImportExtensions": true,
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "paths": {
+      "@j-tech/taac-ui/solid/jsx-runtime": ["./src/solid/jsx-runtime.ts"],
+      "@j-tech/taac-ui/solid/jsx-dev-runtime": ["./src/solid/jsx-runtime.ts"]
+    }
+  },
+  "include": ["src/**/*", "test/**/*"]
+}

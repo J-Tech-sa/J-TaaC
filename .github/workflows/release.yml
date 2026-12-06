@@ -1,0 +1,83 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+        with:
+          version: 11
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: pnpm
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Verify release tag matches workspace package versions
+        run: |
+          node --input-type=module - <<'EOF'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          const refName = process.env.GITHUB_REF_NAME || '';
+          const manifests = [
+            'package.json',
+            'packages/core/package.json',
+            'packages/adapter-http/package.json',
+            'packages/adapter-mcp/package.json',
+            'packages/adapter-ui/package.json',
+            'packages/adapter-j-agent/package.json',
+          ];
+          for (const rel of manifests) {
+            const pkg = JSON.parse(fs.readFileSync(path.resolve(rel), 'utf8'));
+            const expectedTag = `v${pkg.version}`;
+            if (refName !== expectedTag) {
+              console.error(`Tag ${refName} does not match ${rel} version ${pkg.version} (expected ${expectedTag})`);
+              process.exit(1);
+            }
+          }
+          EOF
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Run Gate J & constitutional hygiene checks
+        run: pnpm verify:gates
+
+      - name: Build all workspaces
+        run: pnpm build
+
+      - name: Typecheck all workspaces
+        run: pnpm typecheck
+
+      - name: Pack release tarballs
+        run: pnpm pack:release
+
+      - name: Run workspace test suites
+        run: pnpm --workspace-concurrency=1 -r test
+
+      - name: Publish packages with npm provenance
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: pnpm -r publish --provenance --access public --no-git-checks

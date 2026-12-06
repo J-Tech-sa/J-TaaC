@@ -1,0 +1,64 @@
+{
+  "name": "@j-tech/taac-j-agent",
+  "version": "0.4.1",
+  "description": "J-Tech Tools-as-a-Core (J-TaaC) — Scale 2 Resident J-Agent UDS Wire Adapter",
+  "author": "J-Tech (Saudi Arabia)",
+  "type": "module",
+  "sideEffects": false,
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.json && node ../../scripts/rewrite-dts-extensions.mjs dist",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test --test-concurrency=1 'test/**/*.test.ts'",
+    "prepublishOnly": "node -e \"if(!/pnpm/.test(process.env.npm_execpath||'')){console.error('Publish via pnpm only so workspace:* protocol resolves.');process.exit(1)}\" && pnpm build && pnpm typecheck"
+  },
+  "dependencies": {
+    "@j-tech/taac": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.0",
+    "zod": "^4.0.0"
+  },
+  "homepage": "https://github.com/J-Tech-sa/J-TaaC/tree/main/packages/adapter-j-agent#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/J-Tech-sa/J-TaaC.git",
+    "directory": "packages/adapter-j-agent"
+  },
+  "bugs": {
+    "url": "https://github.com/J-Tech-sa/J-TaaC/issues"
+  },
+  "keywords": [
+    "j-taac",
+    "ai-tools",
+    "mcp",
+    "openapi",
+    "undo",
+    "pdpl",
+    "typescript",
+    "j-tech",
+    "adapter-j-agent"
+  ]
+}

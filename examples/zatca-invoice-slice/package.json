@@ -1,0 +1,37 @@
+{
+  "name": "@j-tech/example-zatca-invoice-slice",
+  "version": "0.1.0",
+  "private": true,
+  "description": "J-Tech Tools-as-a-Core (J-TaaC) — Saudi ZATCA Phase-2 E-Invoicing & Billing Reference Slice",
+  "type": "module",
+  "license": "Apache-2.0",
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "import": "./dist/src/index.js"
+    }
+  },
+  "main": "./dist/src/index.js",
+  "types": "./dist/src/index.d.ts",
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node --input-type=module -e \"import { startZatcaUnifiedServer } from './src/server/unified.ts'; const rawPort = Number(process.env.PORT ?? 0); const s = await startZatcaUnifiedServer({ port: Number.isFinite(rawPort) ? rawPort : 0, host: process.env.HOST || '127.0.0.1', dbPath: process.env.ZATCA_DB_PATH || ':memory:' }); console.log(JSON.stringify({ url: s.url, uiUrl: s.uiUrl, apiUrl: s.apiUrl, openApiUrl: s.openApiUrl, catalogUrl: s.catalogUrl })); let closing = false; const shutdown = async () => { if (closing) return; closing = true; await s.close(); process.exit(0); }; process.once('SIGINT', shutdown); process.once('SIGTERM', shutdown);\"",
+    "test": "node --test --test-concurrency=1 'test/**/*.test.ts'"
+  },
+  "dependencies": {
+    "@j-tech/taac": "workspace:*",
+    "@j-tech/taac-http": "workspace:*",
+    "@j-tech/taac-j-agent": "workspace:*",
+    "@j-tech/taac-mcp": "workspace:*",
+    "@j-tech/taac-ui": "workspace:*",
+    "hono": "4.13.17",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@types/node": "^22.0.0",
+    "happy-dom": "^21.0.4",
+    "typescript": "^5.9.0"
+  }
+}

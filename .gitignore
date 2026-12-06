@@ -1,0 +1,45 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+build/
+.tarballs/
+*.tsbuildinfo
+
+# Local runtime, SQLite & sockets
+.j-taac/
+.j-agent/
+.agents/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.sock
+*.pid
+*.log
+*.tmp
+
+# Environment & secrets (Fail-closed: never commit secrets)
+.env*
+!.env.example
+*.pem
+*.key
+master.secret
+
+# Coverage & temp artifacts
+coverage/
+.nyc_output/
+.tmp/
+tmp/
+
+# OS & Editor noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json

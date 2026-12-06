@@ -1,0 +1,19 @@
+@j-tech/taac (J-TaaC Core)
+Copyright 2026 J-Tech (Saudi Arabia)
+
+This product includes software developed by J-Tech (Saudi Arabia)
+(https://github.com/J-Tech-sa/J-TaaC).
+
+Brand & Trademark Notice (Apache License, Version 2.0, Section 6):
+The marks and names "J-Tech", "J-TaaC", "J-Decision", "J-Agent", and "J-Star"
+are trademarks/brand identifiers of J-Tech (Saudi Arabia)
+and must always be written in English Latin letters across all code,
+documentation, user interfaces, receipts, and logs. The Apache-2.0 License
+does not grant permission to use these trade names or trademarks except as
+required for reasonable and customary use in describing the origin of the
+Work and reproducing the content of this NOTICE file.
+
+Third-Party Software Notices:
+This package depends on the following third-party runtime dependencies:
+- zod (MIT)
+- @standard-schema/spec (MIT)
