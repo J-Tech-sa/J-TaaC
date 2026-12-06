@@ -470,10 +470,16 @@ function parseBridgeCssVarDeclarations(cssVars?: string): Record<string, string>
       continue;
     }
     p++; // skip ':'
-    while (p < len) {
-      const wsCode = cssVars.charCodeAt(p);
-      if (wsCode !== 0x20 && wsCode !== 0x09) break;
+    while (p < len && isCssWhitespaceChar(cssVars[p]!)) {
       p++;
+    }
+    // If the next token starts another `--taac-` custom property declaration (e.g.
+    // malformed `--taac-bg:   \n--taac-text-primary: var(--jd-text, #111);` or
+    // inline `--taac-a: --taac-b: var(--jd-b, #000);`), rewind to `p` so the
+    // following declaration is parsed cleanly instead of being swallowed.
+    if (p + 7 < len && cssVars.slice(p, p + 7).toLowerCase() === '--taac-') {
+      i = p;
+      continue;
     }
 
     const valStart = p;
@@ -497,7 +503,12 @@ function parseBridgeCssVarDeclarations(cssVars?: string): Record<string, string>
 
     if (valEnd < len && cssVars.charCodeAt(valEnd) === 0x3b && valEnd > valStart) {
       const val = cssVars.slice(valStart, valEnd).trim();
-      if (val && !/url\s*\(|expression\s*\(|@import/i.test(val) && val.includes('var(--jd-')) {
+      if (
+        val &&
+        !val.includes(':') &&
+        !/url\s*\(|expression\s*\(|@import/i.test(val) &&
+        val.includes('var(--jd-')
+      ) {
         out[key] = val;
       }
       i = valEnd + 1;

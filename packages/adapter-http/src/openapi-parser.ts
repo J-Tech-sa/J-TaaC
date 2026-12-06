@@ -778,6 +778,34 @@ function sanitizeIdentifier(raw: string): string {
   return cleaned || 'op';
 }
 
+function unwrapBraceParamsLinear(input: string): string {
+  const lastClose = input.lastIndexOf('}');
+  if (lastClose === -1) return input;
+  let out = '';
+  let cursor = 0;
+  while (cursor < input.length) {
+    const open = input.indexOf('{', cursor);
+    if (open === -1 || open >= lastClose) {
+      out += input.slice(cursor);
+      break;
+    }
+    const close = input.indexOf('}', open + 1);
+    if (close === -1) {
+      out += input.slice(cursor);
+      break;
+    }
+    if (close === open + 1) {
+      // Empty `{}` does not match `/\{([^}]+)\}/g`
+      out += input.slice(cursor, close + 1);
+      cursor = close + 1;
+      continue;
+    }
+    out += input.slice(cursor, open) + input.slice(open + 1, close);
+    cursor = close + 1;
+  }
+  return out;
+}
+
 function deriveToolId(
   method: HttpProxyMethod,
   path: string,
@@ -788,8 +816,7 @@ function deriveToolId(
   namespace?: string
 ): string {
   const rawOpId = typeof operation.operationId === 'string' ? operation.operationId.trim() : '';
-  const pathSlug = path
-    .replace(/\{([^}]+)\}/g, '$1')
+  const pathSlug = unwrapBraceParamsLinear(path)
     .split('/')
     .filter(Boolean)
     .join('_');

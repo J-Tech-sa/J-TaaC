@@ -67,13 +67,39 @@ function isAsciiAlphaNum(code: number): boolean {
   );
 }
 
+function toLowerAscii(code: number): number {
+  return code >= 0x41 && code <= 0x5a ? code + 0x20 : code;
+}
+
+function toLowerAsciiString(input: string): string {
+  let out = '';
+  let changed = false;
+  let last = 0;
+  for (let i = 0; i < input.length; i++) {
+    const code = input.charCodeAt(i);
+    if (code >= 0x41 && code <= 0x5a) {
+      changed = true;
+      out += input.slice(last, i) + String.fromCharCode(code + 0x20);
+      last = i + 1;
+    }
+  }
+  return changed ? out + input.slice(last) : input;
+}
+
+function isCssWsChar(ch: string): boolean {
+  const code = ch.charCodeAt(0);
+  if (code === 0x20 || code === 0x09 || code === 0x0d || code === 0x0a || code === 0x0b || code === 0x0c) {
+    return true;
+  }
+  if (code < 0x80) return false;
+  return ch.trim().length === 0;
+}
+
 function matchTagNameAt(input: string, pos: number, lowerTag: 'script' | 'style'): number {
   const tagLen = lowerTag.length;
   if (pos + tagLen > input.length) return -1;
   for (let i = 0; i < tagLen; i++) {
-    const chCode = input.charCodeAt(pos + i);
-    const lowerCode = chCode >= 0x41 && chCode <= 0x5a ? chCode + 0x20 : chCode;
-    if (lowerCode !== lowerTag.charCodeAt(i)) {
+    if (toLowerAscii(input.charCodeAt(pos + i)) !== lowerTag.charCodeAt(i)) {
       return -1;
     }
   }
@@ -110,58 +136,176 @@ function findClosingScriptTagEnd(input: string, from: number): number {
   return len;
 }
 
+interface TagCandidate {
+  readonly outIdx: number;
+  stage: 0 | 1 | 2;
+  isClosing: boolean;
+  prefix: string;
+}
+
 /**
- * Linear O(N) `indexOf`-based stripper removing `<script...>...</script...>` spans
- * (including `</script\t\n bar>` variants) and `<style...>` / `</style...>` / stray `</script...>` tags.
+ * Single-pass, strictly linear O(N) stack-backed stripper removing `<script...>...</script...>`
+ * spans (including `</script\t\n bar>` variants) and `<style...>` / `</style...>` / stray
+ * `</script...>` tags across arbitrary nesting depths.
  */
 function stripScriptAndStyleSpans(input: string): string {
   const len = input.length;
-  let out = '';
+  const out: string[] = [];
+  const ltStack: TagCandidate[] = [];
   let cursor = 0;
 
   while (cursor < len) {
-    const lt = input.indexOf('<', cursor);
-    if (lt === -1) {
-      out += input.slice(cursor);
-      break;
+    if (ltStack.length === 0) {
+      const lt = input.indexOf('<', cursor);
+      if (lt === -1) {
+        out.push(input.slice(cursor));
+        break;
+      }
+      if (lt > cursor) {
+        out.push(input.slice(cursor, lt));
+      }
+      ltStack.push({ outIdx: out.length, stage: 0, isClosing: false, prefix: '' });
+      out.push('<');
+      cursor = lt + 1;
+      continue;
     }
 
-    let p = lt + 1;
-    while (p < len && isHtmlTagWs(input.charCodeAt(p))) p++;
-    let isClosing = false;
-    if (p < len && input.charCodeAt(p) === 0x2f) {
-      isClosing = true;
-      p++;
-      while (p < len && isHtmlTagWs(input.charCodeAt(p))) p++;
-    }
+    const chCode = input.charCodeAt(cursor);
+    const top = ltStack[ltStack.length - 1]!;
 
-    const afterScript = matchTagNameAt(input, p, 'script');
-    if (afterScript !== -1) {
-      out += input.slice(cursor, lt);
-      if (!isClosing) {
-        const openGt = input.indexOf('>', afterScript);
+    if (top.stage === 2 && (top.prefix === 'script' || top.prefix === 'style')) {
+      if (isAsciiAlphaNum(chCode)) {
+        ltStack.length = 0;
+        out.push(input[cursor]!);
+        cursor++;
+        continue;
+      }
+      out.length = top.outIdx;
+      ltStack.pop();
+      if (top.prefix === 'script' && !top.isClosing) {
+        const openGt = input.indexOf('>', cursor);
         if (openGt === -1) {
           cursor = len;
           break;
         }
         cursor = findClosingScriptTagEnd(input, openGt + 1);
       } else {
-        const closeGt = input.indexOf('>', afterScript);
-        cursor = closeGt === -1 ? len : closeGt + 1;
+        const gt = input.indexOf('>', cursor);
+        cursor = gt === -1 ? len : gt + 1;
       }
       continue;
     }
 
-    const afterStyle = matchTagNameAt(input, p, 'style');
-    if (afterStyle !== -1) {
-      out += input.slice(cursor, lt);
-      const gt = input.indexOf('>', afterStyle);
-      cursor = gt === -1 ? len : gt + 1;
+    if (chCode === 0x3c /* < */) {
+      ltStack.push({ outIdx: out.length, stage: 0, isClosing: false, prefix: '' });
+      out.push('<');
+      cursor++;
       continue;
     }
 
-    out += input.slice(cursor, lt + 1);
-    cursor = lt + 1;
+    if (top.stage === 0) {
+      if (isHtmlTagWs(chCode)) {
+        out.push(input[cursor]!);
+        cursor++;
+        continue;
+      }
+      if (chCode === 0x2f /* / */) {
+        top.stage = 1;
+        top.isClosing = true;
+        out.push('/');
+        cursor++;
+        continue;
+      }
+      if (toLowerAscii(chCode) === 0x73 /* s */) {
+        top.stage = 2;
+        top.prefix = 's';
+        out.push(input[cursor]!);
+        cursor++;
+        continue;
+      }
+      ltStack.length = 0;
+      out.push(input[cursor]!);
+      cursor++;
+      continue;
+    }
+
+    if (top.stage === 1) {
+      if (isHtmlTagWs(chCode)) {
+        out.push(input[cursor]!);
+        cursor++;
+        continue;
+      }
+      if (toLowerAscii(chCode) === 0x73 /* s */) {
+        top.stage = 2;
+        top.prefix = 's';
+        out.push(input[cursor]!);
+        cursor++;
+        continue;
+      }
+      ltStack.length = 0;
+      out.push(input[cursor]!);
+      cursor++;
+      continue;
+    }
+
+    const nextPrefix = top.prefix + String.fromCharCode(toLowerAscii(chCode));
+    if ('script'.startsWith(nextPrefix) || 'style'.startsWith(nextPrefix)) {
+      top.prefix = nextPrefix;
+      out.push(input[cursor]!);
+      cursor++;
+    } else {
+      ltStack.length = 0;
+      out.push(input[cursor]!);
+      cursor++;
+    }
+  }
+
+  while (ltStack.length > 0) {
+    const top = ltStack[ltStack.length - 1]!;
+    if (top.stage === 2 && (top.prefix === 'script' || top.prefix === 'style')) {
+      out.length = top.outIdx;
+      ltStack.pop();
+    } else {
+      break;
+    }
+  }
+
+  return out.join('');
+}
+
+/**
+ * Linear O(N) replacement for `<fnLower>\s*\([^)]*\)` (e.g. `url(...)`, `expression(...)`)
+ * avoiding quadratic rescanning on repeated unclosed `(` sequences.
+ */
+function stripCssCallLinear(input: string, fnLower: string, replacement: string): string {
+  const lastClose = input.lastIndexOf(')');
+  if (lastClose === -1) return input;
+  const lower = toLowerAsciiString(input);
+  const fnLen = fnLower.length;
+  const len = input.length;
+  let out = '';
+  let cursor = 0;
+
+  while (cursor < len) {
+    const idx = lower.indexOf(fnLower, cursor);
+    if (idx === -1 || idx >= lastClose) {
+      out += input.slice(cursor);
+      break;
+    }
+    let p = idx + fnLen;
+    while (p < len && isCssWsChar(input[p]!)) {
+      p++;
+    }
+    if (p < lastClose && input.charCodeAt(p) === 0x28 /* ( */) {
+      const close = input.indexOf(')', p + 1);
+      if (close !== -1) {
+        out += input.slice(cursor, idx) + replacement;
+        cursor = close + 1;
+        continue;
+      }
+    }
+    out += input.slice(cursor, p);
+    cursor = p;
   }
 
   return out;
@@ -172,16 +316,11 @@ function sanitizeEmbeddedCss(css: string): string {
   let prev: string;
   do {
     prev = out;
-    for (let pass = 0; pass < 8; pass++) {
-      const stripped = stripScriptAndStyleSpans(out);
-      if (stripped === out) break;
-      out = stripped;
-    }
-    out = out
-      .replace(/@import\b[^;\n]*;?/gi, '')
-      .replace(/url\s*\([^)]*\)/gi, 'none')
-      .replace(/expression\s*\([^)]*\)/gi, 'none')
-      .replace(/[<>]/g, '');
+    out = stripScriptAndStyleSpans(out);
+    out = out.replace(/@import\b[^;\n]*;?/gi, ' ');
+    out = stripCssCallLinear(out, 'url', 'none');
+    out = stripCssCallLinear(out, 'expression', 'none');
+    out = out.replace(/[<>]/g, '');
   } while (out !== prev);
   return out;
 }

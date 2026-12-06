@@ -27,7 +27,7 @@ Every AI coding agent (including **`J-Agent`**, Claude Code, Cursor, Antigravity
 | `pnpm verify:gates` | Permissive licensing, supply-chain lockfile integrity, non-PRC origin, brand & hygiene checks | `PASS` (`0` violations) |
 | `pnpm build` | Build all `5` packages (`dist/`, `0` `.map` files) and reference example | `exit 0` |
 | `pnpm typecheck` | Strict TypeScript typecheck across all workspaces | `exit 0` |
-| `pnpm pack:release` | Emit & audit clean `dist/`-only `.tgz` archives into `.tarballs/` | `5 / 5` tarballs (`350,866 B`, `0` `.map`) |
+| `pnpm pack:release` | Emit & audit clean `dist/`-only `.tgz` archives into `.tarballs/` | `5 / 5` tarballs (`351,234 B`, `0` `.map`) |
 | `pnpm --workspace-concurrency=1 -r test` | Unit & integration tests across all `5` packages and `examples/zatca-invoice-slice` | `911 / 911` passing (`292` suites) |
 | `node --test --test-concurrency=1 'benchmarks/test/**/*.test.ts'` | CPU release-gate, supply-chain, shootout & artifact integrity test suites | `25` passing (`26` total, `1` optional sibling skip, `0` fail, `9` suites; `936 / 937` combined) |
 | `node benchmarks/run-cpu-gates.ts && node benchmarks/world-sdk-shootout/index.ts` | Deterministic CPU release-gate verification & 50-tool SDK comparison (`TAU-01..05`) | `12 / 12` gates `PASS`; `allInvariantsPassed: true` |
@@ -98,7 +98,7 @@ Every AI coding agent (including **`J-Agent`**, Claude Code, Cursor, Antigravity
 
 ## Standard 7 — Standalone First, `J-Agent` Ready by Design
 
-1. **`J-TaaC` Stands On Its Own (`v0.4.2` · `936 / 937` Passing Across `301` Suites):** All `5` packages (`packages/core`, `packages/adapter-http`, `packages/adapter-mcp`, `packages/adapter-ui`, `packages/adapter-j-agent`, emitted across `5 / 5` clean `.tgz` archives totaling `350,866 B`) and `examples/zatca-invoice-slice` MUST build and run full production web/API/MCP/UDS workloads with **zero** runtime or package dependency on `J-Agent` or external design-system packages (`1` optional sibling test cleanly skips in standalone mode).
+1. **`J-TaaC` Stands On Its Own (`v0.4.2` · `936 / 937` Passing Across `301` Suites):** All `5` packages (`packages/core`, `packages/adapter-http`, `packages/adapter-mcp`, `packages/adapter-ui`, `packages/adapter-j-agent`, emitted across `5 / 5` clean `.tgz` archives totaling `351,234 B`) and `examples/zatca-invoice-slice` MUST build and run full production web/API/MCP/UDS workloads with **zero** runtime or package dependency on `J-Agent` or external design-system packages (`1` optional sibling test cleanly skips in standalone mode).
 2. **Native `J-Agent` UDS Bridge (`@j-tech/taac-j-agent`):** Exposes the exact same `runtime` over Mode `0660` Unix Domain Sockets (`RFC 8785` JCS + constant-time `crypto.timingSafeEqual` `HMAC-SHA256`), supporting rolling `previousSecrets` key rotation, multi-tool `TransactionScope` rollbacks, cooperative cancellation, `ToolRouterPort`, and zero-residue Clean Eject.
 
 ---

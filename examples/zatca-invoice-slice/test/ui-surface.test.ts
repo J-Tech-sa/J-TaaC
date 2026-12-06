@@ -1024,16 +1024,26 @@ describe('ZATCA Invoice Slice — 70/20/10 Human Auto-UI Surface', () => {
     }
   });
 
-  it('13. sanitizes malformed </script\\t\\n bar> & nested CSS script spans and handles 50 KB trailing slashes in linear time', async () => {
+  it('13. sanitizes malformed </script\\t\\n bar>, deep nested CSS script spans, 50 KB url()/expression(), and 50 KB trailing slashes in linear time', async () => {
     const runtime = await createZatcaRuntime();
+
+    const deepNestedScript =
+      '<scr' +
+      '<st'.repeat(50) +
+      '<style>' +
+      'yle>'.repeat(50) +
+      'ipt>window.__deepNestXss=1</script\t\n deep>';
 
     const maliciousCss = [
       ':root { --taac-bg: #05070D; }',
       '</style><script>window.__tabXss=1</script\t\n bar>',
       '</style\t\n baz><scr<script></script>ipt>window.__nestedXss=1</script\t\n qux>',
-      '<script type="text/javascript">window.__unclosedXss=1',
+      deepNestedScript,
       '@import url(https://evil.test/y.css);',
-      'body { background: url(https://evil.test/bg.png); width: expression(alert(1)); }',
+      '@imp@import url(https://evil.test/z1.css);ort url(https://evil.test/z2.css);',
+      '/* \u0130 */ body { background: URL(https://evil.test/bg.png); width: expression(alert(1)); }',
+      ':root { --taac-survived-marker: #123456; }',
+      '<script type="text/javascript">window.__unclosedXss=1',
     ].join('\n');
 
     const longSlashes = '/'.repeat(50_000);
@@ -1049,12 +1059,30 @@ describe('ZATCA Invoice Slice — 70/20/10 Human Auto-UI Surface', () => {
 
     assert.ok(elapsedMs < 100, `Expected linear-time dashboard render (< 100 ms), took ${elapsedMs.toFixed(2)} ms`);
     assert.ok(html.includes('--taac-bg: #05070D;'));
+    assert.ok(html.includes('--taac-survived-marker: #123456;'));
     assert.strictEqual(html.includes('window.__tabXss'), false);
     assert.strictEqual(html.includes('window.__nestedXss'), false);
+    assert.strictEqual(html.includes('window.__deepNestXss'), false);
     assert.strictEqual(html.includes('window.__unclosedXss'), false);
     assert.strictEqual(html.includes('https://evil.test'), false);
     assert.strictEqual(html.includes('expression('), false);
     assert.ok(html.includes('const API_BASE = "/taac";'));
+
+    // Verify 50 KB unclosed `url(` and `expression(` CSS strings run in linear time (< 50 ms)
+    for (const adversarialCss of ['url('.repeat(12_500), 'expression('.repeat(4_500)]) {
+      const tCss = performance.now();
+      generateDashboardHtml(runtime, {
+        theme: {
+          ...JTECH_THEME,
+          cssVars: adversarialCss,
+        },
+      });
+      const cssMs = performance.now() - tCss;
+      assert.ok(
+        cssMs < 50,
+        `Expected linear-time CSS call sanitization (< 50 ms) for len=${adversarialCss.length}, took ${cssMs.toFixed(2)} ms`
+      );
+    }
 
     const domWin = new Window({
       url: 'http://127.0.0.1:3000/ui',
@@ -1068,6 +1096,7 @@ describe('ZATCA Invoice Slice — 70/20/10 Human Auto-UI Surface', () => {
     try {
       assert.strictEqual((domWin as any).__tabXss, undefined);
       assert.strictEqual((domWin as any).__nestedXss, undefined);
+      assert.strictEqual((domWin as any).__deepNestXss, undefined);
       assert.strictEqual((domWin as any).__unclosedXss, undefined);
     } finally {
       await domWin.happyDOM.close();

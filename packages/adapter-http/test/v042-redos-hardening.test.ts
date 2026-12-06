@@ -61,9 +61,10 @@ describe('J-TaaC v0.4.2 HTTP Adapter Linear-Time Hardening', () => {
     assert.ok(elapsedMs < 50, `SSRF host checks took ${elapsedMs.toFixed(2)} ms`);
   });
 
-  it('handles 50 KB hyphen/dot/slash inputs in parseOpenApiToToolDrafts in linear time (< 100 ms)', () => {
+  it('handles 50 KB hyphen/dot/slash/brace inputs in parseOpenApiToToolDrafts in linear time (< 100 ms)', () => {
     const hyphens = '-'.repeat(25_000);
     const slashes = '/'.repeat(25_000);
+    const unclosedBraces = '{'.repeat(50_000);
     const spec = {
       openapi: '3.1.0',
       info: { title: 'Adversarial ID Spec', version: '1.0.0' },
@@ -83,6 +84,19 @@ describe('J-TaaC v0.4.2 HTTP Adapter Linear-Time Hardening', () => {
             responses: { '200': { description: 'ok' } },
           },
         },
+        [`/${unclosedBraces}probe`]: {
+          get: {
+            summary: 'Brace stress',
+            responses: { '200': { description: 'ok' } },
+          },
+        },
+        ['/widgets/{widgetId}/meta']: {
+          get: {
+            summary: 'Get widget meta',
+            parameters: [{ name: 'widgetId', in: 'path', required: true, schema: { type: 'string' } }],
+            responses: { '200': { description: 'ok' } },
+          },
+        },
       },
     };
 
@@ -94,8 +108,13 @@ describe('J-TaaC v0.4.2 HTTP Adapter Linear-Time Hardening', () => {
     const elapsedMs = performance.now() - t0;
 
     assert.ok(elapsedMs < 100, `parseOpenApiToToolDrafts took ${elapsedMs.toFixed(2)} ms`);
-    assert.strictEqual(drafts.length, 2);
+    assert.strictEqual(drafts.length, 4);
     const toolIds = drafts.map((d) => d.toolId).sort();
-    assert.deepStrictEqual(toolIds, ['billing.getOrder', 'billing.get_items']);
+    assert.deepStrictEqual(toolIds, [
+      'billing.getOrder',
+      'billing.get_items',
+      'billing.get_probe',
+      'billing.get_widgets_widgetId_meta',
+    ]);
   });
 });

@@ -91,5 +91,28 @@ describe('J-TaaC v0.4.2 UI Adapter Linear-Time Hardening', () => {
       tokens2.rootCssVarOverrides['--taac-text-primary'],
       'var(--jd-text, #111111)'
     );
+
+    // Valid multi-line CSS custom properties (e.g. Prettier-formatted) must remain supported,
+    // while malformed inline/cross-line declarations must not corrupt neighboring `--taac-*` tokens.
+    const formattedAndMalformedCss = [
+      ':root {',
+      '  --taac-surface-primary:',
+      '    var(--jd-surface-primary, #FFFFFF);',
+      '  --taac-a: --taac-b: var(--jd-b, #000000);',
+      '  --taac-c:',
+      '    --other-var: var(--jd-x, #123456);',
+      '}',
+    ].join('\n');
+    const tokens3 = resolveComponentStyleTokens({
+      ...DEFAULT_TAAC_THEME,
+      cssVars: formattedAndMalformedCss,
+    });
+    assert.strictEqual(
+      tokens3.rootCssVarOverrides['--taac-surface-primary'],
+      'var(--jd-surface-primary, #FFFFFF)'
+    );
+    assert.strictEqual(tokens3.rootCssVarOverrides['--taac-a'], undefined);
+    assert.strictEqual(tokens3.rootCssVarOverrides['--taac-b'], 'var(--jd-b, #000000)');
+    assert.strictEqual(tokens3.rootCssVarOverrides['--taac-c'], undefined);
   });
 });

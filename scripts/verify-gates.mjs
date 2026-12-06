@@ -858,8 +858,10 @@ function stripHtmlTagsLinear(input) {
   for (let i = 0; i < input.length; i++) {
     const ch = input[i];
     if (ch === '<') {
-      if (i < lastGt) inTag = true;
-      continue;
+      if (i < lastGt) {
+        inTag = true;
+        continue;
+      }
     }
     if (inTag) {
       if (ch === '>') inTag = false;
