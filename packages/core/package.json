@@ -43,8 +43,8 @@
     "zod": "^4.0.0"
   },
   "devDependencies": {
-    "@types/node": "^22.0.0",
-    "typescript": "^5.9.0"
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
   },
   "homepage": "https://github.com/J-Tech-sa/J-TaaC/tree/main/packages/core#readme",
   "repository": {

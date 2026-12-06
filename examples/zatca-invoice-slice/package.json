@@ -30,8 +30,8 @@
   },
   "devDependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
-    "@types/node": "^22.0.0",
+    "@types/node": "^26.6.11",
     "happy-dom": "^21.0.4",
-    "typescript": "^5.9.0"
+    "typescript": "^7.0.2"
   }
 }
