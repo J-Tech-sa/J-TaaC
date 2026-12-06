@@ -218,13 +218,21 @@ function isForbiddenProxyOutboundHeader(lowerName: string): boolean {
   );
 }
 
+function stripTrailingChar(value: string, charCode: number): string {
+  let end = value.length;
+  while (end > 0 && value.charCodeAt(end - 1) === charCode) {
+    end--;
+  }
+  return end === value.length ? value : value.slice(0, end);
+}
+
 function unbracketIpv6(host: string): string {
-  const lower = host.toLowerCase().trim().replace(/\.+$/, '');
+  const lower = stripTrailingChar(host.toLowerCase().trim(), 0x2e);
   return lower.startsWith('[') && lower.endsWith(']') ? lower.slice(1, -1) : lower;
 }
 
 function parseIpv4Octets(host: string): [number, number, number, number] | undefined {
-  const clean = host.trim().replace(/\.+$/, '');
+  const clean = stripTrailingChar(host.trim(), 0x2e);
   const parts = clean.split('.');
   if (parts.length !== 4) return undefined;
   const octets: number[] = [];
@@ -399,7 +407,7 @@ function isPrivateOrLoopbackOrCgnatIpv6(words: readonly number[]): boolean {
  * (cloud metadata hosts, unspecified, link-local, ULA, multicast, reserved, or embedded IPv4 transitions).
  */
 export function isAlwaysBlockedSsrfHost(hostname: string): boolean {
-  const clean = hostname.toLowerCase().trim().replace(/\.+$/, '');
+  const clean = stripTrailingChar(hostname.toLowerCase().trim(), 0x2e);
   const unbracketed = unbracketIpv6(clean);
   if (FORBIDDEN_METADATA_HOSTS.has(clean) || FORBIDDEN_METADATA_HOSTS.has(unbracketed)) {
     return true;
@@ -670,7 +678,7 @@ export function validateProxyTargetUrl(
 
   assertSafePathSegments(interpolatedPath);
 
-  const basePathClean = parsedBase.pathname === '/' ? '' : parsedBase.pathname.replace(/\/+$/, '');
+  const basePathClean = parsedBase.pathname === '/' ? '' : stripTrailingChar(parsedBase.pathname, 0x2f);
   const relPathClean = interpolatedPath
     ? interpolatedPath.startsWith('/')
       ? interpolatedPath

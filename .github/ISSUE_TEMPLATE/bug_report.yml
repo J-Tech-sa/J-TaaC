@@ -30,8 +30,8 @@ body:
     id: package_version
     attributes:
       label: Package Version
-      description: Exact installed version (e.g., 0.4.1 or git commit SHA).
-      placeholder: "0.4.1"
+      description: Exact installed version (e.g., 0.4.2 or git commit SHA).
+      placeholder: "0.4.2"
     validations:
       required: true
 

@@ -25,7 +25,7 @@
     "@j-tech/taac-j-agent": "workspace:*",
     "@j-tech/taac-mcp": "workspace:*",
     "@j-tech/taac-ui": "workspace:*",
-    "hono": "4.13.17",
+    "hono": "4.13.23",
     "zod": "^4.0.0"
   },
   "devDependencies": {

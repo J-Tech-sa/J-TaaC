@@ -1,0 +1,6 @@
+name: "J-TaaC CodeQL Configuration"
+
+paths-ignore:
+  - "benchmarks/**"
+  - "**/test/**"
+  - "**/*.test.ts"

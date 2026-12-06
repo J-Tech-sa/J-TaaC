@@ -851,11 +851,32 @@ function auditBenchmarkIsolation(content, relPath) {
 const FORBIDDEN_BADGE_CDN_REGEX =
   /https?:\/\/(?:img\.)?shields\.io\/[^\s)"'<>`]*|https?:\/\/badgen\.net\/[^\s)"'<>`]*/gi;
 
+function stripHtmlTagsLinear(input) {
+  const lastGt = input.lastIndexOf('>');
+  let out = '';
+  let inTag = false;
+  for (let i = 0; i < input.length; i++) {
+    const ch = input[i];
+    if (ch === '<') {
+      if (i < lastGt) {
+        inTag = true;
+        continue;
+      }
+    }
+    if (inTag) {
+      if (ch === '>') inTag = false;
+      continue;
+    }
+    out += ch;
+  }
+  return out;
+}
+
 function githubHeadingSlug(rawHeading) {
   let t = rawHeading.replace(/\s+#+\s*$/, '');
   t = t.replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1');
   t = t.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1');
-  t = t.replace(/`/g, '').replace(/<[^>]+>/g, '').trim().toLowerCase();
+  t = stripHtmlTagsLinear(t.replace(/`/g, '')).trim().toLowerCase();
   let out = '';
   for (const ch of t) {
     if (/[\p{L}\p{M}\p{N}_-]/u.test(ch)) {

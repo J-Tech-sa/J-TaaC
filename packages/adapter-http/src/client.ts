@@ -161,6 +161,34 @@ function parseSseEventBlock(block: string): { eventType: string; data: string | 
   };
 }
 
+function stripLeadingSlashes(value: string): string {
+  let start = 0;
+  while (start < value.length && value.charCodeAt(start) === 0x2f) {
+    start++;
+  }
+  return start === 0 ? value : value.slice(start);
+}
+
+function stripTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value.charCodeAt(end - 1) === 0x2f) {
+    end--;
+  }
+  return end === value.length ? value : value.slice(0, end);
+}
+
+function stripEdgeSlashes(value: string): string {
+  let start = 0;
+  let end = value.length;
+  while (start < end && value.charCodeAt(start) === 0x2f) {
+    start++;
+  }
+  while (end > start && value.charCodeAt(end - 1) === 0x2f) {
+    end--;
+  }
+  return start === 0 && end === value.length ? value : value.slice(start, end);
+}
+
 /**
  * Creates a browser-safe, zero-`node:*` typed HTTP client (`TaacHttpClient<TTools>`)
  * with compile-time tool ID, input, and output receipt inference for J-TaaC HTTP endpoints.
@@ -170,8 +198,8 @@ export function createTaacClient<TTools = AnyToolMap>(
   clientOptions?: TaacClientOptions
 ): TaacHttpClient<TTools> {
   const fetchFn = clientOptions?.fetch ?? globalThis.fetch.bind(globalThis);
-  const cleanBase = baseUrl.split(/[?#]/, 1)[0]!.replace(/\/+$/, '');
-  const cleanBasePath = (clientOptions?.basePath ?? '/taac').replace(/^\/+|\/+$/g, '');
+  const cleanBase = stripTrailingSlashes(baseUrl.split(/[?#]/, 1)[0]!);
+  const cleanBasePath = stripEdgeSlashes(clientOptions?.basePath ?? '/taac');
   const basePrefix = cleanBasePath ? `/${cleanBasePath}` : '';
   const pathPrefix = cleanBasePath ? `${cleanBasePath}/` : '';
 
@@ -183,7 +211,7 @@ export function createTaacClient<TTools = AnyToolMap>(
   }
 
   function resolveUrl(path: string): string {
-    const cleanPath = path.replace(/^\/+/, '');
+    const cleanPath = stripLeadingSlashes(path);
     if (!cleanBasePath) return cleanPath ? `${cleanBase}/${cleanPath}` : cleanBase;
     if (cleanBase.endsWith(basePrefix) && cleanPath.startsWith(pathPrefix)) {
       return `${cleanBase}/${cleanPath.slice(pathPrefix.length)}`;

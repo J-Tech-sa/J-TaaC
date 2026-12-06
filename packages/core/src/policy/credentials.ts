@@ -217,6 +217,60 @@ function isSafeNonTrivialSecret(
   return true;
 }
 
+function isAuthSchemeCode(code: number): boolean {
+  return (
+    (code >= 0x41 && code <= 0x5a) || // A-Z
+    (code >= 0x61 && code <= 0x7a) || // a-z
+    (code >= 0x30 && code <= 0x39) || // 0-9
+    code === 0x2e || // .
+    code === 0x5f || // _
+    code === 0x2d // -
+  );
+}
+
+function isUnicodeWhitespaceChar(ch: string): boolean {
+  const code = ch.charCodeAt(0);
+  if (code === 0x20 || code === 0x09 || code === 0x0d || code === 0x0a || code === 0x0b || code === 0x0c) {
+    return true;
+  }
+  if (code < 0x80) {
+    return false;
+  }
+  return ch.trim().length === 0;
+}
+
+/**
+ * Linear O(N) parser for `<scheme><ws+><payload>` Authorization header values.
+ * Avoids polynomial backtracking on long whitespace runs or Unicode line separators.
+ */
+function parseAuthorizationSchemeAndPayload(
+  authVal: string
+): { scheme: string; payload: string } | undefined {
+  const len = authVal.length;
+  let schemeEnd = 0;
+  while (schemeEnd < len && isAuthSchemeCode(authVal.charCodeAt(schemeEnd))) {
+    schemeEnd++;
+  }
+  if (schemeEnd === 0 || schemeEnd >= len) {
+    return undefined;
+  }
+  let payloadStart = schemeEnd;
+  while (payloadStart < len && isUnicodeWhitespaceChar(authVal[payloadStart]!)) {
+    payloadStart++;
+  }
+  if (payloadStart === schemeEnd) {
+    return undefined;
+  }
+  const payload = authVal.slice(payloadStart).trim();
+  if (payload.length === 0) {
+    return undefined;
+  }
+  return {
+    scheme: authVal.slice(0, schemeEnd),
+    payload,
+  };
+}
+
 function computeSensitiveValues(
   authVal: string | undefined,
   cookieVal: string | undefined,
@@ -225,10 +279,10 @@ function computeSensitiveValues(
   const secrets = new Set<string>();
 
   if (authVal !== undefined && authVal.length > 0) {
-    const schemeMatch = /^([A-Za-z0-9._-]+)\s+(.+)$/.exec(authVal);
-    if (schemeMatch && schemeMatch[1] && schemeMatch[2]) {
-      const schemeLower = schemeMatch[1].trim().toLowerCase();
-      const payload = schemeMatch[2].trim();
+    const parsedAuth = parseAuthorizationSchemeAndPayload(authVal);
+    if (parsedAuth) {
+      const schemeLower = parsedAuth.scheme.toLowerCase();
+      const payload = parsedAuth.payload;
       if (!FORBIDDEN_PROTO_KEYS.has(schemeLower)) {
         if (isSafeNonTrivialSecret(authVal, MIN_SECRET_LENGTH)) {
           secrets.add(authVal);

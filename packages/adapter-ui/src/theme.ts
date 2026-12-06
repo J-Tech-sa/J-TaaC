@@ -408,19 +408,115 @@ function extractCssVarAccentFg(cssVars?: string): string | null {
   return m?.[1] ?? null;
 }
 
+function isCssWhitespaceChar(ch: string): boolean {
+  const code = ch.charCodeAt(0);
+  if (code === 0x20 || code === 0x09 || code === 0x0d || code === 0x0a || code === 0x0b || code === 0x0c) {
+    return true;
+  }
+  if (code < 0x80) {
+    return false;
+  }
+  return ch.trim().length === 0;
+}
+
+function isCssVarKeyCode(code: number): boolean {
+  return (
+    (code >= 0x41 && code <= 0x5a) || // A-Z
+    (code >= 0x61 && code <= 0x7a) || // a-z
+    (code >= 0x30 && code <= 0x39) || // 0-9
+    code === 0x2d // -
+  );
+}
+
 function parseBridgeCssVarDeclarations(cssVars?: string): Record<string, string> {
   if (!cssVars) return {};
   const out: Record<string, string> = {};
-  const declRe = /(?:^|[;\s{])(--taac-[a-z0-9-]+)\s*:\s*([^;{}<>\u0000\r\n]+);/gi;
-  let match: RegExpExecArray | null;
-  while ((match = declRe.exec(cssVars)) !== null) {
-    const key = match[1]!;
-    const val = match[2]!.trim();
-    if (!val || /[\u0000\r\n;{}<>]|url\s*\(|expression\s*\(|@import/i.test(val)) continue;
-    if (val.includes('var(--jd-')) {
-      out[key] = val;
+  const len = cssVars.length;
+  let i = 0;
+
+  while (i < len) {
+    const idx = cssVars.indexOf('--', i);
+    if (idx === -1) break;
+
+    if (idx > 0) {
+      const prev = cssVars[idx - 1]!;
+      if (prev !== ';' && prev !== '{' && !isCssWhitespaceChar(prev)) {
+        i = idx + 2;
+        continue;
+      }
+    }
+
+    if (idx + 7 >= len || cssVars.slice(idx, idx + 7).toLowerCase() !== '--taac-') {
+      i = idx + 2;
+      continue;
+    }
+
+    let keyEnd = idx + 7;
+    while (keyEnd < len && isCssVarKeyCode(cssVars.charCodeAt(keyEnd))) {
+      keyEnd++;
+    }
+    if (keyEnd === idx + 7) {
+      i = idx + 7;
+      continue;
+    }
+
+    const key = cssVars.slice(idx, keyEnd);
+    let p = keyEnd;
+    while (p < len && isCssWhitespaceChar(cssVars[p]!)) {
+      p++;
+    }
+    if (p >= len || cssVars.charCodeAt(p) !== 0x3a) {
+      i = p;
+      continue;
+    }
+    p++; // skip ':'
+    while (p < len && isCssWhitespaceChar(cssVars[p]!)) {
+      p++;
+    }
+    // If the next token starts another `--taac-` custom property declaration (e.g.
+    // malformed `--taac-bg:   \n--taac-text-primary: var(--jd-text, #111);` or
+    // inline `--taac-a: --taac-b: var(--jd-b, #000);`), rewind to `p` so the
+    // following declaration is parsed cleanly instead of being swallowed.
+    if (p + 7 < len && cssVars.slice(p, p + 7).toLowerCase() === '--taac-') {
+      i = p;
+      continue;
+    }
+
+    const valStart = p;
+    let valEnd = valStart;
+    while (valEnd < len) {
+      const c = cssVars.charCodeAt(valEnd);
+      if (
+        c === 0x3b || // ;
+        c === 0x7b || // {
+        c === 0x7d || // }
+        c === 0x3c || // <
+        c === 0x3e || // >
+        c === 0x00 ||
+        c === 0x0d ||
+        c === 0x0a
+      ) {
+        break;
+      }
+      valEnd++;
+    }
+
+    if (valEnd < len && cssVars.charCodeAt(valEnd) === 0x3b && valEnd > valStart) {
+      const val = cssVars.slice(valStart, valEnd).trim();
+      if (
+        val &&
+        !val.includes(':') &&
+        !/url\s*\(|expression\s*\(|@import/i.test(val) &&
+        val.includes('var(--jd-')
+      ) {
+        out[key] = val;
+      }
+      i = valEnd + 1;
+    } else {
+      i = valEnd < len ? valEnd + 1 : len;
     }
   }
+
   return out;
 }
 

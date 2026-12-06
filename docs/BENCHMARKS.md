@@ -8,7 +8,7 @@
 
 Measured head-to-head in [`benchmarks/world-sdk-shootout/index.ts`](../benchmarks/world-sdk-shootout/index.ts) across `50` realistic multi-tenant enterprise tools and `5` adversarial `τ-Bench` scenarios (`TAU-01..05`, comparing **out-of-the-box defaults with zero custom middleware**). Token figures in this CPU shootout are heuristic estimates (`~chars/4 est.`); live local `12B` evaluations report real `llama.cpp` tokenizer counts:
 
-| Benchmark Dimension | `J-TaaC` (`v0.4.1`) | `Hono` + `@hono/zod-openapi` | Official `@modelcontextprotocol/sdk` | Manual Zod v4 JSON Schema (OpenAI function format) | DIY Multi-Surface Glue |
+| Benchmark Dimension | `J-TaaC` (`v0.4.2`) | `Hono` + `@hono/zod-openapi` | Official `@modelcontextprotocol/sdk` | Manual Zod v4 JSON Schema (OpenAI function format) | DIY Multi-Surface Glue |
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | **Projected Surfaces from `1` Contract** | **`5`** | `2` | `1` | `1` | `1` |
 | **Boot-Time Broken-Stub Catch Rate (`50` tools)** | **`100%` (`400`)** | `0%` | `0%` | `0%` | `0%` |
@@ -65,7 +65,7 @@ Measured across `N = 4` prompts (`16` paired runs, `FS-01..FS-04`; exact Gemini 
 | **`J-Agent B1: 12B` · Control** | `0 / 4 (0.00%)` | `0 / 4 (0.00%)` | `2,245.25` | `8,249.00` | `2,876.50` tok · `267.13 s` | `20.83%` / `10.00%` / `16.30%` | `4 / 4` `0.0 B` PII · `0.0 B` WAN / `$0.00` COGS |
 | **`J-Agent B1: 12B` · Treatment** | **`3 / 4 (75.00%)` (`+75.00 pp`)** | **`1 / 4 (25.00%)`** (`FS-03`) | **`1,273` (`-43.30%`)** | `27,834.25` (`+237.4%`) | `3,698` tok · `330.32 s` (`+23.66%`) | **`75.00%` / `75.00%` / `75.00%`** | `4 / 4` `0.0 B` PII · `0.0 B` WAN / `$0.00` COGS (`FS-02`, `FS-03`, `FS-04` `100%`; `FS-01` `0%`) |
 
-> **Historical Footnote (`v0.3.0` Receipt):** The frozen `v0.3.0` artifact under `benchmarks/results/g9-goal3-paired-benchmarks/` evaluated `@j-tech/taac*` `v0.3.0` alongside archived `v0.2.0` styling tokens. Current `J-TaaC` (`v0.4.1`) ships completely standalone with brand-neutral `NEUTRAL_THEME` and zero external design-system dependency.
+> **Historical Footnote (`v0.3.0` Receipt):** The frozen `v0.3.0` artifact under `benchmarks/results/g9-goal3-paired-benchmarks/` evaluated `@j-tech/taac*` `v0.3.0` alongside archived `v0.2.0` styling tokens. Current `J-TaaC` (`v0.4.2`) ships completely standalone with brand-neutral `NEUTRAL_THEME` and zero external design-system dependency.
 
 ---
 
