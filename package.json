@@ -23,7 +23,7 @@
     "@hono/zod-openapi": "1.6.3",
     "@modelcontextprotocol/sdk": "1.32.2",
     "@types/node": "^22.0.0",
-    "hono": "4.13.17",
+    "hono": "4.13.23",
     "typescript": "^5.9.0",
     "zod": "^4.0.0"
   },
