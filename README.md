@@ -52,7 +52,7 @@ npm install @j-tech-sa/taac
 #   @j-tech-sa/taac-j-agent  — Private local UDS bridge for on-premises J-Agent
 ```
 
-> **Release Baseline:** **`v0.4.3`** · **`936` Passing Tests (`301` Suites · `911/911` workspace + `25/26` benchmark, `1` optional sibling skip, `0` failures)** · **`12 / 12` Release Gates `PASS`** (`0` pending) · **Zero Runtime Dependency on `J-Agent`** · **`0.0 B` Default WAN Egress** · **`https://github.com/J-Tech-sa/J-TaaC`**
+> **Release Baseline:** **`v0.4.4`** · **`936` Passing Tests (`301` Suites · `911/911` workspace + `25/26` benchmark, `1` optional sibling skip, `0` failures)** · **`12 / 12` Release Gates `PASS`** (`0` pending) · **Zero Runtime Dependency on `J-Agent`** · **`0.0 B` Default WAN Egress** · **`https://github.com/J-Tech-sa/J-TaaC`**
 
 ---
 
@@ -74,7 +74,7 @@ Starts an ephemeral local ZATCA Phase-2 Tags `1..9` invoice server exposing `/ui
 
 ## Why Developers Adopt @j-tech-sa/taac
 
-| What breaks without `J-TaaC` | What `1` `defineTool()` contract gives you | Verified Metric (`v0.4.3`) |
+| What breaks without `J-TaaC` | What `1` `defineTool()` contract gives you | Verified Metric (`v0.4.4`) |
 | :--- | :--- | :--- |
 | **Bloated MCP & OpenAPI prompts** burn tokens on every turn | **~90% Smaller AI Tool Payloads (`2-Tier Progressive Catalog` + `500+` AR/EN Ranker):** Send a `<= 15`-token index upfront (`< 250` tokens filtered at `500+` tools) and hydrate full schemas only when invoked | **`607` tokens** (`~chars/4 est.`) for `50` tools; **`-87.18%`** vs MCP, **`-93.29%`** vs OpenAPI over `10` turns |
 | **Multi-file glue & schema drift** across API, UI, and AI | **1 Source -> 5 Synchronized Surfaces + End-to-End Inference:** Zero-byte `InferToolMap<TTools>` generics across REST + OpenAPI 3.1.0 + Streamable HTTP/stdio MCP + React/Solid/Headless UI + `Mode 0660` UDS | **`-68.71%` fewer lines of code** (`83.3` vs `266.1` LoC); **`7/7 (100%)`** 5-surface `Pass@1` vs `0/7` DIY |
