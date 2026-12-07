@@ -712,9 +712,9 @@ async function runPartBExternalConsumerSmoke(): Promise<ExternalConsumerSmokeRes
       dependencies: {
         '@j-tech-sa/taac': 'file:../../../J-TaaC/.tarballs/j-tech-sa-taac.tgz',
         '@j-tech-sa/taac-ui': 'file:../../../J-TaaC/.tarballs/j-tech-sa-taac-ui.tgz',
-        react: '19.3.0',
-        'react-dom': '19.3.0',
-        'solid-js': '1.9.18',
+        react: '19.3.1',
+        'react-dom': '19.3.1',
+        'solid-js': '1.9.20',
         zod: '4.6.7',
       },
     };

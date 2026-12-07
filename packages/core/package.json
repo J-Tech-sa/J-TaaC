@@ -1,6 +1,6 @@
 {
   "name": "@j-tech-sa/taac",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "description": "J-Tech Tools-as-a-Core (J-TaaC) — Sovereign AI-Ready Application SDK & Reversible Tool Runtime Core",
   "author": "J-Tech (Saudi Arabia)",
   "type": "module",

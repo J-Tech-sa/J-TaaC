@@ -323,12 +323,12 @@ function runCleanRoomConsumerTypecheck() {
       type: 'module',
       dependencies: tarballOverrides,
       devDependencies: {
-        '@types/node': '22.20.5',
-        '@types/react': '19.3.0',
+        '@types/node': '22.20.7',
+        '@types/react': '19.3.3',
         '@types/react-dom': '19.3.0',
-        react: '19.3.0',
-        'react-dom': '19.3.0',
-        'solid-js': '1.9.18',
+        react: '19.3.1',
+        'react-dom': '19.3.1',
+        'solid-js': '1.9.20',
       },
     };
     fs.writeFileSync(

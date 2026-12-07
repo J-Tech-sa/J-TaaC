@@ -6,6 +6,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
+## [0.4.4] — 2026-12-07 — Canonical Apache-2.0 `LICENSE`, Package README Parity & SolidJS Peer/Offline Alignment
+
+### Licensing, Documentation & Compatibility
+- **Canonical Full `Apache-2.0` `LICENSE` (`11,357 B`) Across All `5` npm Tarballs:** Republished `@j-tech-sa/taac`, `@j-tech-sa/taac-http`, `@j-tech-sa/taac-mcp`, `@j-tech-sa/taac-ui`, and `@j-tech-sa/taac-j-agent` carrying the full canonical `11,357 B` Apache License 2.0 text (`sha256: c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4`) across all packed `package/LICENSE` entries.
+- **Package README & Bilingual Documentation Parity:** Shipped clean `@j-tech-sa/decision-taac` references inside `@j-tech-sa/taac`'s published `README.md` alongside reconciled English and Arabic npm installation documentation.
+- **SolidJS Peer Range & Clean-Room Offline Smoke Alignment:** Restored `@j-tech-sa/taac-ui` `peerDependencies["solid-js"]` to `"^1.9.0"` (preserving `1.9.0..1.9.19` compatibility while keeping `devDependencies["solid-js"]` at `"^1.9.20"`) and aligned clean-room tarball smoke/benchmark dependency pins (`@types/node 22.20.7`, `@types/react 19.3.3`, `@types/react-dom 19.3.0`, `react/react-dom 19.3.1`, `solid-js 1.9.20`) with `pnpm-lock.yaml` so `--offline` verification passes with zero peer warnings.
+
+### Verified Metrics (`v0.4.4`)
+- **Tests:** `936 / 937` (`936` passing, `1` optional sibling skip, `0` failures) across `301` suites (`911 / 292` workspace + `25 / 26` across `9` benchmark suites).
+- **Release Tarballs (`Apache-2.0`):** `5 / 5` tarballs totaling `355,474 B` (`0` `.map` files).
+
+---
+
 ## [0.4.3] — 2026-12-07 — npm Organization Scope Alignment (`@j-tech-sa/taac*`)
 
 ### Packaging & Ecosystem Alignment
