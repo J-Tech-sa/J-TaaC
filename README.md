@@ -303,7 +303,7 @@ Reproduced from [`benchmarks/world-sdk-shootout/index.ts`](benchmarks/world-sdk-
 | Project | Role & License | Repository |
 | :--- | :--- | :--- |
 | **`J-TaaC`** (`@j-tech-sa/taac*`) | Sovereign AI-ready application SDK & reversible 5-surface tool runtime (`Apache-2.0`) | [`https://github.com/J-Tech-sa/J-TaaC`](https://github.com/J-Tech-sa/J-TaaC) |
-| **`J-Decision`** (`@j-tech/decision*`) | Calibrated bilingual EN/AR decision control plane; pairs optionally with `J-TaaC` via `@j-tech/decision-taac` for deterministic PDPL/ZATCA/NCA risk gating (`Apache-2.0`) | [`https://github.com/J-Tech-sa/J-Decision`](https://github.com/J-Tech-sa/J-Decision) |
+| **`J-Decision`** (`@j-tech-sa/decision*`) | Calibrated bilingual EN/AR decision control plane; pairs optionally with `J-TaaC` via `@j-tech-sa/decision-taac` for deterministic PDPL/ZATCA/NCA risk gating (`Apache-2.0`) | [`https://github.com/J-Tech-sa/J-Decision`](https://github.com/J-Tech-sa/J-Decision) |
 | **`J-Agent`** *(Optional On-Premises Organism)* | Sovereign local agent runtime connecting directly to `J-TaaC` over Mode `0660` UDS for `0.0 B` WAN & `$0.00` token COGS | [`J-Tech` (Saudi Arabia) — starify.thej.sa](https://starify.thej.sa/) |
 
 ---
