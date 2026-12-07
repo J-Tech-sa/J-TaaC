@@ -251,7 +251,7 @@ export const runtime = createRuntime({
 | المشروع | الدور والترخيص | المستودع |
 | :--- | :--- | :--- |
 | **`J-TaaC`** (`@j-tech-sa/taac*`) | حزمة تطوير تطبيقات سيادية وعقد أدوات قابل للتراجع عبر 5 واجهات (`Apache-2.0`) | [`https://github.com/J-Tech-sa/J-TaaC`](https://github.com/J-Tech-sa/J-TaaC) |
-| **`J-Decision`** (`@j-tech/decision*`) | طبقة تحكم ومعايرة سيادية للقرارات باللغتين العربية والإنجليزية؛ تتكامل اختيارياً عبر `@j-tech/decision-taac` لبوابات المخاطر والحوكمة (`Apache-2.0`) | [`https://github.com/J-Tech-sa/J-Decision`](https://github.com/J-Tech-sa/J-Decision) |
+| **`J-Decision`** (`@j-tech-sa/decision*`) | طبقة تحكم ومعايرة سيادية للقرارات باللغتين العربية والإنجليزية؛ تتكامل اختيارياً عبر `@j-tech-sa/decision-taac` لبوابات المخاطر والحوكمة (`Apache-2.0`) | [`https://github.com/J-Tech-sa/J-Decision`](https://github.com/J-Tech-sa/J-Decision) |
 | **`J-Agent`** *(منظومة محلية اختيارية)* | وكيل سيادي على الخوادم الخاصة يتصل مباشرةً بـ `J-TaaC` عبر مقابس `Mode 0660 UDS` بخروج شبكي `0.0 B` وتكلفة رموز `$0.00` | [`J-Tech` (المملكة العربية السعودية) — starify.thej.sa](https://starify.thej.sa/) |
 
 ---
