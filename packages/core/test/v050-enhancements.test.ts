@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * J-TaaC v0.5.0 Cyber Enhancements & Re-Entrancy Hardening Suite
+ * J-TaaC v0.5.0 Enhancements & PDPL Re-Entrancy Hardening Suite
  *
  * Covers:
- * - T1 (FRIC-M0-06): Per-loop non-shared pii_ref regex fixing re-entrancy infinite loop in scrubFreeTextPii
- * - T3 (FRIC-M0-04): Step-up confirmation enforcement on sensitive `mutates: false` tools
- * - T4 (FRIC-M0-04): Always-on AWS/JWT scrubbers, opt-in CYBER_INDICATOR_PII_PATTERNS, and DryRunReceipt.blastRadius
+ * - Per-loop non-shared pii_ref regex fixing re-entrancy infinite loop in scrubFreeTextPii
+ * - Step-up confirmation enforcement on sensitive `mutates: false` tools
+ * - Always-on AWS/JWT scrubbers, opt-in CYBER_INDICATOR_PII_PATTERNS, and DryRunReceipt.blastRadius
  */
 
 import { describe, it } from 'node:test';
@@ -46,20 +46,20 @@ import {
 
 function makeContext(overrides?: Partial<ToolContext>): ToolContext {
   return {
-    tenantId: 'tenant-cyber-01',
-    callerId: 'analyst-01',
+    tenantId: 'tenant-ops-01',
+    callerId: 'operator-01',
     callerRole: 'team',
     idempotencyKey: `idem-${Math.random().toString(36).slice(2)}`,
     ports: {},
-    computeStateHash: async () => 'state-hash-cyber-01',
+    computeStateHash: async () => 'state-hash-ops-01',
     nowIso: () => '2026-12-12T10:00:00.000Z',
     nowMs: () => 1_797_069_600_000,
     ...overrides,
   };
 }
 
-describe('J-TaaC v0.5.0 Core Cyber Enhancements & Re-Entrancy Fix', () => {
-  describe('T1 (FRIC-M0-06): scrubFreeTextPii Re-Entrancy Safety', () => {
+describe('J-TaaC v0.5.0 Core Enhancements & Re-Entrancy Fix', () => {
+  describe('PDPL scrubFreeTextPii Re-Entrancy Safety', () => {
     it('handles mixed vault-registered PII, existing pii_ref handles, and >= 2 free-text PII patterns without RangeError', () => {
       const vault = new PiiSessionVault('v050-reentrancy-secret-32-bytes!!');
       const tenantId = 'tenant-reentrancy';
@@ -76,7 +76,7 @@ describe('J-TaaC v0.5.0 Core Cyber Enhancements & Re-Entrancy Fix', () => {
         `Pre=${rawId}`,
         `Existing=${existingHandle}`,
         `Iban=${rawIban}`,
-        `Email=soc.lead@j-tech.sa`,
+        `Email=ops.lead@j-tech.sa`,
         `Phone=0551234567`,
         `Card=4111-2222-3333-1234`,
         `Aws=AKIAIOSFODNN7EXAMPLE`,
@@ -94,7 +94,7 @@ describe('J-TaaC v0.5.0 Core Cyber Enhancements & Re-Entrancy Fix', () => {
       for (const secret of [
         rawId,
         rawIban,
-        'soc.lead@j-tech.sa',
+        'ops.lead@j-tech.sa',
         '0551234567',
         '4111-2222-3333-1234',
         'AKIAIOSFODNN7EXAMPLE',
@@ -120,7 +120,7 @@ describe('J-TaaC v0.5.0 Core Cyber Enhancements & Re-Entrancy Fix', () => {
         rawId,
         rawIban,
         '2011223344',
-        'soc.lead@j-tech.sa',
+        'ops.lead@j-tech.sa',
         '0551234567',
         '4111-2222-3333-1234',
         'AKIAIOSFODNN7EXAMPLE',
@@ -131,7 +131,7 @@ describe('J-TaaC v0.5.0 Core Cyber Enhancements & Re-Entrancy Fix', () => {
       }
       assert.ok(humanScrubbed.includes('1******432'));
       assert.ok(humanScrubbed.includes('2******344'));
-      assert.ok(humanScrubbed.includes('s***@j-tech.sa'));
+      assert.ok(humanScrubbed.includes('o***@j-tech.sa'));
       assert.ok(humanScrubbed.includes('AKIA************MPLE'));
       assert.ok(humanScrubbed.includes('eyJ***.***.***sw5c'));
 
@@ -146,7 +146,7 @@ describe('J-TaaC v0.5.0 Core Cyber Enhancements & Re-Entrancy Fix', () => {
     });
   });
 
-  describe('T3 (FRIC-M0-04): Step-Up Enforcement on Sensitive mutates: false Tools', () => {
+  describe('Step-Up Enforcement on Sensitive mutates: false Tools', () => {
     it('enforces requiresStepUp on read-only tools across auditor, user, and team floors without requiring dryRunApprovalToken or writing UndoLedger', async () => {
       let executions = 0;
 
@@ -374,13 +374,13 @@ describe('J-TaaC v0.5.0 Core Cyber Enhancements & Re-Entrancy Fix', () => {
     });
   });
 
-  describe('T4 (FRIC-M0-04): Cyber PII Recognizers & DryRunReceipt.blastRadius', () => {
+  describe('Credential & Network-Indicator PII Recognizers & DryRunReceipt.blastRadius', () => {
     it('scrubs aws_access_key and jwt_bearer by default while keeping ipv4_public and mac_address strictly opt-in', () => {
       assert.strictEqual(CYBER_INDICATOR_PII_PATTERNS, nodeCyberPatterns);
       assert.strictEqual(scrubFreeTextPii, nodeScrubFreeTextPii);
 
-      const vault = new PiiSessionVault('v050-cyber-pii-secret-32-bytes!!');
-      const tenantId = 'tenant-soc';
+      const vault = new PiiSessionVault('v050-indicator-pii-secret-32b!!');
+      const tenantId = 'tenant-ops';
       const jwt =
         'eyJhbGciOiJIUzI1NiJ9.eyJ1c2VySWQiOiIxMjM0NTY3ODkwIn0.dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk';
       const awsKey = 'AKIAIOSFODNN7EXAMPLE';
@@ -395,7 +395,7 @@ describe('J-TaaC v0.5.0 Core Cyber Enhancements & Re-Entrancy Fix', () => {
 
       const msg = `aws=${awsKey} sts=${asiaKey} jwt=${jwt} src=${publicIp} gw=${publicIp172} peer=${publicIp100} mac=${macColon},${macDash} ${nonPublic}`;
 
-      // Default vault & call: AWS + JWT scrubbed; public IPs and MACs preserved for SOC target queries
+      // Default vault & call: AWS + JWT scrubbed; public IPs and MACs preserved for operational target queries
       const defaultAi = scrubFreeTextPii(msg, vault, 'ai', tenantId);
       assert.equal(defaultAi.includes(awsKey), false);
       assert.equal(defaultAi.includes(asiaKey), false);
@@ -457,7 +457,7 @@ describe('J-TaaC v0.5.0 Core Cyber Enhancements & Re-Entrancy Fix', () => {
       assert.equal(vault.fallbackCategoryMask('jwt_bearer'), 'eyJ***.***.***0000');
 
       const uiTool = defineTool({
-        id: 'cyber.inspectIndicators',
+        id: 'ops.inspectIndicators',
         version: '1.0.0',
         summary: 'Inspect network indicator',
         mutates: false,
@@ -475,6 +475,41 @@ describe('J-TaaC v0.5.0 Core Cyber Enhancements & Re-Entrancy Fix', () => {
       assert.equal(formDesc.fields[1]?.maskedPlaceholder, '00:**:**:**:**:5E');
       assert.equal(formDesc.fields[2]?.maskedPlaceholder, 'AKIA************MPLE');
       assert.equal(formDesc.fields[3]?.maskedPlaceholder, 'eyJ***.***.***5678');
+
+      // Sentence-ending period regression check: public IPv4 at end of sentence is scrubbed while OIDs & hostnames stay intact
+      const freshIndicatorVault = new PiiSessionVault({
+        sessionSecret: 'v050-ipv4-sentence-end-secret32!',
+        includeCyberIndicators: true,
+      });
+      const sentenceAi = scrubFreeTextPii(
+        'Blocked attacker 8.8.8.8.',
+        freshIndicatorVault,
+        'ai',
+        tenantId
+      );
+      assert.equal(sentenceAi.includes('8.8.8.8'), false);
+      assert.match(sentenceAi, /^Blocked attacker pii_ref:[a-f0-9]{16}\.$/);
+
+      const sentenceHuman = scrubFreeTextPii(
+        'Blocked attacker 8.8.8.8.',
+        freshIndicatorVault,
+        'human',
+        tenantId
+      );
+      assert.equal(sentenceHuman, 'Blocked attacker 8.***.***.8.');
+
+      const freshBoundaryVault = new PiiSessionVault({
+        sessionSecret: 'v050-ipv4-boundary-secret-32b!!',
+        includeCyberIndicators: true,
+      });
+      assert.equal(
+        scrubFreeTextPii('OID 1.2.3.4.5', freshBoundaryVault, 'ai', tenantId),
+        'OID 1.2.3.4.5'
+      );
+      assert.equal(
+        scrubFreeTextPii('8.8.8.8.example', freshBoundaryVault, 'ai', tenantId),
+        '8.8.8.8.example'
+      );
     });
 
     it('processes 40,000-char adversarial AWS, JWT, IPv4, and MAC payloads in linear time (< 25 ms)', () => {
@@ -504,9 +539,9 @@ describe('J-TaaC v0.5.0 Core Cyber Enhancements & Re-Entrancy Fix', () => {
 
     it('preserves and PII-scrubs DryRunReceipt.blastRadius across dryRunTool and scrubDryRunReceipt', async () => {
       const isolateHost = defineTool({
-        id: 'edr.isolateSubnetHost',
+        id: 'network.isolateEndpoint',
         version: '1.0.0',
-        summary: 'Isolate compromised host',
+        summary: 'Isolate endpoint host',
         mutates: true,
         policy: { minRole: 'team', riskLevel: 'critical' },
         input: z.object({ hostId: z.string(), ownerEmail: pii(z.string(), { category: 'email' }) }),
@@ -551,12 +586,12 @@ describe('J-TaaC v0.5.0 Core Cyber Enhancements & Re-Entrancy Fix', () => {
       const aiReceipt = await runtime.dryRun(
         isolateHost.id,
         makeContext({ recipient: 'ai' }),
-        { hostId: 'srv-01', ownerEmail: 'soc@j-tech.sa' }
+        { hostId: 'srv-01', ownerEmail: 'ops@j-tech.sa' }
       );
       assert.equal(aiReceipt.blastRadius?.scope, 'subnet');
       assert.equal(aiReceipt.blastRadius?.estimatedImpactCount, 12);
       assert.equal(aiReceipt.blastRadius?.criticality, 'tier0');
-      assert.equal(aiReceipt.blastRadius?.summary?.includes('soc@j-tech.sa'), false);
+      assert.equal(aiReceipt.blastRadius?.summary?.includes('ops@j-tech.sa'), false);
       assert.equal(aiReceipt.blastRadius?.summary?.includes('AKIAIOSFODNN7EXAMPLE'), false);
 
       const humanReceipt = scrubDryRunReceipt(
@@ -569,16 +604,16 @@ describe('J-TaaC v0.5.0 Core Cyber Enhancements & Re-Entrancy Fix', () => {
             scope: 'principal',
             estimatedImpactCount: 3,
             criticality: 'high',
-            summary: 'Revoke access for soc@j-tech.sa',
+            summary: 'Revoke access for ops@j-tech.sa',
           },
         },
         vault,
         'human',
         isolateHost,
-        'tenant-cyber-01'
+        'tenant-ops-01'
       );
-      assert.equal(humanReceipt.blastRadius?.summary?.includes('soc@j-tech.sa'), false);
-      assert.ok(humanReceipt.blastRadius?.summary?.includes('s***@j-tech.sa'));
+      assert.equal(humanReceipt.blastRadius?.summary?.includes('ops@j-tech.sa'), false);
+      assert.ok(humanReceipt.blastRadius?.summary?.includes('o***@j-tech.sa'));
     });
   });
 });

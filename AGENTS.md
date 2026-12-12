@@ -22,14 +22,14 @@ Every AI coding agent (including **`J-Agent`**, Claude Code, Cursor, Antigravity
 
 ### Verification Commands (Run Sequentially)
 
-| Command | Scope | Verified Baseline (`v0.4.4`) |
+| Command | Scope | Verified Baseline (`v0.5.0`) |
 | :--- | :--- | :--- |
 | `pnpm verify:gates` | Permissive licensing, supply-chain lockfile integrity, non-PRC origin, brand & hygiene checks | `PASS` (`0` violations) |
 | `pnpm build` | Build all `5` packages (`dist/`, `0` `.map` files) and reference example | `exit 0` |
 | `pnpm typecheck` | Strict TypeScript typecheck across all workspaces | `exit 0` |
-| `pnpm pack:release` | Emit & audit clean `dist/`-only `.tgz` archives into `.tarballs/` | `5 / 5` tarballs (`355,474 B`, `0` `.map`) |
-| `pnpm --workspace-concurrency=1 -r test` | Unit & integration tests across all `5` packages and `examples/zatca-invoice-slice` | `911 / 911` passing (`292` suites) |
-| `node --test --test-concurrency=1 'benchmarks/test/**/*.test.ts'` | CPU release-gate, supply-chain, shootout & artifact integrity test suites | `25` passing (`26` total, `1` optional sibling skip, `0` fail, `9` suites; `936 / 937` combined) |
+| `pnpm pack:release` | Emit & audit clean `dist/`-only `.tgz` archives into `.tarballs/` | `5 / 5` tarballs (`375,550 B`, `0` `.map`) |
+| `pnpm --workspace-concurrency=1 -r test` | Unit & integration tests across all `5` packages and `examples/zatca-invoice-slice` | `924 / 924` passing (`298` suites) |
+| `node --test --test-concurrency=1 'benchmarks/test/**/*.test.ts'` | CPU release-gate, supply-chain, shootout & artifact integrity test suites | `25` passing (`26` total, `1` optional sibling skip, `0` fail, `9` suites; `949 / 950` combined across `307` suites) |
 | `node benchmarks/run-cpu-gates.ts && node benchmarks/world-sdk-shootout/index.ts` | Deterministic CPU release-gate verification & 50-tool SDK comparison (`TAU-01..05`) | `12 / 12` gates `PASS`; `allInvariantsPassed: true` |
 
 ### Hard Guardrails
@@ -71,12 +71,12 @@ Every AI coding agent (including **`J-Agent`**, Claude Code, Cursor, Antigravity
 ## Standard 4 — Reversibility & Regulatory Safety First (`dryRun` → `execute` → `undo`)
 
 1. **Tri-Phase Mutation Safety:** Every state-mutating tool (`mutates: true`) MUST implement:
-   - `dryRun(input, ctx)`: Computes and returns a structured, side-effect-free `DryRunReceipt` (`canExecute`, `preconditionStateHash`, `diff`, `affectedRecords`, `riskLevel`, `reversible`) without committing permanent state.
-   - `execute(input, ctx)`: Verifies single-use `dryRunApprovalToken` and state hash (aborting with `409 ERR_DRYRUN_STATE_DRIFT` on concurrent drift), commits transactionally, and emits a cryptographic `UndoToken` + `ExecutionReceipt`.
+   - `dryRun(input, ctx)`: Computes and returns a structured, side-effect-free `DryRunReceipt` (`canExecute`, `preconditionStateHash`, `diff`, `affectedRecords`, `riskLevel`, `reversible`, optional `blastRadius`) without committing permanent state.
+   - `execute(input, ctx)`: Verifies single-use `dryRunApprovalToken` and state hash (aborting with `409 ERR_DRYRUN_STATE_DRIFT` on concurrent drift), enforces `requiresStepUp` on both mutating and sensitive non-mutating (`mutates: false`) tools, commits transactionally, and emits a cryptographic `UndoToken` + `ExecutionReceipt` (mutating tools only).
    - `undo(undoPayload, ctx)`: Deterministically reverses the mutation (or executes the compensating transaction, e.g., credit note / reversal entry), UNLESS the tool explicitly declares `irreversibleReason` (which escalates policy to explicit confirmation). Multi-tool turns (`runtime.createTransaction()` / `runtime.withTransaction()`) emit a composite `groupUndoToken` (`grp_undo_...`) that rolls back committed steps in strict `LIFO` order (`N -> ... -> 1`) on mid-chain failure or 1-click turn undo with `0.0 B` raw PII persisted in the ledger.
 2. **Built-In Regulatory Primitives:**
    - **NCA ECC-2:2024 4-Tier RBAC:** Enforce `admin > team > user > auditor` (`auditor` is strictly read/dry-run only; mutating calls from `auditor` fail closed with `403 ERR_RBAC_DENIED`).
-   - **Saudi PDPL Article 29 Field-Level Privacy:** Schema fields wrapped with `pii()` (`national_id`, `iqama`, `saudi_iban`, `phone`, `email`, `secret`) and free text scrubbed via `scrubFreeTextPii()` MUST be masked (`human` surfaces) or tokenized into `pii_ref:<16hex>` (`ai`/`mcp`/`uds` surfaces) *before* payloads reach any LLM context, MCP client, error response, or SQLite WAL log.
+   - **Saudi PDPL Article 29 Field-Level Privacy:** Schema fields wrapped with `pii()` (`national_id`, `iqama`, `saudi_iban`, `phone`, `email`, `secret`, `zatca_tin`, `credit_card`, `aws_access_key`, `jwt_bearer`, `ipv4_public`, `mac_address`) and free text scrubbed via re-entrancy-safe `scrubFreeTextPii()` (with always-on AWS/JWT and opt-in `includeCyberIndicators` network-indicator recognizers) MUST be masked (`human` surfaces) or tokenized into `pii_ref:<16hex>` (`ai`/`mcp`/`uds` surfaces) *before* payloads reach any LLM context, MCP client, error response, or SQLite WAL log.
 
 ---
 
@@ -98,7 +98,7 @@ Every AI coding agent (including **`J-Agent`**, Claude Code, Cursor, Antigravity
 
 ## Standard 7 — Standalone First, `J-Agent` Ready by Design
 
-1. **`J-TaaC` Stands On Its Own (`v0.4.4` · `936 / 937` Passing Across `301` Suites):** All `5` packages (`packages/core`, `packages/adapter-http`, `packages/adapter-mcp`, `packages/adapter-ui`, `packages/adapter-j-agent`, emitted across `5 / 5` clean `.tgz` archives totaling `355,474 B`) and `examples/zatca-invoice-slice` MUST build and run full production web/API/MCP/UDS workloads with **zero** runtime or package dependency on `J-Agent` or external design-system packages (`1` optional sibling test cleanly skips in standalone mode).
+1. **`J-TaaC` Stands On Its Own (`v0.5.0` · `949 / 950` Passing Across `307` Suites):** All `5` packages (`packages/core`, `packages/adapter-http`, `packages/adapter-mcp`, `packages/adapter-ui`, `packages/adapter-j-agent`, emitted across `5 / 5` clean `.tgz` archives totaling `375,550 B`) and `examples/zatca-invoice-slice` MUST build and run full production web/API/MCP/UDS workloads with **zero** runtime or package dependency on `J-Agent` or external design-system packages (`1` optional sibling test cleanly skips in standalone mode).
 2. **Native `J-Agent` UDS Bridge (`@j-tech-sa/taac-j-agent`):** Exposes the exact same `runtime` over Mode `0660` Unix Domain Sockets (`RFC 8785` JCS + constant-time `crypto.timingSafeEqual` `HMAC-SHA256`), supporting rolling `previousSecrets` key rotation, multi-tool `TransactionScope` rollbacks, cooperative cancellation, `ToolRouterPort`, and zero-residue Clean Eject.
 
 ---
@@ -107,4 +107,4 @@ Every AI coding agent (including **`J-Agent`**, Claude Code, Cursor, Antigravity
 
 1. **English Latin Letters Rule:** **`J-Tech`**, **`J-TaaC`**, **`J-Decision`**, **`J-Agent`**, and **`J-Star`** MUST ALWAYS be written in **English Latin letters** across English, Arabic, documentation, comments, UI labels, receipts, and logs (`0` Arabic phonetic transliterations).
 2. **Brand-Neutral Default Out-of-the-Box Theme (`NEUTRAL_THEME` = `DEFAULT_TAAC_THEME`):** `@j-tech-sa/taac-ui` ships brand-neutral `NEUTRAL_THEME` as `DEFAULT_TAAC_THEME` (clean light `70 / 20 / 10` hierarchy, WCAG AA contrast, offline system fonts) alongside `NEUTRAL_DARK_THEME` (`PRESET_THEMES = { neutral, 'neutral-dark', jtech, 'jtech-light' }`). `JTECH_THEME` (*Alexandria Dark Glass*), `JTECH_LIGHT_THEME`, and `JTECH_CSS_VARS` are strictly opt-in presets, never forced on adopters.
-3. **Zero-Coupling `--taac-*` / `--jd-*` CSS Bridge, Zero External CDN & Accessibility Discipline:** `toTaacThemeCssVars()` (`DEFAULT_TAAC_CSS_VARS`) emits semantic `--taac-*` custom properties reading `var(--jd-*, <fallback>)` so host applications defining `--jd-*` CSS custom properties automatically inherit surfaces, brand accents, typography, `44px` touch targets, `:focus-visible` outlines, and RTL direction (`dir?: 'ltr' | 'rtl'` with `pre`/`code` LTR isolation) with **`0` external design-system package dependency**. External CDN font/icon requests (`0.0 B` unintended WAN), global key-event listeners, and keyboard-shortcut HTML tags are strictly forbidden.
+3. **Zero-Coupling `--taac-*` / `--jd-*` CSS Bridge, Strict-CSP Class Mode, Zero External CDN & Accessibility Discipline:** `toTaacThemeCssVars()` (`DEFAULT_TAAC_CSS_VARS`) emits semantic `--taac-*` custom properties reading `var(--jd-*, <fallback>)` so host applications defining `--jd-*` CSS custom properties automatically inherit surfaces, brand accents, typography, `44px` touch targets, `:focus-visible` outlines, and RTL direction (`dir?: 'ltr' | 'rtl'` with `pre`/`code` LTR isolation) with **`0` external design-system package dependency**, while `stylingMode: 'classes'` + `toTaacUiStylesheet()` / `TAAC_UI_COMPONENT_CSS` renders static `.taac-*` classes with `0` inline `style=` attributes for strict CSP (`style-src 'self'; style-src-attr 'none'`). External CDN font/icon requests (`0.0 B` unintended WAN), global key-event listeners, and keyboard-shortcut HTML tags are strictly forbidden.

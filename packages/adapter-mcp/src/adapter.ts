@@ -59,7 +59,9 @@ export function createMcpAdapter(runtime: Runtime<any>, options?: McpAdapterOpti
     options?.piiVault ??
     runtime.piiVault ??
     new PiiSessionVault(runtime.systemSecret ?? generateCsprngId('mcp-vault'));
-  const dryRunCache = createMcpDryRunReceiptCache();
+  const cacheNow =
+    options?.nowMs ?? (runtime as unknown as { nowMs?: () => number }).nowMs ?? Date.now;
+  const dryRunCache = createMcpDryRunReceiptCache(512, 300_000, cacheNow);
   if (enableResources) {
     registerMcpResources(server, runtime, options, piiVault);
   }
@@ -177,6 +179,13 @@ export function createMcpAdapter(runtime: Runtime<any>, options?: McpAdapterOpti
         });
         await maybeElicitLaw4Confirmation(server, options, tool, context, cleanInput, extra?.signal, piiVault, runtime, extra?.requestId, cachedDryRun);
         const receipt = await runtime.execute(toolId, context, cleanInput, { recipient: context.recipient, dryRunApprovalToken, piiVault });
+        dryRunCache.consume({
+          tenantId: context.tenantId,
+          callerId: context.callerId,
+          toolId: tool.id,
+          dryRunApprovalToken,
+          input: cleanInput,
+        });
         return { content: [{ type: 'text', text: JSON.stringify(receipt, null, 2) }], isError: false };
       }
 
@@ -208,6 +217,13 @@ export function createMcpAdapter(runtime: Runtime<any>, options?: McpAdapterOpti
       });
       await maybeElicitLaw4Confirmation(server, options, tool, context, cleanInput, extra?.signal, piiVault, runtime, extra?.requestId, cachedDryRun);
       const receipt = await runtime.execute(tool.id, context, cleanInput, { recipient: context.recipient, dryRunApprovalToken: context.dryRunApprovalToken, piiVault });
+      dryRunCache.consume({
+        tenantId: context.tenantId,
+        callerId: context.callerId,
+        toolId: tool.id,
+        dryRunApprovalToken: context.dryRunApprovalToken,
+        input: cleanInput,
+      });
       return { content: [{ type: 'text', text: JSON.stringify(receipt, null, 2) }], isError: false };
     } catch (err: unknown) {
       return formatMcpError(err, piiVault, resolvedTenantId, resolvedCreds);

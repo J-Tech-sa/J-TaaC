@@ -10,8 +10,8 @@
 
 | Version | Security Support | Release State |
 | :--- | :--- | :--- |
-| **`0.4.x`** | Supported | Current release baseline (`Apache-2.0`) |
-| **`< 0.4.0`** | Unsupported | Upgrade to `0.4.x` |
+| **`0.5.x`** | Supported | Current release baseline (`Apache-2.0`) |
+| **`< 0.5.0`** | Unsupported | Upgrade to `0.5.x` |
 
 ---
 
@@ -58,7 +58,7 @@ Report suspected vulnerabilities privately using one of the following channels:
 ### Core Security Invariants & Mitigations
 
 1. **Saudi PDPL Article 29 (`0.0 B` Raw PII Guarantee):**
-   - Fields annotated with `pii()` and free text passed through `scrubFreeTextPii()` are masked (`human` surfaces) or replaced with session-bound `pii_ref:<16hex>` handles (`ai`, `mcp`, `uds` surfaces) before reaching LLM prompts, HTTP/MCP/UDS responses, error messages, telemetry spans, or `SqliteWalUndoLedger` disk rows.
+   - Fields annotated with `pii()` and free text passed through `scrubFreeTextPii()` (using per-loop stateless `RegExp` instances free of nested `/g` `lastIndex` re-entrancy hazards) are masked (`human` surfaces) or replaced with session-bound `pii_ref:<16hex>` handles (`ai`, `mcp`, `uds` surfaces) before reaching LLM prompts, HTTP/MCP/UDS responses, error messages, telemetry spans, or `SqliteWalUndoLedger` disk rows. Always-on free-text recognizers also scrub AWS access keys (`aws_access_key`) and JWT bearer tokens (`jwt_bearer`), while opt-in `CYBER_INDICATOR_PII_PATTERNS` (`includeCyberIndicators: true`) scrub public IPv4 addresses (including sentence-final tokens) and MAC addresses.
    - `PiiSessionVault` partitions cache keys and HMAC handle derivation by `tenantId` (`0` cross-tenant detokenization) and detokenizes inbound `pii_ref:<16hex>` handles strictly in process RAM before Zod / Standard Schema validation.
 2. **NCA ECC-2:2024 4-Tier RBAC & Claim Verification:**
    - Enforces strict role hierarchy (`admin: 40 > team: 30 > user: 20 > auditor: 15`) backed by null-prototype lookup (`Object.hasOwn`).
@@ -66,7 +66,7 @@ Report suspected vulnerabilities privately using one of the following channels:
    - Unverified `x-caller-*` headers, body claims, and `recipient: 'human'` requests from unverified AI/MCP callers fail closed (`403 ERR_RBAC_DENIED`) unless authoritative identity is bound via `contextFactory` (never enable `allowUnverifiedClaimsForDev` in production).
 3. **TOCTOU State-Drift Lock & Escalation Gates:**
    - `dryRunApprovalToken` binds `HMAC-SHA256` over RFC 8785 JCS of `(tenantId, callerId, toolId, inputHash, preconditionStateHash, expiresAtUnixMs)`. Concurrent record drift aborts with `409 ERR_DRYRUN_STATE_DRIFT`.
-   - Mutating `execute()` records a single-use `UndoToken` (`409 ERR_ALREADY_UNDONE` on replay); multi-tool `TransactionScope` sagas issue `groupUndoToken` (`grp_undo_...`) with `LIFO` rollback; high-risk tools enforce `requiresStepUp` and `irreversibleReason` supervisor confirmation.
+   - Mutating `execute()` records a single-use `UndoToken` (`409 ERR_ALREADY_UNDONE` on replay); multi-tool `TransactionScope` sagas issue `groupUndoToken` (`grp_undo_...`) with `LIFO` rollback; high-risk tools enforce `requiresStepUp` (on both mutating and sensitive non-mutating `mutates: false` tools) and `irreversibleReason` supervisor confirmation, with PDPL/credential scrubbing across `DryRunReceipt.blastRadius` and a bounded TTL, SHA-256-keyed MCP dry-run receipt cache that evicts on execution.
 4. **Mode `0660` UDS Bridge Security (`@j-tech-sa/taac-j-agent`):**
    - Uses `XDG_RUNTIME_DIR` or a per-UID `0700` directory verified via `fs.lstatSync()` (rejecting symlinks/foreign ownership) before binding Mode `0660` sockets (`4 MB` `ERR_FRAME_OVERFLOW` NDJSON cap).
    - Verifies both flat and nested `v: 1` `CompatibleSessionEnvelope` frames via `RFC 8785` JCS + constant-time `crypto.timingSafeEqual` `HMAC-SHA256`, `<= 60s` max TTL (`5s` skew tolerance), and fail-closed `NonceReplayCache` (`403 ERR_REPLAYED_NONCE` / `429 ERR_NONCE_CACHE_SATURATED`).
@@ -89,6 +89,7 @@ Report suspected vulnerabilities privately using one of the following channels:
 9. **Example Dev `/ui` Cookie Session Scoping vs. Fail-Closed Production `contextFactory`:**
    - When `startZatcaUnifiedServer()` in `examples/zatca-invoice-slice` runs without a custom `httpContextFactory` (`enableUiSessionAuth !== false`), `GET /`, `GET /ui`, and `GET /dashboard` issue an `HttpOnly; SameSite=Lax; Path=/` cookie (`taac_ui_session`) signed with `HMAC-SHA256` (`systemSecret`) and bound to a per-boot `uiSessionNonce`, rejecting `Sec-Fetch-Site: cross-site` and non-matching `Origin` headers while keeping `allowUnverifiedClaimsForDev: false`.
    - Supplying an explicit `httpContextFactory` disables the example `/ui` dev cookie automatically (`uiSessionAuthEnabled = false`). Production deployments must never ship the example dev cookie or `allowUnverifiedClaimsForDev: true`, and must bind authoritative `contextFactory` (`httpContextFactory` / `mcpContextFactory`) handlers that verify signed Bearer tokens or server-side `HttpOnly` sessions and fail closed (`403 ERR_RBAC_DENIED`) when missing or invalid.
-10. **Supply-Chain & Zero-WAN Hygiene:**
+10. **Supply-Chain, Strict-CSP UI & Zero-WAN Hygiene:**
    - `pnpm-workspace.yaml` enforces `nodeLinker: isolated` and `blockExoticSubdeps: true`.
+   - `@j-tech-sa/taac-ui` supports `stylingMode: 'classes'` + `toTaacUiStylesheet()` (zero inline `style=` attributes for `style-src 'self'; style-src-attr 'none'`) with hardened `sanitizeCssTokenValue()` blocking CSS escape, comment, external URL, `image-set()`, `src()`, and quote/paren breakout vectors.
    - `scripts/verify-gates.mjs` audits `pnpm-lock.yaml` (`sha512-` integrity, `https://registry.npmjs.org/` tarballs only, zero exotic git/URL specs, zero copyleft licenses, zero PRC-origin dependencies) and checks for `0.0 B` unintended CDN/WAN calls.

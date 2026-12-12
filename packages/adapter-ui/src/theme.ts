@@ -339,16 +339,39 @@ function hexContrastRatio(hexA: string, hexB: string): number | null {
 
 /**
  * Sanitizes a single CSS color/font/token value before interpolating it into CSS text or custom properties.
- * Rejects `;`, `{`, `}`, `<`, `>`, NUL, CR, LF, `url(`, `expression(`, and `@import`.
+ * Rejects `;`, `{`, `}`, `<`, `>`, `\`, CSS block-comment tokens, NUL, CR, LF, `url(`, `expression(`,
+ * `image-set(`, `src(`, `@import`, `http:`/`https:`, unclosed quotes, and unbalanced parentheses.
  */
 export function sanitizeCssTokenValue(value: string, fallback: string): string {
   if (typeof value !== 'string') return fallback;
   const trimmed = value.trim();
   if (!trimmed) return fallback;
   if (
-    /[;{}<>\u0000\r\n]/.test(trimmed) ||
-    /url\s*\(|expression\s*\(|@import/i.test(trimmed)
+    /[;{}<>\\\u0000\r\n]/.test(trimmed) ||
+    trimmed.includes('/*') ||
+    trimmed.includes('*/') ||
+    /url\s*\(|expression\s*\(|image-set\s*\(|(?:^|[^A-Za-z0-9_-])src\s*\(|@import|https?:/i.test(
+      trimmed
+    )
   ) {
+    return fallback;
+  }
+  let quote: '' | "'" | '"' = '';
+  let parenDepth = 0;
+  for (let i = 0; i < trimmed.length; i++) {
+    const ch = trimmed[i]!;
+    if (quote !== '') {
+      if (ch === quote) quote = '';
+    } else if (ch === "'" || ch === '"') {
+      quote = ch;
+    } else if (ch === '(') {
+      parenDepth += 1;
+    } else if (ch === ')') {
+      parenDepth -= 1;
+      if (parenDepth < 0) return fallback;
+    }
+  }
+  if (quote !== '' || parenDepth !== 0) {
     return fallback;
   }
   return trimmed;

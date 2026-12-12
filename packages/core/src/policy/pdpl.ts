@@ -1847,7 +1847,7 @@ const FREE_TEXT_PII_PATTERNS: ReadonlyArray<FreeTextPiiPattern> = [
 export const CYBER_INDICATOR_PII_PATTERNS: ReadonlyArray<FreeTextPiiPattern> = Object.freeze([
   {
     regex:
-      /(?<![0-9A-Za-z.])(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}(?![0-9A-Za-z.])/g,
+      /(?<![0-9A-Za-z.])(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}(?![0-9A-Za-z]|\.[0-9A-Za-z])/g,
     category: 'ipv4_public',
     validate: isPublicIpv4,
   },

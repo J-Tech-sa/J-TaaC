@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * J-TaaC MCP Adapter v0.5.0 Cyber Enhancements Suite (T3 & T4)
+ * J-TaaC MCP Adapter v0.5.0 Enhancements Suite
  *
  * Covers:
- * - T3 (FRIC-M0-04): Step-up elicitation & execution on sensitive `mutates: false` tools
- * - T4 (FRIC-M0-04): riskLevel, affectedRecords, and blastRadius metadata on McpElicitationChallenge & prompt messages
+ * - Step-up elicitation & execution on sensitive `mutates: false` tools
+ * - riskLevel, affectedRecords, and blastRadius metadata on McpElicitationChallenge & prompt messages
+ * - TTL-bounded, SHA-256-hashed, post-execute consumed dry-run receipt cache
  */
 
 import { describe, it } from 'node:test';
@@ -30,14 +31,16 @@ import {
   type DryRunBlastRadius,
   type DryRunReceipt,
 } from '@j-tech-sa/taac';
+import { createHash } from 'node:crypto';
 import {
   createMcpAdapter,
   maybeElicitLaw4Confirmation,
   type McpElicitationChallenge,
   type McpResolvedContext,
 } from '../src/index.ts';
+import { createMcpDryRunReceiptCache } from '../src/tools.ts';
 
-describe('@j-tech-sa/taac-mcp v0.5.0 Cyber Enhancements (T3 & T4)', () => {
+describe('@j-tech-sa/taac-mcp v0.5.0 Enhancements', () => {
   it('elicits step-up confirmation for sensitive mutates: false tools without irreversible challenges across direct & progressive MCP calls', async () => {
     const executed: string[] = [];
     const seenChallenges: McpElicitationChallenge[] = [];
@@ -108,7 +111,7 @@ describe('@j-tech-sa/taac-mcp v0.5.0 Cyber Enhancements (T3 & T4)', () => {
     const adapter = createMcpAdapter(runtime, {
       mode: 'both',
       contextFactory: () => ({
-        tenantId: 'tenant-sec',
+        tenantId: 'tenant-ops',
         callerId: 'op-1',
         callerRole: activeRole,
         recipient: 'mcp',
@@ -180,7 +183,7 @@ describe('@j-tech-sa/taac-mcp v0.5.0 Cyber Enhancements (T3 & T4)', () => {
         riskLevel: 'high',
         requireDryRunBeforeExecute: true,
         requiresStepUp: true,
-        stepUpReason: 'Subnet quarantine requires SOC lead approval',
+        stepUpReason: 'Subnet quarantine requires operations lead approval',
       },
       input: z.object({
         subnetId: z.string(),
@@ -230,8 +233,8 @@ describe('@j-tech-sa/taac-mcp v0.5.0 Cyber Enhancements (T3 & T4)', () => {
       piiVault: vault,
     });
     const directCtx: McpResolvedContext = {
-      tenantId: 'tenant-soc',
-      callerId: 'soc-1',
+      tenantId: 'tenant-ops',
+      callerId: 'ops-1',
       callerRole: 'team',
       recipient: 'mcp',
       idempotencyKey: 'direct-1',
@@ -277,13 +280,13 @@ describe('@j-tech-sa/taac-mcp v0.5.0 Cyber Enhancements (T3 & T4)', () => {
     await adapterForDirect.close();
 
     // 2. Wire MCP elicitation/create after taac_dry_run -> taac_execute includes risk/blast-radius details in prompt
-    let activeTenant = 'tenant-soc';
+    let activeTenant = 'tenant-ops';
     const wireAdapter = createMcpAdapter(runtime, {
       mode: 'progressive',
       piiVault: vault,
       contextFactory: () => ({
         tenantId: activeTenant,
-        callerId: 'soc-lead',
+        callerId: 'ops-lead',
         callerRole: 'team',
         recipient: 'mcp',
         computeStateHash: async () => 'stable-subnet-hash',
@@ -306,7 +309,7 @@ describe('@j-tech-sa/taac-mcp v0.5.0 Cyber Enhancements (T3 & T4)', () => {
         name: 'taac_dry_run',
         arguments: {
           toolId: isolateSubnetTool.id,
-          input: { subnetId: 'sub-prod-09', ownerEmail: 'soc.owner@j-tech.sa' },
+          input: { subnetId: 'sub-prod-09', ownerEmail: 'ops.owner@j-tech.sa' },
         },
       });
       assert.equal(dryRes.isError, false);
@@ -314,13 +317,13 @@ describe('@j-tech-sa/taac-mcp v0.5.0 Cyber Enhancements (T3 & T4)', () => {
       assert.equal(dryJson.riskLevel, 'critical');
       assert.equal(dryJson.affectedRecords, 24);
       assert.equal(dryJson.blastRadius?.scope, 'subnet');
-      assert.equal(dryJson.blastRadius?.summary?.includes('soc.owner@j-tech.sa'), false);
+      assert.equal(dryJson.blastRadius?.summary?.includes('ops.owner@j-tech.sa'), false);
 
       const execRes = await client.callTool({
         name: 'taac_execute',
         arguments: {
           toolId: isolateSubnetTool.id,
-          input: { subnetId: 'sub-prod-09', ownerEmail: 'soc.owner@j-tech.sa' },
+          input: { subnetId: 'sub-prod-09', ownerEmail: 'ops.owner@j-tech.sa' },
           dryRunApprovalToken: dryJson.dryRunApprovalToken,
         },
       });
@@ -330,10 +333,255 @@ describe('@j-tech-sa/taac-mcp v0.5.0 Cyber Enhancements (T3 & T4)', () => {
       assert.ok(prompt.includes('risk=critical'), `Expected risk=critical in prompt: ${prompt}`);
       assert.ok(prompt.includes('affectedRecords=24'), `Expected affectedRecords=24 in prompt: ${prompt}`);
       assert.ok(prompt.includes('blastRadius(scope=subnet, criticality=tier0, estimatedImpactCount=24'), `Expected blastRadius details in prompt: ${prompt}`);
-      assert.equal(prompt.includes('soc.owner@j-tech.sa'), false, 'Prompt must not leak raw PII');
+      assert.equal(prompt.includes('ops.owner@j-tech.sa'), false, 'Prompt must not leak raw PII');
     } finally {
       await client.close();
       await wireAdapter.close();
+    }
+  });
+
+  it('enforces TTL expiry, SHA-256 input key hashing, strict token lookup without byInput fallback, and post-execute cache consumption', async () => {
+    let clockMs = 1_797_069_600_000;
+    const cache = createMcpDryRunReceiptCache(512, 60_000, () => clockMs);
+    const sampleReceipt: DryRunReceipt = {
+      canExecute: true,
+      preconditionStateHash: 'hash-cache-1',
+      dryRunApprovalToken: 'tok-valid-1',
+      riskLevel: 'critical',
+      affectedRecords: 7,
+      blastRadius: { scope: 'subnet', criticality: 'tier0', estimatedImpactCount: 7 },
+    };
+
+    const rawSensitiveInput = { nationalId: '1098765432', subnetId: 'sub-07' };
+    const expectedHash = createHash('sha256')
+      .update('{"nationalId":"1098765432","subnetId":"sub-07"}')
+      .digest('hex');
+
+    // Spy on Map.prototype.set to confirm raw input is SHA-256 hashed and never stored verbatim in cache keys
+    const capturedKeys: string[] = [];
+    const origMapSet = Map.prototype.set;
+    Map.prototype.set = function (this: Map<unknown, unknown>, k: unknown, v: unknown) {
+      if (typeof k === 'string') capturedKeys.push(k);
+      return origMapSet.call(this, k, v);
+    };
+    try {
+      cache.set({
+        tenantId: 'tenant-ops',
+        callerId: 'ops-1',
+        toolId: 'net.quarantineSubnet',
+        input: rawSensitiveInput,
+        receipt: sampleReceipt,
+      });
+    } finally {
+      Map.prototype.set = origMapSet;
+    }
+
+    assert.equal(capturedKeys.some((k) => k.includes('1098765432')), false, 'Raw input must not appear in cache keys');
+    assert.equal(capturedKeys.some((k) => k.includes(expectedHash)), true, 'Hashed input digest expected in byInput key');
+
+    // 1. Canonical input lookup works regardless of key order when no dryRunApprovalToken is passed
+    assert.equal(
+      cache.get({
+        tenantId: 'tenant-ops',
+        callerId: 'ops-1',
+        toolId: 'net.quarantineSubnet',
+        input: { subnetId: 'sub-07', nationalId: '1098765432' },
+      })?.affectedRecords,
+      7
+    );
+
+    // 2. When dryRunApprovalToken IS provided and misses byToken, must NOT fall back to byInput
+    assert.equal(
+      cache.get({
+        tenantId: 'tenant-ops',
+        callerId: 'ops-1',
+        toolId: 'net.quarantineSubnet',
+        dryRunApprovalToken: 'tok-mismatched-other',
+        input: rawSensitiveInput,
+      }),
+      undefined
+    );
+
+    // 3. Matching token lookup succeeds while live
+    assert.equal(
+      cache.get({
+        tenantId: 'tenant-ops',
+        callerId: 'ops-1',
+        toolId: 'net.quarantineSubnet',
+        dryRunApprovalToken: 'tok-valid-1',
+      })?.affectedRecords,
+      7
+    );
+
+    // 4. TTL expiry evicts entries on read (even if clock later rewinds, deleted entry stays gone)
+    clockMs += 60_001;
+    assert.equal(
+      cache.get({
+        tenantId: 'tenant-ops',
+        callerId: 'ops-1',
+        toolId: 'net.quarantineSubnet',
+        dryRunApprovalToken: 'tok-valid-1',
+      }),
+      undefined
+    );
+    assert.equal(
+      cache.get({
+        tenantId: 'tenant-ops',
+        callerId: 'ops-1',
+        toolId: 'net.quarantineSubnet',
+        input: rawSensitiveInput,
+      }),
+      undefined
+    );
+    clockMs -= 60_001;
+    assert.equal(
+      cache.get({
+        tenantId: 'tenant-ops',
+        callerId: 'ops-1',
+        toolId: 'net.quarantineSubnet',
+        dryRunApprovalToken: 'tok-valid-1',
+      }),
+      undefined
+    );
+
+    // 5. consume() & delete() immediately evict both token and input entries
+    cache.set({
+      tenantId: 'tenant-ops',
+      callerId: 'ops-1',
+      toolId: 'net.quarantineSubnet',
+      input: rawSensitiveInput,
+      receipt: sampleReceipt,
+    });
+    cache.consume({
+      tenantId: 'tenant-ops',
+      callerId: 'ops-1',
+      toolId: 'net.quarantineSubnet',
+      dryRunApprovalToken: 'tok-valid-1',
+      input: rawSensitiveInput,
+    });
+    assert.equal(
+      cache.get({
+        tenantId: 'tenant-ops',
+        callerId: 'ops-1',
+        toolId: 'net.quarantineSubnet',
+        dryRunApprovalToken: 'tok-valid-1',
+      }),
+      undefined
+    );
+    assert.equal(
+      cache.get({
+        tenantId: 'tenant-ops',
+        callerId: 'ops-1',
+        toolId: 'net.quarantineSubnet',
+        input: rawSensitiveInput,
+      }),
+      undefined
+    );
+
+    // 6. End-to-end adapter consumption: executing via taac_execute and direct domain call evicts cached dry-run metadata
+    const seenChallenges: McpElicitationChallenge[] = [];
+    const repeatableStepUpTool = defineTool({
+      id: 'ops.applyMaintenanceWindow',
+      version: '1.0.0',
+      summary: 'Apply maintenance window',
+      mutates: true,
+      policy: {
+        minRole: 'team',
+        riskLevel: 'high',
+        requiresStepUp: true,
+        stepUpReason: 'Operations lead approval required',
+      },
+      input: z.object({ targetId: z.string() }),
+      output: z.object({ applied: z.boolean() }),
+      dryRun: async (input, ctx): Promise<DryRunReceipt> => ({
+        canExecute: true,
+        preconditionStateHash: await ctx.computeStateHash(input),
+        riskLevel: 'critical',
+        affectedRecords: 14,
+        blastRadius: { scope: 'host', criticality: 'tier0', estimatedImpactCount: 14 },
+        reversible: true,
+      }),
+      execute: async () => ({ data: { applied: true }, undoPayload: { applied: false } }),
+      undo: async () => ({ restored: true }),
+      goldenTests: [
+        {
+          name: 'boot-maint',
+          input: { targetId: 'host-boot' },
+          expectOutput: (o) => o.applied === true,
+        },
+      ],
+    });
+
+    const registry = await createRegistry([repeatableStepUpTool]);
+    const runtime = createRuntime({
+      registry,
+      undoLedger: new InMemoryUndoLedger(),
+      systemSecret: 'mcp-v050-cache-consume-secret-01',
+    });
+    const adapter = createMcpAdapter(runtime, {
+      mode: 'both',
+      contextFactory: () => ({
+        tenantId: 'tenant-ops',
+        callerId: 'ops-lead',
+        callerRole: 'team',
+        recipient: 'mcp',
+        computeStateHash: async () => 'stable-maint-hash',
+      }),
+      onElicitConfirmation: async (challenge) => {
+        seenChallenges.push(challenge);
+        return true;
+      },
+    });
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    const client = new Client({ name: 'mcp-v050-cache-client', version: '1.0.0' }, { capabilities: {} });
+    await Promise.all([adapter.connect(serverTransport), client.connect(clientTransport)]);
+
+    try {
+      // Progressive flow: dry-run -> execute consumes cached receipt -> second execute has no stale blastRadius
+      const d1 = await client.callTool({
+        name: 'taac_dry_run',
+        arguments: { toolId: repeatableStepUpTool.id, input: { targetId: 'host-1' } },
+      });
+      assert.equal(d1.isError, false);
+      const e1 = await client.callTool({
+        name: 'taac_execute',
+        arguments: { toolId: repeatableStepUpTool.id, input: { targetId: 'host-1' } },
+      });
+      assert.equal(e1.isError, false);
+      assert.equal(seenChallenges[0]?.affectedRecords, 14);
+      assert.equal(seenChallenges[0]?.blastRadius?.scope, 'host');
+
+      const e2 = await client.callTool({
+        name: 'taac_execute',
+        arguments: { toolId: repeatableStepUpTool.id, input: { targetId: 'host-1' } },
+      });
+      assert.equal(e2.isError, false);
+      assert.equal(seenChallenges[1]?.affectedRecords, undefined);
+      assert.equal(seenChallenges[1]?.blastRadius, undefined);
+
+      // Direct domain tool flow: dry-run -> direct execute consumes cached receipt -> next direct execute has no stale blastRadius
+      const d2 = await client.callTool({
+        name: 'taac_dry_run',
+        arguments: { toolId: repeatableStepUpTool.id, input: { targetId: 'host-2' } },
+      });
+      assert.equal(d2.isError, false);
+      const e3 = await client.callTool({
+        name: 'ops__applyMaintenanceWindow',
+        arguments: { targetId: 'host-2' },
+      });
+      assert.equal(e3.isError, false);
+      assert.equal(seenChallenges[2]?.affectedRecords, 14);
+
+      const e4 = await client.callTool({
+        name: 'ops__applyMaintenanceWindow',
+        arguments: { targetId: 'host-2' },
+      });
+      assert.equal(e4.isError, false);
+      assert.equal(seenChallenges[3]?.affectedRecords, undefined);
+      assert.equal(seenChallenges[3]?.blastRadius, undefined);
+    } finally {
+      await client.close();
+      await adapter.close();
     }
   });
 });

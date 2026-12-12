@@ -52,14 +52,14 @@ npm install @j-tech-sa/taac
 #   @j-tech-sa/taac-j-agent  — Private local UDS bridge for on-premises J-Agent
 ```
 
-> **Release Baseline:** **`v0.4.4`** · **`936` Passing Tests (`301` Suites · `911/911` workspace + `25/26` benchmark, `1` optional sibling skip, `0` failures)** · **`12 / 12` Release Gates `PASS`** (`0` pending) · **Zero Runtime Dependency on `J-Agent`** · **`0.0 B` Default WAN Egress** · **`https://github.com/J-Tech-sa/J-TaaC`**
+> **Release Baseline:** **`v0.5.0`** · **`949` Passing Tests (`307` Suites · `924/924` workspace + `25/26` benchmark, `1` optional sibling skip, `0` failures)** · **`12 / 12` Release Gates `PASS`** (`0` pending) · **Zero Runtime Dependency on `J-Agent`** · **`0.0 B` Default WAN Egress** · **`https://github.com/J-Tech-sa/J-TaaC`**
 
 ---
 
 ## When to Use J-TaaC
 
 - **Cut AI tool-schema prompt bloat by ~90%:** Publish a compact `<= 15`-token-per-tool index upfront (`607` `~chars/4 est.` tokens across `50` tools; `-87.18%` vs MCP, `-93.29%` vs OpenAPI over `10` turns) and hydrate full schemas only for the tool selected on the active turn.
-- **Make mutating AI actions safe, reversible, and compliant out of the box:** Enforce `dryRun -> execute -> undo` with optimistic TOCTOU state locks (`409 ERR_DRYRUN_STATE_DRIFT`), multi-tool `LIFO` turn rollbacks (`groupUndoToken`), 4-tier RBAC (`admin > team > user > auditor`), and Saudi PDPL Article 29 `pii_ref:<16hex>` redaction (`0.0 B` raw PII leaked).
+- **Make AI actions safe, reversible, and compliant out of the box:** Enforce `dryRun -> execute -> undo` with optimistic TOCTOU state locks (`409 ERR_DRYRUN_STATE_DRIFT`), structured `DryRunReceipt.blastRadius` previews, multi-tool `LIFO` turn rollbacks (`groupUndoToken`), 4-tier RBAC (`admin > team > user > auditor`), `requiresStepUp` on both mutating and sensitive read-only (`mutates: false`) tools, and Saudi PDPL Article 29 `pii_ref:<16hex>` redaction (`0.0 B` raw PII leaked, including always-on AWS/JWT & opt-in network-indicator scrubbers).
 - **Define one contract that ships across 5 synchronized surfaces:** Project a single `defineTool()` definition to REST + OpenAPI 3.1, progressive/Streamable HTTP MCP, strict OpenAI function schemas, React 19 / SolidJS 1.9 / Headless Auto-UI, and 1-click on-premises `J-Agent` Mode `0660` UDS (`$0.00` token COGS).
 
 ### 30-Second Local Demo (examples/zatca-invoice-slice)
@@ -74,12 +74,12 @@ Starts an ephemeral local ZATCA Phase-2 Tags `1..9` invoice server exposing `/ui
 
 ## Why Developers Adopt @j-tech-sa/taac
 
-| What breaks without `J-TaaC` | What `1` `defineTool()` contract gives you | Verified Metric (`v0.4.4`) |
+| What breaks without `J-TaaC` | What `1` `defineTool()` contract gives you | Verified Metric (`v0.5.0`) |
 | :--- | :--- | :--- |
 | **Bloated MCP & OpenAPI prompts** burn tokens on every turn | **~90% Smaller AI Tool Payloads (`2-Tier Progressive Catalog` + `500+` AR/EN Ranker):** Send a `<= 15`-token index upfront (`< 250` tokens filtered at `500+` tools) and hydrate full schemas only when invoked | **`607` tokens** (`~chars/4 est.`) for `50` tools; **`-87.18%`** vs MCP, **`-93.29%`** vs OpenAPI over `10` turns |
 | **Multi-file glue & schema drift** across API, UI, and AI | **1 Source -> 5 Synchronized Surfaces + End-to-End Inference:** Zero-byte `InferToolMap<TTools>` generics across REST + OpenAPI 3.1.0 + Streamable HTTP/stdio MCP + React/Solid/Headless UI + `Mode 0660` UDS | **`-68.71%` fewer lines of code** (`83.3` vs `266.1` LoC); **`7/7 (100%)`** 5-surface `Pass@1` vs `0/7` DIY |
-| **AI hallucinates destructive writes** with no rollback | **Single & Multi-Tool `dryRun -> execute -> undo` + TOCTOU Lock:** Diff previews, optimistic state-hash lock (`409`), single-use SQLite WAL `UndoToken`, `withTransaction()` `LIFO` `groupUndoToken`, & `requiresStepUp` | **`100%`** TOCTOU lock & `LIFO` undo; **`5/5`** `τ-Bench` scenarios (`TAU-01..05`) vs **`0/5`** defaults |
-| **Citizen/customer PII leaks** into LLM prompts & logs | **Bidirectional `pii_ref` Vault (`0.0 B` Raw PII):** `pii()` fields and `scrubFreeTextPii()` emit opaque `pii_ref:<16hex>` tokens across AI, MCP, UDS, and SQLite WAL while detokenizing strictly in RAM | **`0.0 B`** raw PII leaked (vs `40–513 B`); **`100%`** multi-step chain completion |
+| **AI hallucinates destructive writes** with no rollback | **Single & Multi-Tool `dryRun -> execute -> undo` + TOCTOU Lock:** Diff & `blastRadius` previews, optimistic state-hash lock (`409`), single-use SQLite WAL `UndoToken`, `withTransaction()` `LIFO` `groupUndoToken`, & mutating/non-mutating `requiresStepUp` | **`100%`** TOCTOU lock & `LIFO` undo; **`5/5`** `τ-Bench` scenarios (`TAU-01..05`) vs **`0/5`** defaults |
+| **Citizen/customer PII leaks** into LLM prompts & logs | **Bidirectional `pii_ref` Vault (`0.0 B` Raw PII):** Re-entrancy-safe `pii()` fields and `scrubFreeTextPii()` (including AWS/JWT by default & opt-in network indicators) emit opaque `pii_ref:<16hex>` tokens across AI, MCP, UDS, and SQLite WAL while detokenizing strictly in RAM | **`0.0 B`** raw PII leaked (vs `40–513 B`); **`100%`** multi-step chain completion |
 | **Broken stubs & spoofed headers** slip past CI | **Boot-Time `goldenTests` + Fail-Closed Security:** In-memory `goldenTests` + `verifyUndo` execute at boot (`400 ERR_TOOL_UNVERIFIED`) and spoofed caller headers fail closed (`403 ERR_RBAC_DENIED`) | **`100%`** boot stub-catch rate (vs **`0%`** standard SDKs); **`0` header spoofs** accepted |
 
 ```mermaid
@@ -247,9 +247,9 @@ export const httpApp = createHttpAdapter(runtime, {
 const client = createTaacClient<BillingToolMap>('/api/taac');
 ```
 
-- **Progressive / Streamable HTTP MCP ([`@j-tech-sa/taac-mcp`](packages/adapter-mcp/README.md)):** Run `createMcpAdapter(runtime, { mode: 'progressive' }).startStdio()` for local IDE agents or `createMcpStreamableHttpGateway(runtime, { stateful: true, contextFactory })` with `5` meta-tools (`taac_list_tools`, `taac_inspect_tool`, `taac_dry_run`, `taac_execute`, `taac_undo`), `taac://` resources, and DNS-rebinding `403` protection.
+- **Progressive / Streamable HTTP MCP ([`@j-tech-sa/taac-mcp`](packages/adapter-mcp/README.md)):** Run `createMcpAdapter(runtime, { mode: 'progressive' }).startStdio()` for local IDE agents or `createMcpStreamableHttpGateway(runtime, { stateful: true, contextFactory })` with `5` meta-tools (`taac_list_tools`, `taac_inspect_tool`, `taac_dry_run`, `taac_execute`, `taac_undo`), `taac://` resources, DNS-rebinding `403` protection, and rich `elicitation/create` confirmation prompts (including sensitive `mutates: false` `requiresStepUp` tools and scrubbed `blastRadius` metadata).
 - **Function Calling Schemas ([`@j-tech-sa/taac`](packages/core/README.md)):** Emit `<= 15`-token catalog entries via `toCompactCatalog(registry.listTools())` (or `< 250`-token AR/EN BM25 slices via `toFilteredCompactCatalog()`), then hydrate `toStrictOpenAiToolSchema(tool)` on demand.
-- **React 19 / SolidJS 1.9 / Headless Auto-UI ([`@j-tech-sa/taac-ui`](packages/adapter-ui/README.md)):** Render `<ToolActionFlow />`, `<DryRunDiffCard />`, `<ToolOutputView />`, and `10/10` `components` slot overrides via `@j-tech-sa/taac-ui/react`, `@j-tech-sa/taac-ui/solid`, or `@j-tech-sa/taac-ui/headless`. Ships brand-neutral `NEUTRAL_THEME` by default (`0` CDN fetches, `0` keyboard shortcuts), while `toTaacThemeCssVars()` reads `var(--jd-*, <fallback>)` so host applications defining `--jd-*` CSS custom properties inherit surfaces, accents, typography, and RTL seamlessly with `0` external design-system dependency.
+- **React 19 / SolidJS 1.9 / Headless Auto-UI ([`@j-tech-sa/taac-ui`](packages/adapter-ui/README.md)):** Render `<ToolActionFlow />`, `<DryRunDiffCard />`, `<ToolOutputView />`, and `10/10` `components` slot overrides via `@j-tech-sa/taac-ui/react`, `@j-tech-sa/taac-ui/solid`, or `@j-tech-sa/taac-ui/headless`. Ships brand-neutral `NEUTRAL_THEME` by default (`0` CDN fetches, `0` keyboard shortcuts), supports strict-CSP class-based styling (`stylingMode: 'classes'` + `toTaacUiStylesheet()`, zero inline `style=` attributes for `style-src 'self'; style-src-attr 'none'`), and reads `var(--jd-*, <fallback>)` via `toTaacThemeCssVars()` so host applications defining `--jd-*` CSS custom properties inherit surfaces, accents, typography, and RTL seamlessly with `0` external design-system dependency.
 
 ```tsx
 import { toUiFormDescriptor, createToolFormController, ToolActionFlow, PRESET_THEMES } from '@j-tech-sa/taac-ui/react';
@@ -278,10 +278,10 @@ await resident.start();
 
 | Package / Directory | Role & Runtime Boundary | Tests | Documentation |
 | :--- | :--- | :---: | :--- |
-| **`@j-tech-sa/taac`** | Isomorphic core (`defineTool`, `definePort`, `InferToolMap`, `withTransaction`, `PiiSessionVault`, bilingual BM25, compact/strict schemas) + `/node` (`SqliteWalUndoLedger`) | `296 / 296` (`115` suites) | [`packages/core/README.md`](packages/core/README.md) |
+| **`@j-tech-sa/taac`** | Isomorphic core (`defineTool`, `definePort`, `InferToolMap`, `withTransaction`, `PiiSessionVault`, bilingual BM25, compact/strict schemas) + `/node` (`SqliteWalUndoLedger`) | `301 / 301` (`119` suites) | [`packages/core/README.md`](packages/core/README.md) |
 | **`@j-tech-sa/taac-http`** | Hono REST + offline OpenAPI 3.1.0 + `?stream=sse\|ndjson` + SSRF-guarded `RestProxyPort` + browser `/client` | `104 / 104` (`48` suites) | [`packages/adapter-http/README.md`](packages/adapter-http/README.md) |
-| **`@j-tech-sa/taac-mcp`** | `@modelcontextprotocol/sdk` `stdio` + Streamable HTTP gateway (`progressive` / `direct` / `both`, `taac://` resources, elicitation) | `93 / 93` (`30` suites) | [`packages/adapter-mcp/README.md`](packages/adapter-mcp/README.md) |
-| **`@j-tech-sa/taac-ui`** | Framework-neutral root (`types`, `theme`, `mask`, `headless`) + isolated `/react`, `/solid` (SSR), and `/headless` | `75 / 75` (`16` suites) | [`packages/adapter-ui/README.md`](packages/adapter-ui/README.md) |
+| **`@j-tech-sa/taac-mcp`** | `@modelcontextprotocol/sdk` `stdio` + Streamable HTTP gateway (`progressive` / `direct` / `both`, `taac://` resources, elicitation) | `96 / 96` (`31` suites) | [`packages/adapter-mcp/README.md`](packages/adapter-mcp/README.md) |
+| **`@j-tech-sa/taac-ui`** | Framework-neutral root (`types`, `theme`, `mask`, `headless`, strict-CSP `stylingMode: 'classes'`) + isolated `/react`, `/solid` (SSR), and `/headless` | `80 / 80` (`17` suites) | [`packages/adapter-ui/README.md`](packages/adapter-ui/README.md) |
 | **`@j-tech-sa/taac-j-agent`** | Mode `0660` UDS `ResidentServer` / `ResidentClient`, `RFC 8785` JCS + `HMAC-SHA256`, `ToolRouterPort`, Clean Eject | `225 / 225` (`53` suites) | [`packages/adapter-j-agent/README.md`](packages/adapter-j-agent/README.md) |
 | **`examples/zatca-invoice-slice`** | Complete Saudi ZATCA Phase-2 Tags `1..9` TLV + PDPL Article 29 reference app across REST, MCP, `/ui`, & UDS | `118 / 118` (`30` suites) | [`examples/zatca-invoice-slice/README.md`](examples/zatca-invoice-slice/README.md) |
 

@@ -3,6 +3,7 @@
  * @j-tech-sa/taac-mcp — Meta-Tool Definitions, Schema Converters, Claim Guard & HTTP Helpers
  */
 
+import { createHash } from 'node:crypto';
 import type { Tool, ToolAnnotations, CallToolResult, ServerNotification } from '@modelcontextprotocol/sdk/types.js';
 import {
   toToolJsonSchema,
@@ -1010,6 +1011,14 @@ export function formatMcpElicitationPrompt(challenge: McpElicitationChallenge): 
   return details.length > 0 ? `${base} [${details.join('; ')}]` : base;
 }
 
+export interface McpDryRunReceiptCacheLookup {
+  tenantId: string;
+  callerId: string;
+  toolId: string;
+  dryRunApprovalToken?: string | undefined;
+  input?: unknown;
+}
+
 export interface McpDryRunReceiptCache {
   set(params: {
     tenantId: string;
@@ -1018,52 +1027,109 @@ export interface McpDryRunReceiptCache {
     input: unknown;
     receipt: DryRunReceipt;
   }): void;
-  get(params: {
-    tenantId: string;
-    callerId: string;
-    toolId: string;
-    dryRunApprovalToken?: string | undefined;
-    input?: unknown;
-  }): DryRunReceipt | undefined;
+  get(params: McpDryRunReceiptCacheLookup): DryRunReceipt | undefined;
+  consume(params: McpDryRunReceiptCacheLookup): void;
+  delete(params: McpDryRunReceiptCacheLookup): void;
 }
 
-/** Bounded per-adapter LRU cache pairing scrubbed `DryRunReceipt` previews with execution confirmation challenges. */
-export function createMcpDryRunReceiptCache(maxEntries = 512): McpDryRunReceiptCache {
-  const byToken = new Map<string, DryRunReceipt>();
-  const byInput = new Map<string, DryRunReceipt>();
+interface CachedDryRunReceiptEntry {
+  receipt: DryRunReceipt;
+  expiresAt: number;
+}
 
-  const setBounded = (map: Map<string, DryRunReceipt>, key: string, value: DryRunReceipt): void => {
+function hashCanonicalDryRunInput(input: unknown): string {
+  const canonicalInput = canonicalizeJson(input ?? {}) ?? 'null';
+  return createHash('sha256').update(canonicalInput).digest('hex');
+}
+
+/** Bounded, TTL-expiring per-adapter LRU cache pairing scrubbed `DryRunReceipt` previews with execution confirmation challenges. */
+export function createMcpDryRunReceiptCache(
+  maxEntries = 512,
+  ttlMs = 300_000,
+  now: () => number = Date.now
+): McpDryRunReceiptCache {
+  const byToken = new Map<string, CachedDryRunReceiptEntry>();
+  const byInput = new Map<string, CachedDryRunReceiptEntry>();
+
+  const setBounded = (
+    map: Map<string, CachedDryRunReceiptEntry>,
+    key: string,
+    value: CachedDryRunReceiptEntry,
+    nowMs: number
+  ): void => {
     if (map.has(key)) {
       map.delete(key);
     } else if (map.size >= maxEntries) {
-      const oldest = map.keys().next().value;
-      if (oldest !== undefined) map.delete(oldest);
+      for (const [existingKey, existingEntry] of map) {
+        if (nowMs > existingEntry.expiresAt) {
+          map.delete(existingKey);
+        }
+        if (map.size < maxEntries) break;
+      }
+      if (map.size >= maxEntries) {
+        const oldest = map.keys().next().value;
+        if (oldest !== undefined) map.delete(oldest);
+      }
     }
     map.set(key, value);
   };
 
+  const readLive = (
+    map: Map<string, CachedDryRunReceiptEntry>,
+    key: string
+  ): DryRunReceipt | undefined => {
+    const entry = map.get(key);
+    if (entry === undefined) return undefined;
+    if (now() > entry.expiresAt) {
+      map.delete(key);
+      return undefined;
+    }
+    return entry.receipt;
+  };
+
+  const removeEntry = ({
+    tenantId,
+    callerId,
+    toolId,
+    dryRunApprovalToken,
+    input,
+  }: McpDryRunReceiptCacheLookup): void => {
+    if (typeof dryRunApprovalToken === 'string' && dryRunApprovalToken.length > 0) {
+      const tokenKey = JSON.stringify([tenantId, callerId, toolId, dryRunApprovalToken]);
+      byToken.delete(tokenKey);
+    }
+    if (input !== undefined) {
+      const inputHash = hashCanonicalDryRunInput(input);
+      const inputKey = JSON.stringify([tenantId, callerId, toolId, inputHash]);
+      byInput.delete(inputKey);
+    }
+  };
+
   return {
     set({ tenantId, callerId, toolId, input, receipt }): void {
+      const nowMs = now();
+      const entry: CachedDryRunReceiptEntry = { receipt, expiresAt: nowMs + ttlMs };
       if (typeof receipt.dryRunApprovalToken === 'string' && receipt.dryRunApprovalToken.length > 0) {
         const tokenKey = JSON.stringify([tenantId, callerId, toolId, receipt.dryRunApprovalToken]);
-        setBounded(byToken, tokenKey, receipt);
+        setBounded(byToken, tokenKey, entry, nowMs);
       }
-      const canonicalInput = canonicalizeJson(input ?? {}) ?? 'null';
-      const inputKey = JSON.stringify([tenantId, callerId, toolId, canonicalInput]);
-      setBounded(byInput, inputKey, receipt);
+      const inputHash = hashCanonicalDryRunInput(input);
+      const inputKey = JSON.stringify([tenantId, callerId, toolId, inputHash]);
+      setBounded(byInput, inputKey, entry, nowMs);
     },
     get({ tenantId, callerId, toolId, dryRunApprovalToken, input }): DryRunReceipt | undefined {
       if (typeof dryRunApprovalToken === 'string' && dryRunApprovalToken.length > 0) {
         const tokenKey = JSON.stringify([tenantId, callerId, toolId, dryRunApprovalToken]);
-        const hit = byToken.get(tokenKey);
-        if (hit !== undefined) return hit;
+        return readLive(byToken, tokenKey);
       }
       if (input !== undefined) {
-        const canonicalInput = canonicalizeJson(input) ?? 'null';
-        const inputKey = JSON.stringify([tenantId, callerId, toolId, canonicalInput]);
-        return byInput.get(inputKey);
+        const inputHash = hashCanonicalDryRunInput(input);
+        const inputKey = JSON.stringify([tenantId, callerId, toolId, inputHash]);
+        return readLive(byInput, inputKey);
       }
       return undefined;
     },
+    consume: removeEntry,
+    delete: removeEntry,
   };
 }

@@ -83,8 +83,10 @@ const solidMod = await import('../dist/solid/index.js');
 
 const {
   NEUTRAL_THEME,
+  NEUTRAL_DARK_THEME,
   JTECH_THEME,
   TAAC_UI_COMPONENT_CSS,
+  sanitizeCssTokenValue,
   toTaacUiStylesheet,
   toUiFormDescriptor,
   createToolFormController,
@@ -333,7 +335,7 @@ async function createSampleController(tool: ReturnType<typeof buildComprehensive
       confirm: true,
       evidenceBlob: 'blob:sha256:' + 'a'.repeat(64),
       targets: [{ ip: '10.0.0.5', port: 443 }],
-      metadata: { ticketId: 'INC-42', notes: 'Approved by SOC' },
+      metadata: { ticketId: 'INC-42', notes: 'Approved by ops' },
     },
   });
   return { controller, runtime };
@@ -543,6 +545,68 @@ describe('@j-tech-sa/taac-ui v0.5.0 Class-Based / data-* CSP Styling Mode', () =
     assert.ok(sanitizedSheet.includes(NEUTRAL_THEME.riskBadges.low.background));
     assert.ok(sanitizedSheet.includes(NEUTRAL_THEME.riskBadges.low.color));
     assert.ok(sanitizedSheet.includes(NEUTRAL_THEME.riskBadges.low.border));
+
+    // Hardened sanitizeCssTokenValue regression checks: CSS escapes, image-set/src, comments, quotes, parens
+    const hardenedPayloads = [
+      'u\\72 l("https://evil.test/leak")',
+      '\\75\\72\\6c(https://evil.test/leak)',
+      'image-set("https://evil.test/x.png" 1x)',
+      'image-set("local.png" 1x)',
+      'src("https://evil.test/x.png")',
+      'https://evil.test/bg.png',
+      'http://evil.test/bg.png',
+      '#fff /* comment',
+      '#fff */',
+      'red) !important',
+      'rgba(0, 0, 0, 0.5',
+      '"unclosed',
+      "'unclosed",
+    ];
+    for (const payload of hardenedPayloads) {
+      assert.equal(
+        sanitizeCssTokenValue(payload, '#FALLBACK'),
+        '#FALLBACK',
+        `Expected sanitizeCssTokenValue to reject payload: ${payload}`
+      );
+    }
+
+    const validTokens = [
+      'var(--jd-bg, #F8FAFC)',
+      'rgba(74, 222, 128, 0.14)',
+      'color-mix(in srgb, #2563EB 80%, transparent)',
+      "'IBM Plex Sans', sans-serif",
+      'blur(16px) saturate(180%)',
+      ...Object.values(NEUTRAL_THEME.colors),
+      ...Object.values(NEUTRAL_THEME.fonts),
+      ...Object.values(NEUTRAL_DARK_THEME.colors),
+      ...Object.values(NEUTRAL_DARK_THEME.fonts),
+    ];
+    for (const valid of validTokens) {
+      assert.equal(
+        sanitizeCssTokenValue(valid, '#FALLBACK'),
+        valid,
+        `Expected valid CSS token to pass sanitizeCssTokenValue: ${valid}`
+      );
+    }
+
+    const escapedTheme: TaacUiTheme = {
+      ...NEUTRAL_THEME,
+      colors: {
+        ...NEUTRAL_THEME.colors,
+        neutralVoidDark: 'u\\72 l("https://evil.test/leak")',
+        slateSurface: 'image-set("https://evil.test/x.png" 1x)',
+        signalCyan: '#fff /* comment',
+        signalBlue: 'red) !important',
+        statusInfo: '"unclosed',
+      },
+    };
+    const escapedSheet = toTaacUiStylesheet(escapedTheme);
+    assert.equal(escapedSheet.includes('evil.test'), false);
+    assert.equal(escapedSheet.includes('\\72'), false);
+    assert.equal(escapedSheet.includes('image-set'), false);
+    assert.equal(escapedSheet.includes('/*'), false);
+    assert.equal(escapedSheet.includes('!important'), false);
+    assert.ok(escapedSheet.includes(NEUTRAL_THEME.colors.neutralVoidDark));
   });
 
   it('renders ALL 5 React components via renderToStaticMarkup with 0 style= attributes in classes mode, and preserves inline default', async () => {
