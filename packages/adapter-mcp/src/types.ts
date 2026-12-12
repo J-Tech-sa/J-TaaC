@@ -5,7 +5,12 @@
  * Wire adapter contracts for Model Context Protocol (MCP) gateway.
  */
 
-import type { Role, ExtendedToolContext, PiiSessionVault } from '@j-tech-sa/taac';
+import type {
+  Role,
+  ExtendedToolContext,
+  PiiSessionVault,
+  DryRunBlastRadius,
+} from '@j-tech-sa/taac';
 import type { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
 
@@ -36,6 +41,12 @@ export interface McpElicitationChallenge {
   stepUpReason?: string | undefined;
   /** Optional policy rationale explaining why the action cannot be undone. */
   irreversibleReason?: string | undefined;
+  /** Optional risk level resolved from dry-run receipt or tool policy. */
+  riskLevel?: ('low' | 'medium' | 'high' | 'critical') | undefined;
+  /** Optional count of records affected by this action. */
+  affectedRecords?: number | undefined;
+  /** Optional structured blast-radius scope descriptor from the dry-run receipt. */
+  blastRadius?: DryRunBlastRadius | undefined;
 }
 
 /** Configuration options for creating a `@j-tech-sa/taac-mcp` wire adapter. */

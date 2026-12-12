@@ -210,6 +210,14 @@ export interface ToolResult<TOutput = unknown> {
   undoPayload?: unknown;
 }
 
+/** Structured blast-radius scope descriptor attached to a `DryRunReceipt` or confirmation challenge. */
+export interface DryRunBlastRadius {
+  scope: 'single_record' | 'host' | 'principal' | 'subnet' | 'tenant' | 'organization' | (string & {});
+  estimatedImpactCount?: number | undefined;
+  criticality?: 'low' | 'standard' | 'high' | 'tier0' | 'critical' | undefined;
+  summary?: string | undefined;
+}
+
 /** Side-effect-free preview receipt emitted by `dryRunTool` with optional approval token and field diffs. */
 export interface DryRunReceipt {
   canExecute: boolean;
@@ -225,6 +233,7 @@ export interface DryRunReceipt {
   requiresStepUp?: boolean | undefined;
   stepUpReason?: string | undefined;
   affectedRecords?: number | undefined;
+  blastRadius?: DryRunBlastRadius | undefined;
   diff?: {
     before: unknown;
     after: unknown;

@@ -6,10 +6,11 @@ import type {
   UiFormDescriptor,
   TaacUiTheme,
   TaacComponentSlots,
+  TaacStylingMode,
   BlobUploadPort,
 } from '../types.ts';
 import type { ToolFormController } from '../headless/controller.ts';
-import { syncSlotTestId } from '../headless/helpers.ts';
+import { joinTaacClasses, syncSlotTestId } from '../headless/helpers.ts';
 import { resolveComponentStyleTokens } from '../theme.ts';
 import { ToolActionForm } from './ToolActionForm.tsx';
 import { DryRunDiffCard } from './DryRunDiffCard.tsx';
@@ -34,6 +35,7 @@ export interface ToolActionFlowProps<
   onComplete?: ((receipt: ExecutionReceipt<TOutput>) => void) | undefined;
   onReturnToEdit?: ((values: TValues) => void) | undefined;
   onReset?: (() => void) | undefined;
+  stylingMode?: TaacStylingMode | undefined;
   className?: string | undefined;
   style?: JSX.CSSProperties | undefined;
 }
@@ -72,6 +74,7 @@ export function ToolActionFlow<
   const loc = () => props.locale ?? 'en';
   const t = () => I18N[loc()];
   const resolvedDir = () => props.dir ?? (loc() === 'ar' ? 'rtl' : 'ltr');
+  const isClasses = () => (props.stylingMode ?? 'inline') === 'classes';
   const tok = () => resolveComponentStyleTokens(props.theme);
 
   const isReceipt = () => {
@@ -187,46 +190,129 @@ export function ToolActionFlow<
     };
   };
 
+  const stepState = (stepNum: number): 'active' | 'completed' | 'pending' => {
+    const cur = currentStep();
+    return cur === stepNum ? 'active' : cur > stepNum ? 'completed' : 'pending';
+  };
+
   return (
     <div
-      class={`taac-action-flow ${props.className ?? ''}`}
+      class={joinTaacClasses('taac-action-flow', props.className)}
       data-testid="tool-action-flow"
+      data-taac-part="action-flow"
+      data-taac-compact={() => (props.compact ? 'true' : undefined)}
       dir={() => resolvedDir()}
-      style={() => flowWrapperStyle()}
+      style={() => (isClasses() ? props.style : flowWrapperStyle())}
     >
       {/* 3-Step Sequential Progress Indicator */}
-      <div class="taac-flow-steps" data-testid="flow-stepper" style={() => stepsHeaderStyle()}>
-        <div style={() => stepItemStyle(1)} data-testid="step-1">
-          <div style={() => stepCircleStyle(1)}>1</div>
-          <span>{t().step1}</span>
+      <div
+        class="taac-flow-steps"
+        data-testid="flow-stepper"
+        data-taac-part="flow-steps"
+        style={() => (isClasses() ? undefined : stepsHeaderStyle())}
+      >
+        <div
+          class="taac-flow-step"
+          data-taac-part="flow-step"
+          data-taac-step-state={() => stepState(1)}
+          style={() => (isClasses() ? undefined : stepItemStyle(1))}
+          data-testid="step-1"
+        >
+          <div
+            class="taac-flow-step-circle"
+            data-taac-part="flow-step-circle"
+            data-taac-step-state={() => stepState(1)}
+            style={() => (isClasses() ? undefined : stepCircleStyle(1))}
+          >
+            1
+          </div>
+          <span
+            class="taac-flow-step-label"
+            data-taac-part="flow-step-label"
+            data-taac-step-state={() => stepState(1)}
+          >
+            {t().step1}
+          </span>
         </div>
 
         <div
-          style={() => ({
-            flex: '1',
-            height: '2px',
-            margin: '0 12px',
-            background: currentStep() > 1 ? tok().accent : tok().border,
-          })}
+          class="taac-flow-step-connector"
+          data-taac-part="flow-step-connector"
+          data-taac-step-state={() => (currentStep() > 1 ? 'completed' : 'pending')}
+          style={() =>
+            isClasses()
+              ? undefined
+              : {
+                  flex: '1',
+                  height: '2px',
+                  margin: '0 12px',
+                  background: currentStep() > 1 ? tok().accent : tok().border,
+                }
+          }
         />
 
-        <div style={() => stepItemStyle(2)} data-testid="step-2">
-          <div style={() => stepCircleStyle(2)}>2</div>
-          <span>{t().step2}</span>
+        <div
+          class="taac-flow-step"
+          data-taac-part="flow-step"
+          data-taac-step-state={() => stepState(2)}
+          style={() => (isClasses() ? undefined : stepItemStyle(2))}
+          data-testid="step-2"
+        >
+          <div
+            class="taac-flow-step-circle"
+            data-taac-part="flow-step-circle"
+            data-taac-step-state={() => stepState(2)}
+            style={() => (isClasses() ? undefined : stepCircleStyle(2))}
+          >
+            2
+          </div>
+          <span
+            class="taac-flow-step-label"
+            data-taac-part="flow-step-label"
+            data-taac-step-state={() => stepState(2)}
+          >
+            {t().step2}
+          </span>
         </div>
 
         <div
-          style={() => ({
-            flex: '1',
-            height: '2px',
-            margin: '0 12px',
-            background: currentStep() > 2 ? tok().accent : tok().border,
-          })}
+          class="taac-flow-step-connector"
+          data-taac-part="flow-step-connector"
+          data-taac-step-state={() => (currentStep() > 2 ? 'completed' : 'pending')}
+          style={() =>
+            isClasses()
+              ? undefined
+              : {
+                  flex: '1',
+                  height: '2px',
+                  margin: '0 12px',
+                  background: currentStep() > 2 ? tok().accent : tok().border,
+                }
+          }
         />
 
-        <div style={() => stepItemStyle(3)} data-testid="step-3">
-          <div style={() => stepCircleStyle(3)}>3</div>
-          <span>{t().step3}</span>
+        <div
+          class="taac-flow-step"
+          data-taac-part="flow-step"
+          data-taac-step-state={() => stepState(3)}
+          style={() => (isClasses() ? undefined : stepItemStyle(3))}
+          data-testid="step-3"
+        >
+          <div
+            class="taac-flow-step-circle"
+            data-taac-part="flow-step-circle"
+            data-taac-step-state={() => stepState(3)}
+            style={() => (isClasses() ? undefined : stepCircleStyle(3))}
+          >
+            3
+          </div>
+          <span
+            class="taac-flow-step-label"
+            data-taac-part="flow-step-label"
+            data-taac-step-state={() => stepState(3)}
+          >
+            {t().step3}
+          </span>
         </div>
       </div>
 
@@ -238,6 +324,7 @@ export function ToolActionFlow<
           locale={props.locale}
           dir={resolvedDir()}
           theme={props.theme}
+          stylingMode={props.stylingMode}
           components={props.components}
           blobUpload={props.blobUpload}
           disabled={props.disabled}
@@ -250,13 +337,17 @@ export function ToolActionFlow<
       ) : null)}
 
       {() => (showStep2() ? (
-        <div style={{ display: 'contents' }}>
+        <div
+          class="taac-slot-host taac-slot-host-contents"
+          style={() => (isClasses() ? undefined : { display: 'contents' })}
+        >
           <DryRunDiffCard
             descriptor={props.descriptor}
             controller={props.controller}
             locale={props.locale}
             dir={resolvedDir()}
             theme={props.theme}
+            stylingMode={props.stylingMode}
             components={props.components}
             compact={props.compact}
             loading={props.loading}
@@ -268,13 +359,20 @@ export function ToolActionFlow<
       ) : null)}
 
       {() => (showStep3() ? (
-        <div style={{ display: 'flex', 'flex-direction': 'column', gap: '16px' }}>
+        <div
+          class="taac-flow-step-panel"
+          data-taac-part="flow-step-panel"
+          style={() =>
+            isClasses() ? undefined : { display: 'flex', 'flex-direction': 'column', gap: '16px' }
+          }
+        >
           <ExecutionReceiptBar
             descriptor={props.descriptor}
             controller={props.controller}
             locale={props.locale}
             dir={resolvedDir()}
             theme={props.theme}
+            stylingMode={props.stylingMode}
             components={props.components}
             compact={props.compact}
             loading={props.loading}
@@ -289,12 +387,17 @@ export function ToolActionFlow<
                 locale={props.locale}
                 dir={resolvedDir()}
                 theme={props.theme}
+                stylingMode={props.stylingMode}
                 components={props.components}
               />
             ) : null
           }
 
-          <div style={{ 'text-align': 'end' }}>
+          <div
+            class="taac-actions-row taac-flow-reset-row"
+            data-taac-part="flow-reset-row"
+            style={() => (isClasses() ? undefined : { 'text-align': 'end' })}
+          >
             {() => {
               if (props.components?.Button) {
                 const [resetHost, setResetHost] = createSignal<any>(undefined);
@@ -305,6 +408,12 @@ export function ToolActionFlow<
                   disabled: Boolean(props.disabled),
                   testId: 'flow-reset-btn',
                   ctaRole: 'secondary',
+                  className: 'taac-btn taac-flow-reset-btn',
+                  dataAttributes: {
+                    'data-taac-part': 'btn',
+                    'data-taac-variant': 'secondary',
+                    'data-taac-cta': 'secondary',
+                  },
                   onClick: () => handleStartNew(undefined),
                 });
                 createEffect(() => {
@@ -313,10 +422,11 @@ export function ToolActionFlow<
                 });
                 return (
                   <span
+                    class="taac-slot-host"
                     ref={(el: any) => {
                       setResetHost(el);
                     }}
-                    style={{ display: 'inline-flex' }}
+                    style={() => (isClasses() ? undefined : { display: 'inline-flex' })}
                   >
                     {resetNode}
                   </span>
@@ -325,23 +435,29 @@ export function ToolActionFlow<
               return (
                 <button
                   type="button"
-                  class="taac-flow-reset-btn"
+                  class="taac-btn taac-flow-reset-btn"
                   data-testid="flow-reset-btn"
+                  data-taac-part="btn"
+                  data-taac-variant="secondary"
                   data-taac-cta="secondary"
                   disabled={() => Boolean(props.disabled)}
                   onClick={handleStartNew}
-                  style={() => ({
-                    padding: '8px 16px',
-                    'min-height': tok().targetMin,
-                    background: 'transparent',
-                    border: `1px solid ${tok().border}`,
-                    color: tok().textSecondary,
-                    'border-radius': '6px',
-                    'font-size': '13px',
-                    'font-weight': '600',
-                    cursor: props.disabled ? 'not-allowed' : 'pointer',
-                    'font-family': tok().fontUi,
-                  })}
+                  style={() =>
+                    isClasses()
+                      ? undefined
+                      : {
+                          padding: '8px 16px',
+                          'min-height': tok().targetMin,
+                          background: 'transparent',
+                          border: `1px solid ${tok().border}`,
+                          color: tok().textSecondary,
+                          'border-radius': '6px',
+                          'font-size': '13px',
+                          'font-weight': '600',
+                          cursor: props.disabled ? 'not-allowed' : 'pointer',
+                          'font-family': tok().fontUi,
+                        }
+                  }
                 >
                   {() => t().newAction}
                 </button>

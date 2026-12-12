@@ -31,6 +31,7 @@ import {
   formatMcpError,
   buildToolContext,
   attachMcpRequestTelemetry,
+  createMcpDryRunReceiptCache,
   sanitizeMcpInput,
   scrubDryRunReceipt,
   authorizeMcpUndo,
@@ -58,6 +59,9 @@ export function createMcpAdapter(runtime: Runtime<any>, options?: McpAdapterOpti
     options?.piiVault ??
     runtime.piiVault ??
     new PiiSessionVault(runtime.systemSecret ?? generateCsprngId('mcp-vault'));
+  const cacheNow =
+    options?.nowMs ?? (runtime as unknown as { nowMs?: () => number }).nowMs ?? Date.now;
+  const dryRunCache = createMcpDryRunReceiptCache(512, 300_000, cacheNow);
   if (enableResources) {
     registerMcpResources(server, runtime, options, piiVault);
   }
@@ -136,8 +140,16 @@ export function createMcpAdapter(runtime: Runtime<any>, options?: McpAdapterOpti
         if (!toolId) throw TaacError.toolNotFound('toolId parameter is required');
         if (!tool) throw TaacError.toolNotFound(toolId);
         const rawInput = rawArgs.input && typeof rawArgs.input === 'object' ? rawArgs.input : {};
-        const receipt = await runtime.dryRun(toolId, context, sanitizeMcpInput(rawInput, tool, false), { piiVault });
+        const cleanDryInput = sanitizeMcpInput(rawInput, tool, false);
+        const receipt = await runtime.dryRun(toolId, context, cleanDryInput, { piiVault });
         const safeReceipt = scrubDryRunReceipt(receipt, piiVault, context.recipient, tool, context.tenantId);
+        dryRunCache.set({
+          tenantId: context.tenantId,
+          callerId: context.callerId,
+          toolId: tool.id,
+          input: cleanDryInput,
+          receipt: safeReceipt,
+        });
         return { content: [{ type: 'text', text: JSON.stringify(safeReceipt, null, 2) }], isError: false };
       }
 
@@ -145,7 +157,7 @@ export function createMcpAdapter(runtime: Runtime<any>, options?: McpAdapterOpti
         return await executeMcpTransaction(server, runtime, options, rawArgs, piiVault, reqMeta, extra, (ctx) => {
           resolvedTenantId = ctx.tenantId;
           resolvedCreds = ctx.callerCredentials ?? resolvedCreds;
-        }, onEarly);
+        }, onEarly, (p) => dryRunCache.get(p));
       }
 
       if (name === 'taac_execute') {
@@ -157,9 +169,23 @@ export function createMcpAdapter(runtime: Runtime<any>, options?: McpAdapterOpti
         if (!toolId) throw TaacError.toolNotFound('toolId parameter is required');
         if (!tool) throw TaacError.toolNotFound(toolId);
         const cleanInput = sanitizeMcpInput(rawArgs.input && typeof rawArgs.input === 'object' ? rawArgs.input : {}, tool, false);
-        await maybeElicitLaw4Confirmation(server, options, tool, context, cleanInput, extra?.signal, piiVault, runtime, extra?.requestId);
         const dryRunApprovalToken = typeof rawArgs.dryRunApprovalToken === 'string' ? rawArgs.dryRunApprovalToken : context.dryRunApprovalToken;
+        const cachedDryRun = dryRunCache.get({
+          tenantId: context.tenantId,
+          callerId: context.callerId,
+          toolId: tool.id,
+          dryRunApprovalToken,
+          input: cleanInput,
+        });
+        await maybeElicitLaw4Confirmation(server, options, tool, context, cleanInput, extra?.signal, piiVault, runtime, extra?.requestId, cachedDryRun);
         const receipt = await runtime.execute(toolId, context, cleanInput, { recipient: context.recipient, dryRunApprovalToken, piiVault });
+        dryRunCache.consume({
+          tenantId: context.tenantId,
+          callerId: context.callerId,
+          toolId: tool.id,
+          dryRunApprovalToken,
+          input: cleanInput,
+        });
         return { content: [{ type: 'text', text: JSON.stringify(receipt, null, 2) }], isError: false };
       }
 
@@ -182,8 +208,22 @@ export function createMcpAdapter(runtime: Runtime<any>, options?: McpAdapterOpti
       if (!tool) throw TaacError.toolNotFound(`Tool "${name}" not found`);
       if (tool.mutates && context.callerRole === 'auditor') throw TaacError.forbidden('Auditors are strictly read-only and cannot invoke mutating tools');
       const cleanInput = sanitizeMcpInput(rawArgs, tool, true);
-      await maybeElicitLaw4Confirmation(server, options, tool, context, cleanInput, extra?.signal, piiVault, runtime, extra?.requestId);
+      const cachedDryRun = dryRunCache.get({
+        tenantId: context.tenantId,
+        callerId: context.callerId,
+        toolId: tool.id,
+        dryRunApprovalToken: context.dryRunApprovalToken,
+        input: cleanInput,
+      });
+      await maybeElicitLaw4Confirmation(server, options, tool, context, cleanInput, extra?.signal, piiVault, runtime, extra?.requestId, cachedDryRun);
       const receipt = await runtime.execute(tool.id, context, cleanInput, { recipient: context.recipient, dryRunApprovalToken: context.dryRunApprovalToken, piiVault });
+      dryRunCache.consume({
+        tenantId: context.tenantId,
+        callerId: context.callerId,
+        toolId: tool.id,
+        dryRunApprovalToken: context.dryRunApprovalToken,
+        input: cleanInput,
+      });
       return { content: [{ type: 'text', text: JSON.stringify(receipt, null, 2) }], isError: false };
     } catch (err: unknown) {
       return formatMcpError(err, piiVault, resolvedTenantId, resolvedCreds);

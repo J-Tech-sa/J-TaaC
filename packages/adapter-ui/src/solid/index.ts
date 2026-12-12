@@ -54,6 +54,7 @@ export type {
   TaacBadgeSlotProps,
   TaacCardSlotProps,
   TaacComponentSlots,
+  TaacStylingMode,
   ToolFormStatus,
   ToolFormState,
   ToolRuntimeClient,
@@ -72,6 +73,8 @@ export {
   JTECH_CSS_VARS,
   sanitizeCssTokenValue,
   toTaacThemeCssVars,
+  TAAC_UI_COMPONENT_CSS,
+  toTaacUiStylesheet,
   resolveComponentStyleTokens,
 } from '../theme.ts';
 export type {

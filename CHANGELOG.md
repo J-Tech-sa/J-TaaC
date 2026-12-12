@@ -6,6 +6,28 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
+## [0.5.0] — 2026-12-12 — PDPL Re-Entrancy Fix, Credential & Network-Indicator PII, Blast-Radius Contracts, Non-Mutating Step-Up & CSP Class-Based UI Mode
+
+### Summary
+- **@j-tech-sa/taac (`packages/core`, `201` root / `204` `/node` exports):**
+  - **PDPL RegExp Re-Entrancy Fix (Saudi PDPL Article 29):** Replaced shared stateful `/g` `pii_ref:<16hex>` `RegExp` instances across `collectPiiHandlesFromValue`, `applyPatternScan`, `scrubFreeTextPii`, `hydrateTokensFromValue`, `detokenizeInbound`, `restoreTokensInRam`, and `projectOutboundForRecipient` with per-loop fresh `RegExp` helpers (`createPiiHandleGlobalRegex`), eliminating nested `.exec()` `lastIndex` corruption and infinite loops on mixed vault-registered and free-text PII strings.
+  - **Credential & Network-Indicator PII Recognizers:** Added `'ipv4_public' | 'mac_address' | 'aws_access_key' | 'jwt_bearer'` to `PiiCategory` alongside deterministic masking in `PiiSessionVault.mask()` and `generateMaskedPlaceholder()`. Enabled linear-time `aws_access_key` and `jwt_bearer` recognizers by default in `FREE_TEXT_PII_PATTERNS`, and exported opt-in `CYBER_INDICATOR_PII_PATTERNS` (`ipv4_public` rejecting RFC 1918, loopback, link-local, CGNAT, unspecified, and multicast ranges while scrubbing sentence-final IPv4 tokens cleanly without matching OIDs or dotted labels, plus `mac_address`) gated behind `includeCyberIndicators` (default `false`) in `PiiSessionVaultOptions` and `ScrubFreeTextPiiOptions`.
+  - **Step-Up Enforcement on Non-Mutating Tools:** Updated `executeTool` in `execution.ts` so `evaluateRequiresStepUp` and `verifyStepUp` / `stepUpConfirmed` checks enforce step-up authorization even when `tool.mutates === false` without requiring a `dryRunApprovalToken` or creating an `UndoLedger` entry.
+  - **Structured Blast-Radius Receipts:** Exported `DryRunBlastRadius` and optional `DryRunReceipt.blastRadius` (`types.ts`, `index.ts`, `node/index.ts`), with PDPL/credential scrubbing across `dryRunTool` and `scrubDryRunReceipt` (`claims.ts`).
+- **@j-tech-sa/taac-mcp (`packages/adapter-mcp`, `30` public exports):**
+  - **Non-Mutating Step-Up Elicitation & Rich Confirmation Metadata:** Added optional `riskLevel`, `affectedRecords`, and `blastRadius` fields to `McpElicitationChallenge`, added internal `./tools.ts` helpers `formatMcpElicitationPrompt` and `createMcpDryRunReceiptCache` (wired into `./elicitation.ts` and `./adapter.ts`; `@j-tech-sa/taac-mcp` retains its `30` public barrel exports), and updated `maybeElicitLaw4Confirmation` / `executeMcpTransaction` / `adapter.ts` to elicit `step_up` confirmation for `requiresStepUp` read tools (skipping irreversible confirmation when `!tool.mutates`) and surface scrubbed blast-radius context in confirmation prompts.
+  - **Hardened MCP Dry-Run Receipt Cache:** Enforced bounded TTL expiry (`300_000 ms` default, evicting expired entries on read/capacity), SHA-256 hashing over canonical inputs for `byInput` lookup keys (`0` raw PII bytes retained in map keys), fail-closed `dryRunApprovalToken` lookup (no fallback to `byInput` when a supplied token misses), and immediate post-execute consumption (`consume()`) after both `taac_execute` and direct domain tool invocations.
+- **@j-tech-sa/taac-ui (`packages/adapter-ui`, `89` root/`/headless` & `99` `/react`/`/solid` exports):**
+  - **CSP-Strict Class-Based Styling (`stylingMode: 'classes'`):** Exported `TaacStylingMode` (`'inline' | 'classes'`), `TAAC_UI_COMPONENT_CSS`, and `toTaacUiStylesheet(theme?, { includeVars? })` from the root, `/headless`, `/react`, and `/solid` entrypoints, generating static `.taac-*` / `[data-taac-*]` rules bound to `var(--jd-*, var(--taac-*, ...))` with `>= 44px` minimum interactive targets, `[dir="rtl"]` logical support, `unicode-bidi: isolate` on monospace code surfaces, zero purple hues, and zero external CDNs.
+  - **Hardened CSS Token Sanitization (`sanitizeCssTokenValue()`):** Hardened CSS custom-property/theme token validation to reject backslash escapes (`\`), CSS block-comment tokens, `image-set()`, `src()`, `http:`/`https:` schemes, unclosed quotes, and unbalanced parentheses in linear time while preserving valid `var()`, `rgba()`, `color-mix()`, and quoted font-stack tokens.
+  - **React & Solid Component Support:** Added `stylingMode?: TaacStylingMode` (default `'inline'`) to all 10 React and Solid components (`ToolActionFlow`, `ToolActionForm`, `DryRunDiffCard`, `ExecutionReceiptBar`, `ToolOutputView`), threading `stylingMode` through `ToolActionFlow` and emitting zero inline `style=` attributes in `'classes'` mode while adding optional `className` and `dataAttributes` support across all 6 `TaacComponentSlots` contracts.
+
+### Verified Metrics (`v0.5.0`)
+- **Tests:** `949 / 950` (`949` passing, `1` optional sibling skip, `0` failures) across `307` suites (`924 / 924` across `298` workspace suites — `301` `@j-tech-sa/taac`, `104` `@j-tech-sa/taac-http`, `96` `@j-tech-sa/taac-mcp`, `80` `@j-tech-sa/taac-ui`, `225` `@j-tech-sa/taac-j-agent`, `118` ZATCA invoice slice — plus `25 / 26` across `9` benchmark suites), `pnpm verify:gates` clean (`0` violations).
+- **Release Tarballs (`Apache-2.0`):** `5 / 5` tarballs totaling `375,550 B` (`0` `.map` files, canonical `11,357 B` Apache-2.0 `LICENSE`), passing clean-room 12-subpath TypeScript checks (`--skipLibCheck false`).
+
+---
+
 ## [0.4.4] — 2026-12-07 — Canonical Apache-2.0 `LICENSE`, Package README Parity & SolidJS Peer/Offline Alignment
 
 ### Licensing, Documentation & Compatibility

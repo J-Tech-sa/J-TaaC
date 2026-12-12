@@ -22,7 +22,7 @@ const FORBIDDEN_PROTO_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 /** Symbol key storing Saudi PDPL Article 29 metadata (`PiiOptions`) on schema nodes. */
 export const PII_METADATA_SYMBOL = Symbol.for('@j-tech-sa/taac.pii');
 
-/** Saudi PDPL Article 29 personally identifiable information category identifiers. */
+/** Saudi PDPL Article 29 and cyber security personally identifiable information category identifiers. */
 export type PiiCategory =
   | 'national_id'
   | 'saudi_national_id'
@@ -35,6 +35,10 @@ export type PiiCategory =
   | 'name'
   | 'address'
   | 'credit_card'
+  | 'ipv4_public'
+  | 'mac_address'
+  | 'aws_access_key'
+  | 'jwt_bearer'
   | 'custom'
   | 'secret'
   | (string & {});
@@ -281,6 +285,8 @@ export interface PiiSessionVaultOptions {
   nowMs?: (() => number) | undefined;
   /** Optional external store port for multi-worker / cross-restart session token persistence */
   store?: PiiVaultStorePort | undefined;
+  /** Opt-in scrubbing of cyber network indicators (`ipv4_public`, `mac_address`) in `scrubFreeTextPii` (default: `false`) */
+  includeCyberIndicators?: boolean | undefined;
 }
 
 interface VaultEntry {
@@ -324,6 +330,7 @@ function isVaultOptionsObject(
 export class PiiSessionVault {
   public readonly maxEntries: number;
   public readonly ttlMs: number;
+  public readonly includeCyberIndicators: boolean;
   private readonly sessionSecret: Uint8Array;
   private readonly nowMs: () => number;
   private readonly store: PiiVaultStorePort | undefined;
@@ -381,6 +388,7 @@ export class PiiSessionVault {
 
     this.maxEntries = maxEntries;
     this.ttlMs = ttlMs;
+    this.includeCyberIndicators = resolvedOptions?.includeCyberIndicators === true;
     this.nowMs = resolvedOptions?.nowMs ?? (() => Date.now());
     this.store = resolvedOptions?.store;
   }
@@ -571,11 +579,10 @@ export class PiiSessionVault {
     }
     const missingHandles = new Set<string>();
     const visited = new WeakSet<object>();
-    const handleScanRe = /pii_ref:[a-f0-9]{16}/g;
     const collect = (val: unknown): void => {
       if (typeof val === 'string') {
         if (val.includes('pii_ref:')) {
-          handleScanRe.lastIndex = 0;
+          const handleScanRe = createPiiHandleGlobalRegex();
           let m: RegExpExecArray | null;
           while ((m = handleScanRe.exec(val)) !== null) {
             const h = m[0];
@@ -920,6 +927,14 @@ export class PiiSessionVault {
         return '*@***';
       case 'credit_card':
         return '************0000';
+      case 'ipv4_public':
+        return '***.***.***.***';
+      case 'mac_address':
+        return '**:**:**:**:**:**';
+      case 'aws_access_key':
+        return 'AKIA************0000';
+      case 'jwt_bearer':
+        return 'eyJ***.***.***0000';
       default:
         return '********';
     }
@@ -1067,7 +1082,60 @@ export class PiiSessionVault {
       return '****';
     }
 
-    // 7. Address
+    // 8. Public IPv4 Address
+    if (cat === 'ipv4_public') {
+      const parts = value.trim().split('.');
+      if (parts.length === 4) {
+        if (parts[1] === '***' && parts[2] === '***') {
+          return value.trim();
+        }
+        return `${parts[0]}.***.***.${parts[3]}`;
+      }
+      return '***.***.***.***';
+    }
+
+    // 9. IEEE 802 MAC Address
+    if (cat === 'mac_address') {
+      const trimmed = value.trim();
+      const sep = trimmed.includes('-') ? '-' : ':';
+      const pairs = trimmed.split(/[:-]/);
+      if (pairs.length === 6) {
+        if (pairs[1] === '**' && pairs[2] === '**' && pairs[3] === '**' && pairs[4] === '**') {
+          return trimmed;
+        }
+        return `${pairs[0]}${sep}**${sep}**${sep}**${sep}**${sep}${pairs[5]}`;
+      }
+      return '**:**:**:**:**:**';
+    }
+
+    // 10. AWS Access Key ID
+    if (cat === 'aws_access_key') {
+      const trimmed = value.trim();
+      if (/^[A-Z0-9]{4}\*{4,}[A-Z0-9]{4}$/.test(trimmed)) {
+        return trimmed;
+      }
+      if (trimmed.length >= 12) {
+        return `${trimmed.slice(0, 4)}${'*'.repeat(trimmed.length - 8)}${trimmed.slice(-4)}`;
+      }
+      if (trimmed.length > 4) {
+        return `${trimmed.slice(0, 4)}${'*'.repeat(trimmed.length - 4)}`;
+      }
+      return '********';
+    }
+
+    // 11. JWT Bearer Token
+    if (cat === 'jwt_bearer') {
+      const trimmed = value.trim();
+      if (/^eyJ\*\*\*\.\*\*\*\.\*\*\*/.test(trimmed)) {
+        return trimmed;
+      }
+      if (trimmed.includes('.') && trimmed.length >= 16) {
+        return `eyJ***.***.***${trimmed.slice(-4)}`;
+      }
+      return 'eyJ***.***.***';
+    }
+
+    // 12. Address
     if (cat === 'address') {
       if (value === '***' || (value.length === 6 && value.endsWith('***'))) {
         return value;
@@ -1078,7 +1146,7 @@ export class PiiSessionVault {
       return '***';
     }
 
-    // 8. Default fallback for custom or secret
+    // 13. Default fallback for custom or secret
     return '********';
   }
 }
@@ -1589,7 +1657,7 @@ function isPlainObject(v: unknown): v is Record<string, unknown> {
 /* ========================================================================= */
 
 const PII_HANDLE_REGEX = /^pii_ref:[a-f0-9]{16}$/;
-const PII_HANDLE_GLOBAL_REGEX = /pii_ref:[a-f0-9]{16}/g;
+const createPiiHandleGlobalRegex = (): RegExp => /pii_ref:[a-f0-9]{16}/g;
 
 /**
  * Collects all `pii_ref:<16hex>` handles referenced inside a nested payload safely.
@@ -1601,9 +1669,9 @@ export function collectPiiHandlesFromValue(
 ): Set<string> {
   if (typeof value === 'string') {
     if (value.includes('pii_ref:')) {
-      PII_HANDLE_GLOBAL_REGEX.lastIndex = 0;
+      const piiHandleRegex = createPiiHandleGlobalRegex();
       let match: RegExpExecArray | null;
-      while ((match = PII_HANDLE_GLOBAL_REGEX.exec(value)) !== null) {
+      while ((match = piiHandleRegex.exec(value)) !== null) {
         out.add(match[0]);
       }
     }
@@ -1663,11 +1731,52 @@ export function toAsciiDigits(input: string): string {
   return out;
 }
 
-const FREE_TEXT_PII_PATTERNS: ReadonlyArray<{
+/** Pattern specification used by free-text PII and cyber indicator scrubbers. */
+export interface FreeTextPiiPattern {
   readonly regex: RegExp;
   readonly category: PiiCategory;
-  readonly normalize?: (raw: string) => string;
-}> = [
+  readonly normalize?: ((raw: string) => string) | undefined;
+  readonly validate?: ((raw: string) => boolean) | undefined;
+}
+
+/** Options controlling optional pattern families inside `scrubFreeTextPii`. */
+export interface ScrubFreeTextPiiOptions {
+  readonly includeCyberIndicators?: boolean | undefined;
+}
+
+function isPublicIpv4(candidate: string): boolean {
+  const parts = candidate.split('.');
+  if (parts.length !== 4) return false;
+  const octets: number[] = [];
+  for (const part of parts) {
+    if (part.length === 0 || (part.length > 1 && part.startsWith('0'))) return false;
+    const n = Number(part);
+    if (!Number.isInteger(n) || n < 0 || n > 255) return false;
+    octets.push(n);
+  }
+  const a = octets[0]!;
+  const b = octets[1]!;
+  // Exclude 0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8,
+  // 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16, and >= 224.0.0.0
+  if (a === 0 || a === 10 || a === 127 || a >= 224) return false;
+  if (a === 100 && b >= 64 && b <= 127) return false;
+  if (a === 169 && b === 254) return false;
+  if (a === 172 && b >= 16 && b <= 31) return false;
+  if (a === 192 && b === 168) return false;
+  return true;
+}
+
+const FREE_TEXT_PII_PATTERNS: ReadonlyArray<FreeTextPiiPattern> = [
+  // JWT bearer tokens (ordered before numeric patterns so digits inside base64url segments are never split)
+  {
+    regex: /(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{16,}(?![A-Za-z0-9_-])/g,
+    category: 'jwt_bearer',
+  },
+  // AWS access key IDs (AKIA / ASIA / ABIA / ACCA + 16 uppercase alphanumerics)
+  {
+    regex: /(?<![A-Z0-9])(?:AKIA|ASIA|ABIA|ACCA)[0-9A-Z]{16}(?![A-Z0-9])/g,
+    category: 'aws_access_key',
+  },
   // Saudi IBAN (compact SA + 22 alphanumerics or 4-char space/hyphen grouped, ASCII + Arabic-Indic digits)
   {
     regex: new RegExp(
@@ -1734,9 +1843,25 @@ const FREE_TEXT_PII_PATTERNS: ReadonlyArray<{
   },
 ];
 
+/** Opt-in cyber indicator free-text PII patterns (`ipv4_public`, `mac_address`). */
+export const CYBER_INDICATOR_PII_PATTERNS: ReadonlyArray<FreeTextPiiPattern> = Object.freeze([
+  {
+    regex:
+      /(?<![0-9A-Za-z.])(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}(?![0-9A-Za-z]|\.[0-9A-Za-z])/g,
+    category: 'ipv4_public',
+    validate: isPublicIpv4,
+  },
+  {
+    regex: /(?<![0-9A-Fa-f:-])(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}(?![0-9A-Fa-f:-])/g,
+    category: 'mac_address',
+  },
+]);
+
 /**
- * Scrubs both vault-registered PII values and Saudi PDPL free-text patterns
- * (National ID, Iqama, ZATCA TIN, Saudi IBAN, Saudi mobile phone, email, credit card) from an arbitrary string.
+ * Scrubs both vault-registered PII values and Saudi PDPL / credential free-text patterns
+ * (National ID, Iqama, ZATCA TIN, Saudi IBAN, Saudi mobile phone, email, credit card, AWS access key, JWT bearer),
+ * plus opt-in `CYBER_INDICATOR_PII_PATTERNS` (`ipv4_public`, `mac_address`) when `options.includeCyberIndicators`
+ * or `vault.includeCyberIndicators` is enabled.
  * Existing `pii_ref:<hex>` tokens are preserved for machine surfaces (refreshing vault LRU)
  * or masked for `'human'` surfaces.
  */
@@ -1744,7 +1869,8 @@ export function scrubFreeTextPii(
   text: string,
   vault: PiiSessionVault,
   recipient: RecipientSurface,
-  tenantId?: string
+  tenantId?: string,
+  options?: ScrubFreeTextPiiOptions
 ): string {
   if (!text) return text;
 
@@ -1759,12 +1885,21 @@ export function scrubFreeTextPii(
     ? vault.scrubKnownRawString(preCleaned, recipient, tenantId)
     : preCleaned;
 
-  // 2. Scan non-handle segments for Saudi PDPL PII patterns so existing pii_ref:<hex> tokens stay untouched
+  const includeCyberIndicators = options?.includeCyberIndicators ?? vault.includeCyberIndicators;
+  const activePatterns = includeCyberIndicators
+    ? [...FREE_TEXT_PII_PATTERNS, ...CYBER_INDICATOR_PII_PATTERNS]
+    : FREE_TEXT_PII_PATTERNS;
+
+  // 2. Scan non-handle segments for PII patterns so existing pii_ref:<hex> tokens stay untouched
   const applyPatternScan = (segment: string): string => {
     let out = segment;
-    for (const pat of FREE_TEXT_PII_PATTERNS) {
+    for (const pat of activePatterns) {
+      const patternRegex = new RegExp(pat.regex.source, pat.regex.flags);
       const replaceChunk = (chunk: string): string =>
-        chunk.replace(pat.regex, (match) => {
+        chunk.replace(patternRegex, (match) => {
+          if (pat.validate && !pat.validate(match)) {
+            return match;
+          }
           const cleanVal = pat.normalize ? pat.normalize(match) : match;
           return recipient === 'human'
             ? vault.mask(cleanVal, pat.category)
@@ -1773,9 +1908,9 @@ export function scrubFreeTextPii(
       if (out.includes('pii_ref:')) {
         let rebuilt = '';
         let lastIdx = 0;
-        PII_HANDLE_GLOBAL_REGEX.lastIndex = 0;
+        const innerHandleRegex = createPiiHandleGlobalRegex();
         let m: RegExpExecArray | null;
-        while ((m = PII_HANDLE_GLOBAL_REGEX.exec(out)) !== null) {
+        while ((m = innerHandleRegex.exec(out)) !== null) {
           if (m.index > lastIdx) {
             rebuilt += replaceChunk(out.slice(lastIdx, m.index));
           }
@@ -1796,9 +1931,9 @@ export function scrubFreeTextPii(
   if (current.includes('pii_ref:')) {
     let rebuilt = '';
     let lastIdx = 0;
-    PII_HANDLE_GLOBAL_REGEX.lastIndex = 0;
+    const outerHandleRegex = createPiiHandleGlobalRegex();
     let m: RegExpExecArray | null;
-    while ((m = PII_HANDLE_GLOBAL_REGEX.exec(current)) !== null) {
+    while ((m = outerHandleRegex.exec(current)) !== null) {
       if (m.index > lastIdx) {
         rebuilt += applyPatternScan(current.slice(lastIdx, m.index));
       }
@@ -1857,7 +1992,7 @@ export function detokenizeInbound(
       }
 
       if (val.includes('pii_ref:')) {
-        return val.replace(PII_HANDLE_GLOBAL_REGEX, (handle) => {
+        return val.replace(createPiiHandleGlobalRegex(), (handle) => {
           const raw = vault.detokenize(handle, tenantId);
           if (raw === undefined) {
             throw new TaacError(
@@ -2004,7 +2139,7 @@ export function restoreTokensInRam(
         return resolved ?? node;
       }
       if (node.includes('pii_ref:')) {
-        return node.replace(PII_HANDLE_GLOBAL_REGEX, (handle) => {
+        return node.replace(createPiiHandleGlobalRegex(), (handle) => {
           const resolved = vault.detokenize(handle, tenantId);
           if (resolved === undefined && strict) {
             throw new TaacError(
@@ -2217,12 +2352,12 @@ export function projectOutboundForRecipient(
           ? vault.scrubKnownRawString(data, recipient, tenantId)
           : data;
         if (recipient === 'human') {
-          return rawScrubbed.replace(PII_HANDLE_GLOBAL_REGEX, (handle) => {
+          return rawScrubbed.replace(createPiiHandleGlobalRegex(), (handle) => {
             const resolved = vault.detokenizeWithCategory(handle, tenantId);
             return resolved ? vault.mask(resolved.rawValue, resolved.category) : '********';
           });
         }
-        rawScrubbed.replace(PII_HANDLE_GLOBAL_REGEX, (handle) => {
+        rawScrubbed.replace(createPiiHandleGlobalRegex(), (handle) => {
           vault.detokenize(handle, tenantId);
           return handle;
         });

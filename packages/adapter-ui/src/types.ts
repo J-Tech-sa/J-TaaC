@@ -139,6 +139,13 @@ export {
   createInMemoryBlobUploadPort,
 } from '@j-tech-sa/taac';
 
+/**
+ * Styling emission strategy for `@j-tech-sa/taac-ui` components.
+ * - `'inline'` (default): Emits inline token styles via `resolveComponentStyleTokens()`.
+ * - `'classes'`: Emits static `.taac-*` CSS classes and `data-taac-*` attributes with zero internal `style` attributes for strict CSP `style-src 'self'` compatibility.
+ */
+export type TaacStylingMode = 'inline' | 'classes';
+
 /** Zero-coupling component slot props for J-Design primitive overrides */
 export interface TaacInputSlotProps {
   id: string;
@@ -155,6 +162,8 @@ export interface TaacInputSlotProps {
   step?: number | string | undefined;
   pattern?: string | undefined;
   onChange: (value: string) => void;
+  className?: string | undefined;
+  dataAttributes?: Readonly<Record<string, string | undefined>> | undefined;
   style?: Record<string, unknown> | undefined;
 }
 
@@ -169,6 +178,8 @@ export interface TaacSelectSlotProps {
   hasError?: boolean | undefined;
   ariaDescribedBy?: string | undefined;
   onChange: (value: string) => void;
+  className?: string | undefined;
+  dataAttributes?: Readonly<Record<string, string | undefined>> | undefined;
   style?: Record<string, unknown> | undefined;
 }
 
@@ -182,6 +193,8 @@ export interface TaacCheckboxSlotProps {
   hasError?: boolean | undefined;
   ariaDescribedBy?: string | undefined;
   onChange: (checked: boolean) => void;
+  className?: string | undefined;
+  dataAttributes?: Readonly<Record<string, string | undefined>> | undefined;
   style?: Record<string, unknown> | undefined;
 }
 
@@ -194,6 +207,8 @@ export interface TaacButtonSlotProps {
   testId?: string | undefined;
   ctaRole?: 'primary' | 'secondary' | undefined;
   onClick?: ((e?: unknown) => void) | undefined;
+  className?: string | undefined;
+  dataAttributes?: Readonly<Record<string, string | undefined>> | undefined;
   style?: Record<string, unknown> | undefined;
 }
 
@@ -202,6 +217,8 @@ export interface TaacBadgeSlotProps {
   label: string;
   tone?: 'info' | 'success' | 'warning' | 'danger' | undefined;
   testId?: string | undefined;
+  className?: string | undefined;
+  dataAttributes?: Readonly<Record<string, string | undefined>> | undefined;
   style?: Record<string, unknown> | undefined;
 }
 
@@ -211,6 +228,7 @@ export interface TaacCardSlotProps {
   testId?: string | undefined;
   dir?: 'ltr' | 'rtl' | undefined;
   className?: string | undefined;
+  dataAttributes?: Readonly<Record<string, string | undefined>> | undefined;
   style?: Record<string, unknown> | undefined;
 }
 

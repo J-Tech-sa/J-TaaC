@@ -23,11 +23,12 @@ import type {
   UiFormDescriptor,
   TaacUiTheme,
   TaacComponentSlots,
+  TaacStylingMode,
   BlobUploadPort,
 } from '../types.ts';
 import { resolveComponentStyleTokens } from '../theme.ts';
 import type { ToolFormController } from '../headless/controller.ts';
-import { syncSlotTestId } from '../headless/helpers.ts';
+import { joinTaacClasses, syncSlotTestId } from '../headless/helpers.ts';
 import { ToolActionForm } from './ToolActionForm.tsx';
 import { DryRunDiffCard } from './DryRunDiffCard.tsx';
 import { ExecutionReceiptBar } from './ExecutionReceiptBar.tsx';
@@ -51,6 +52,7 @@ export interface ToolActionFlowProps<
   onComplete?: ((receipt: ExecutionReceipt<TOutput>) => void) | undefined;
   onReturnToEdit?: ((values: TValues) => void) | undefined;
   onReset?: (() => void) | undefined;
+  stylingMode?: TaacStylingMode | undefined;
   className?: string | undefined;
   style?: React.CSSProperties | undefined;
 }
@@ -76,6 +78,7 @@ export function ToolActionFlow<
   onComplete,
   onReturnToEdit,
   onReset,
+  stylingMode = 'inline',
   className,
   style,
 }: ToolActionFlowProps<TValues, TOutput>): React.ReactElement {
@@ -87,6 +90,7 @@ export function ToolActionFlow<
 
   const isAr = locale === 'ar';
   const resolvedDir = dir ?? (isAr ? 'rtl' : 'ltr');
+  const isClasses = stylingMode === 'classes';
   const tok = resolveComponentStyleTokens(theme);
 
   // Determine current active step (1: Input, 2: Preview, 3: Receipt)
@@ -111,85 +115,120 @@ export function ToolActionFlow<
   return (
     <div
       data-testid="tool-action-flow"
+      data-taac-part="action-flow"
+      data-taac-compact={compact ? 'true' : undefined}
       dir={resolvedDir}
-      className={className}
-      style={{
-        ...(tok.rootCssVarOverrides as React.CSSProperties),
-        background: tok.bg,
-        borderRadius: tok.radius,
-        padding: '24px',
-        fontFamily: tok.fontUi,
-        color: tok.textPrimary,
-        direction: resolvedDir,
-        boxSizing: 'border-box',
-        maxWidth: '720px',
-        margin: '0 auto',
-        ...style,
-      }}
+      className={joinTaacClasses('taac-action-flow', className)}
+      style={
+        isClasses
+          ? style
+          : {
+              ...(tok.rootCssVarOverrides as React.CSSProperties),
+              background: tok.bg,
+              borderRadius: tok.radius,
+              padding: '24px',
+              fontFamily: tok.fontUi,
+              color: tok.textPrimary,
+              direction: resolvedDir,
+              boxSizing: 'border-box',
+              maxWidth: '720px',
+              margin: '0 auto',
+              ...style,
+            }
+      }
     >
       {/* 3-Step Sequential Progress Indicator */}
       <div
         data-testid="flow-stepper"
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: '24px',
-          paddingBottom: '16px',
-          borderBottom: `1px solid ${tok.border}`,
-        }}
+        data-taac-part="flow-steps"
+        className="taac-flow-steps"
+        style={
+          isClasses
+            ? undefined
+            : {
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                marginBottom: '24px',
+                paddingBottom: '16px',
+                borderBottom: `1px solid ${tok.border}`,
+              }
+        }
       >
         {steps.map((s, idx) => {
           const isActive = s.num === currentStep;
           const isCompleted = s.num < currentStep;
+          const stepState = isActive ? 'active' : isCompleted ? 'completed' : 'pending';
+          const connectorState = currentStep > s.num ? 'completed' : 'pending';
 
           return (
             <React.Fragment key={s.num}>
               <div
                 data-testid={`step-${s.num}`}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                }}
+                data-taac-part="flow-step"
+                data-taac-step-state={stepState}
+                className="taac-flow-step"
+                style={
+                  isClasses
+                    ? undefined
+                    : {
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                      }
+                }
               >
                 <div
-                  style={{
-                    width: '24px',
-                    height: '24px',
-                    borderRadius: '50%',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    background: isActive
-                      ? tok.accent
-                      : isCompleted
-                      ? tok.accentSubtle
-                      : tok.bgSubtle,
-                    color: isActive
-                      ? tok.accentFg
-                      : isCompleted
-                      ? tok.textPrimary
-                      : tok.textMuted,
-                    border: `1px solid ${
-                      isActive || isCompleted ? tok.accent : tok.border
-                    }`,
-                  }}
+                  data-taac-part="flow-step-circle"
+                  data-taac-step-state={stepState}
+                  className="taac-flow-step-circle"
+                  style={
+                    isClasses
+                      ? undefined
+                      : {
+                          width: '24px',
+                          height: '24px',
+                          borderRadius: '50%',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontSize: '12px',
+                          fontWeight: 700,
+                          background: isActive
+                            ? tok.accent
+                            : isCompleted
+                            ? tok.accentSubtle
+                            : tok.bgSubtle,
+                          color: isActive
+                            ? tok.accentFg
+                            : isCompleted
+                            ? tok.textPrimary
+                            : tok.textMuted,
+                          border: `1px solid ${
+                            isActive || isCompleted ? tok.accent : tok.border
+                          }`,
+                        }
+                  }
                 >
                   {s.num}
                 </div>
                 <span
-                  style={{
-                    fontSize: '13px',
-                    fontWeight: isActive ? 700 : 500,
-                    color: isActive
-                      ? tok.textPrimary
-                      : isCompleted
-                      ? tok.textSecondary
-                      : tok.textMuted,
-                  }}
+                  data-taac-part="flow-step-label"
+                  data-taac-step-state={stepState}
+                  className="taac-flow-step-label"
+                  style={
+                    isClasses
+                      ? undefined
+                      : {
+                          fontSize: '13px',
+                          fontWeight: isActive ? 700 : 500,
+                          color: isActive
+                            ? tok.textPrimary
+                            : isCompleted
+                            ? tok.textSecondary
+                            : tok.textMuted,
+                        }
+                  }
                 >
                   {isAr ? s.labelAr : s.labelEn}
                 </span>
@@ -197,13 +236,20 @@ export function ToolActionFlow<
 
               {idx < steps.length - 1 && (
                 <div
-                  style={{
-                    flex: '1',
-                    height: '2px',
-                    margin: '0 12px',
-                    background:
-                      currentStep > s.num ? tok.accent : tok.border,
-                  }}
+                  data-taac-part="flow-step-connector"
+                  data-taac-step-state={connectorState}
+                  className="taac-flow-step-connector"
+                  style={
+                    isClasses
+                      ? undefined
+                      : {
+                          flex: '1',
+                          height: '2px',
+                          margin: '0 12px',
+                          background:
+                            currentStep > s.num ? tok.accent : tok.border,
+                        }
+                  }
                 />
               )}
             </React.Fragment>
@@ -219,6 +265,7 @@ export function ToolActionFlow<
           locale={locale}
           dir={resolvedDir}
           theme={theme}
+          stylingMode={stylingMode}
           components={components}
           blobUpload={blobUpload}
           disabled={disabled}
@@ -238,6 +285,7 @@ export function ToolActionFlow<
           locale={locale}
           dir={resolvedDir}
           theme={theme}
+          stylingMode={stylingMode}
           components={components}
           compact={compact}
           loading={loading}
@@ -254,7 +302,11 @@ export function ToolActionFlow<
       )}
 
       {currentStep === 3 && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <div
+          className="taac-flow-step-panel"
+          data-taac-part="flow-step-panel"
+          style={isClasses ? undefined : { display: 'flex', flexDirection: 'column', gap: '16px' }}
+        >
           <ExecutionReceiptBar
             controller={controller}
             descriptor={descriptor}
@@ -262,6 +314,7 @@ export function ToolActionFlow<
             locale={locale}
             dir={resolvedDir}
             theme={theme}
+            stylingMode={stylingMode}
             components={components}
             compact={compact}
             loading={loading}
@@ -275,14 +328,23 @@ export function ToolActionFlow<
               locale={locale}
               dir={resolvedDir}
               theme={theme}
+              stylingMode={stylingMode}
               components={components}
             />
           )}
 
           {/* Action to Start a New Invocation */}
-          <div style={{ textAlign: 'end' }}>
+          <div
+            className="taac-actions-row taac-flow-reset-row"
+            data-taac-part="flow-reset-row"
+            style={isClasses ? undefined : { textAlign: 'end' }}
+          >
             {components?.Button ? (
-              <span ref={(el) => syncSlotTestId(el, 'flow-reset-btn')} style={{ display: 'inline-flex' }}>
+              <span
+                ref={(el) => syncSlotTestId(el, 'flow-reset-btn')}
+                className="taac-slot-host"
+                style={isClasses ? undefined : { display: 'inline-flex' }}
+              >
                 {components.Button({
                   type: 'button',
                   variant: 'secondary',
@@ -290,6 +352,12 @@ export function ToolActionFlow<
                   disabled: Boolean(disabled),
                   testId: 'flow-reset-btn',
                   ctaRole: 'secondary',
+                  className: 'taac-btn taac-flow-reset-btn',
+                  dataAttributes: {
+                    'data-taac-part': 'btn',
+                    'data-taac-variant': 'secondary',
+                    'data-taac-cta': 'secondary',
+                  },
                   onClick: () => {
                     if (disabled) return;
                     controller.reset();
@@ -300,7 +368,10 @@ export function ToolActionFlow<
             ) : (
               <button
                 type="button"
+                className="taac-btn taac-flow-reset-btn"
                 data-testid="flow-reset-btn"
+                data-taac-part="btn"
+                data-taac-variant="secondary"
                 data-taac-cta="secondary"
                 disabled={Boolean(disabled)}
                 onClick={() => {
@@ -308,19 +379,23 @@ export function ToolActionFlow<
                   controller.reset();
                   onReset?.();
                 }}
-                style={{
-                  padding: '8px 16px',
-                  minHeight: tok.targetMin,
-                  background: 'transparent',
-                  border: `1px solid ${tok.border}`,
-                  color: tok.textSecondary,
-                  borderRadius: '6px',
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  cursor: disabled ? 'not-allowed' : 'pointer',
-                  opacity: disabled ? 0.6 : 1,
-                  fontFamily: tok.fontUi,
-                }}
+                style={
+                  isClasses
+                    ? undefined
+                    : {
+                        padding: '8px 16px',
+                        minHeight: tok.targetMin,
+                        background: 'transparent',
+                        border: `1px solid ${tok.border}`,
+                        color: tok.textSecondary,
+                        borderRadius: '6px',
+                        fontSize: '13px',
+                        fontWeight: 600,
+                        cursor: disabled ? 'not-allowed' : 'pointer',
+                        opacity: disabled ? 0.6 : 1,
+                        fontFamily: tok.fontUi,
+                      }
+                }
               >
                 {isAr ? 'عملية جديدة' : 'New Action'}
               </button>

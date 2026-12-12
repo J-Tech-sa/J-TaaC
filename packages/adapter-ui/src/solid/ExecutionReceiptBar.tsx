@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 import { createSignal, createMemo, createEffect, onCleanup, type JSX } from 'solid-js';
 import type { ExecutionReceipt } from '@j-tech-sa/taac';
-import type { UiFormDescriptor, TaacUiTheme, TaacComponentSlots } from '../types.ts';
+import type { UiFormDescriptor, TaacUiTheme, TaacComponentSlots, TaacStylingMode } from '../types.ts';
 import { resolveComponentStyleTokens } from '../theme.ts';
 import type { ToolFormController } from '../headless/controller.ts';
-import { formatReceiptTimestamp, syncSlotTestId } from '../headless/helpers.ts';
+import { formatReceiptTimestamp, joinTaacClasses, syncSlotTestId } from '../headless/helpers.ts';
 
 /** Props accepted by the SolidJS `<ExecutionReceiptBar />` component. */
 export interface ExecutionReceiptBarProps<
@@ -27,6 +27,7 @@ export interface ExecutionReceiptBarProps<
   loading?: boolean | undefined;
   disabled?: boolean | undefined;
   reversible?: boolean | undefined;
+  stylingMode?: TaacStylingMode | undefined;
   className?: string | undefined;
   style?: JSX.CSSProperties | undefined;
 }
@@ -75,6 +76,7 @@ export function ExecutionReceiptBar<
   const loc = () => props.locale ?? 'en';
   const t = () => I18N[loc()];
   const resolvedDir = () => props.dir ?? (loc() === 'ar' ? 'rtl' : 'ltr');
+  const isClasses = () => (props.stylingMode ?? 'inline') === 'classes';
   const tok = () => resolveComponentStyleTokens(props.theme);
 
   const [ctrlState, setCtrlState] = createSignal(props.controller?.state);
@@ -104,27 +106,41 @@ export function ExecutionReceiptBar<
     if (!shouldRender()) return;
     const undone = isUndone();
     const undoing = isUndoing();
+    const classesMode = isClasses();
     const k = tok();
     const lowBadge = k.theme.riskBadges.low;
     const critBadge = k.theme.riskBadges.critical;
     const successBg = props.theme === undefined ? k.badgeSuccessBg : lowBadge.background;
     const errorBg = props.theme === undefined ? k.badgeErrorBg : critBadge.background;
-    if (containerEl && !props.components?.Card) {
-      containerEl.style.border = `1px solid ${undone ? k.border : k.statusSuccess}`;
+    if (containerEl) {
+      if (undone) containerEl.setAttribute('data-taac-undone', 'true');
+      else containerEl.removeAttribute('data-taac-undone');
+      if (!classesMode && !props.components?.Card) {
+        containerEl.style.border = `1px solid ${undone ? k.border : k.statusSuccess}`;
+      }
     }
     if (badgeEl) {
       badgeEl.textContent = undone ? t().undoneSuccess : t().appliedSuccess;
-      badgeEl.style.background = undone ? k.bgSubtle : successBg;
-      badgeEl.style.color = undone ? k.textMuted : k.statusSuccess;
-      badgeEl.style.border = `1px solid ${undone ? k.border : k.statusSuccess}`;
+      badgeEl.setAttribute('data-taac-tone', undone ? 'info' : 'success');
+      if (undone) badgeEl.setAttribute('data-taac-undone', 'true');
+      else badgeEl.removeAttribute('data-taac-undone');
+      if (!classesMode) {
+        badgeEl.style.background = undone ? k.bgSubtle : successBg;
+        badgeEl.style.color = undone ? k.textMuted : k.statusSuccess;
+        badgeEl.style.border = `1px solid ${undone ? k.border : k.statusSuccess}`;
+      }
     }
     if (undoBtnEl) {
       undoBtnEl.disabled = Boolean(props.disabled || undone || undoing);
       undoBtnEl.textContent = undoing ? t().undoing : undone ? t().undoneBadge : t().undoAction;
-      undoBtnEl.style.cursor = props.disabled || undone || undoing ? 'not-allowed' : 'pointer';
-      undoBtnEl.style.background = undone ? 'transparent' : errorBg;
-      undoBtnEl.style.color = undone ? k.textMuted : k.statusError;
-      undoBtnEl.style.border = `1px solid ${undone ? k.border : k.statusError}`;
+      if (undone) undoBtnEl.setAttribute('data-taac-undone', 'true');
+      else undoBtnEl.removeAttribute('data-taac-undone');
+      if (!classesMode) {
+        undoBtnEl.style.cursor = props.disabled || undone || undoing ? 'not-allowed' : 'pointer';
+        undoBtnEl.style.background = undone ? 'transparent' : errorBg;
+        undoBtnEl.style.color = undone ? k.textMuted : k.statusError;
+        undoBtnEl.style.border = `1px solid ${undone ? k.border : k.statusError}`;
+      }
     }
   });
 
@@ -239,22 +255,51 @@ export function ExecutionReceiptBar<
         const r = receipt();
         if (!r) return null;
         return (
-          <div class="taac-receipt-meta" style={() => metaGridStyle()}>
+          <div
+            class="taac-receipt-meta taac-mono"
+            data-taac-part="receipt-meta"
+            data-taac-mono="true"
+            style={() => (isClasses() ? undefined : metaGridStyle())}
+          >
             {props.compact && displayToolId() ? (
-              <div>
-                <span style={{ color: tok().textMuted }}>{t().actionId}: </span>
-                <span style={{ color: tok().textSecondary, direction: 'ltr', 'unicode-bidi': 'isolate' }}>
+              <div class="taac-receipt-meta-item">
+                <span
+                  class="taac-receipt-meta-label"
+                  style={() => (isClasses() ? undefined : { color: tok().textMuted })}
+                >
+                  {t().actionId}:{' '}
+                </span>
+                <span
+                  class="taac-receipt-meta-value taac-mono"
+                  data-taac-mono="true"
+                  style={() =>
+                    isClasses()
+                      ? undefined
+                      : { color: tok().textSecondary, direction: 'ltr', 'unicode-bidi': 'isolate' }
+                  }
+                >
                   {displayToolId()}
                 </span>
               </div>
             ) : null}
 
             {r.inputHash ? (
-              <div>
-                <span style={{ color: tok().textMuted }}>{t().inputHash}: </span>
+              <div class="taac-receipt-meta-item">
                 <span
+                  class="taac-receipt-meta-label"
+                  style={() => (isClasses() ? undefined : { color: tok().textMuted })}
+                >
+                  {t().inputHash}:{' '}
+                </span>
+                <span
+                  class="taac-receipt-meta-value taac-mono"
                   data-testid="receipt-input-hash"
-                  style={{ color: tok().textSecondary, direction: 'ltr', 'unicode-bidi': 'isolate' }}
+                  data-taac-mono="true"
+                  style={() =>
+                    isClasses()
+                      ? undefined
+                      : { color: tok().textSecondary, direction: 'ltr', 'unicode-bidi': 'isolate' }
+                  }
                 >
                   {r.inputHash.slice(0, 16)}...
                 </span>
@@ -262,11 +307,22 @@ export function ExecutionReceiptBar<
             ) : null}
 
             {r.outputHash ? (
-              <div>
-                <span style={{ color: tok().textMuted }}>{t().outputHash}: </span>
+              <div class="taac-receipt-meta-item">
                 <span
+                  class="taac-receipt-meta-label"
+                  style={() => (isClasses() ? undefined : { color: tok().textMuted })}
+                >
+                  {t().outputHash}:{' '}
+                </span>
+                <span
+                  class="taac-receipt-meta-value taac-mono"
                   data-testid="receipt-output-hash"
-                  style={{ color: tok().textSecondary, direction: 'ltr', 'unicode-bidi': 'isolate' }}
+                  data-taac-mono="true"
+                  style={() =>
+                    isClasses()
+                      ? undefined
+                      : { color: tok().textSecondary, direction: 'ltr', 'unicode-bidi': 'isolate' }
+                  }
                 >
                   {r.outputHash.slice(0, 16)}...
                 </span>
@@ -274,20 +330,44 @@ export function ExecutionReceiptBar<
             ) : null}
 
             {!props.compact && r.idempotencyKey ? (
-              <div>
-                <span style={{ color: tok().textMuted }}>{t().idempotencyKey}: </span>
-                <span style={{ color: tok().textSecondary, direction: 'ltr', 'unicode-bidi': 'isolate' }}>
+              <div class="taac-receipt-meta-item">
+                <span
+                  class="taac-receipt-meta-label"
+                  style={() => (isClasses() ? undefined : { color: tok().textMuted })}
+                >
+                  {t().idempotencyKey}:{' '}
+                </span>
+                <span
+                  class="taac-receipt-meta-value taac-mono"
+                  data-taac-mono="true"
+                  style={() =>
+                    isClasses()
+                      ? undefined
+                      : { color: tok().textSecondary, direction: 'ltr', 'unicode-bidi': 'isolate' }
+                  }
+                >
                   {r.idempotencyKey}
                 </span>
               </div>
             ) : null}
 
             {!props.compact && r.executedAtUnixMs ? (
-              <div>
-                <span style={{ color: tok().textMuted }}>{t().executedAt}: </span>
+              <div class="taac-receipt-meta-item">
                 <span
+                  class="taac-receipt-meta-label"
+                  style={() => (isClasses() ? undefined : { color: tok().textMuted })}
+                >
+                  {t().executedAt}:{' '}
+                </span>
+                <span
+                  class="taac-receipt-meta-value taac-mono"
                   data-testid="receipt-executed-at"
-                  style={{ color: tok().textSecondary, direction: 'ltr', 'unicode-bidi': 'isolate' }}
+                  data-taac-mono="true"
+                  style={() =>
+                    isClasses()
+                      ? undefined
+                      : { color: tok().textSecondary, direction: 'ltr', 'unicode-bidi': 'isolate' }
+                  }
                 >
                   {formatReceiptTimestamp(r.executedAtUnixMs, loc())}
                 </span>
@@ -299,27 +379,47 @@ export function ExecutionReceiptBar<
 
       return (
         <div>
-          <div style={headerRowStyle}>
-            <div style={{ display: 'flex', 'align-items': 'center', gap: '8px', 'flex-wrap': 'wrap' }}>
+          <div
+            class="taac-receipt-header"
+            data-taac-part="receipt-header"
+            style={() => (isClasses() ? undefined : headerRowStyle)}
+          >
+            <div
+              class="taac-receipt-status-group"
+              style={() =>
+                isClasses()
+                  ? undefined
+                  : { display: 'flex', 'align-items': 'center', gap: '8px', 'flex-wrap': 'wrap' }
+              }
+            >
               {() => {
-                const statusLbl = isUndone() ? t().undoneSuccess : t().appliedSuccess;
+                const undone = isUndone();
+                const statusLbl = undone ? t().undoneSuccess : t().appliedSuccess;
+                const statusTone = undone ? 'info' : 'success';
                 if (props.components?.Badge) {
                   let badgeHost: any;
                   const badgeNode = props.components.Badge({
                     label: statusLbl,
-                    tone: isUndone() ? 'info' : 'success',
+                    tone: statusTone,
                     testId: 'execution-status-badge',
+                    className: 'taac-badge taac-status-badge',
+                    dataAttributes: {
+                      'data-taac-part': 'status-badge',
+                      'data-taac-tone': statusTone,
+                      ...(undone ? { 'data-taac-undone': 'true' } : {}),
+                    },
                   });
                   createEffect(() => {
                     syncSlotTestId(badgeHost, 'execution-status-badge');
                   });
                   return (
                     <span
+                      class="taac-slot-host"
                       ref={(el: any) => {
                         badgeHost = el;
                         syncSlotTestId(el, 'execution-status-badge');
                       }}
-                      style={{ display: 'inline-flex' }}
+                      style={() => (isClasses() ? undefined : { display: 'inline-flex' })}
                     >
                       {badgeNode as JSX.Element}
                     </span>
@@ -328,8 +428,12 @@ export function ExecutionReceiptBar<
                 return (
                   <span
                     ref={(el) => { badgeEl = el; }}
+                    class="taac-badge taac-status-badge"
                     data-testid="execution-status-badge"
-                    style={() => statusTextStyle()}
+                    data-taac-part="status-badge"
+                    data-taac-tone={() => (isUndone() ? 'info' : 'success')}
+                    data-taac-undone={() => (isUndone() ? 'true' : undefined)}
+                    style={() => (isClasses() ? undefined : statusTextStyle())}
                   >
                     {() => (isUndone() ? t().undoneSuccess : t().appliedSuccess)}
                   </span>
@@ -337,13 +441,20 @@ export function ExecutionReceiptBar<
               }}
               {() => (!props.compact && displayToolId() ? (
                 <span
-                  style={{
-                    'font-size': '13px',
-                    color: tok().textSecondary,
-                    'font-family': tok().fontMono,
-                    direction: 'ltr',
-                    'unicode-bidi': 'isolate',
-                  }}
+                  class="taac-receipt-tool-id taac-mono"
+                  data-taac-part="receipt-tool-id"
+                  data-taac-mono="true"
+                  style={() =>
+                    isClasses()
+                      ? undefined
+                      : {
+                          'font-size': '13px',
+                          color: tok().textSecondary,
+                          'font-family': tok().fontMono,
+                          direction: 'ltr',
+                          'unicode-bidi': 'isolate',
+                        }
+                  }
                 >
                   {displayToolId()}
                 </span>
@@ -355,9 +466,18 @@ export function ExecutionReceiptBar<
               const showUndo = hasUndoToken();
               const showDismiss = Boolean(props.onDismiss);
               if (!showUndo && !showDismiss) return null;
-              const undoLbl = isUndoing() ? t().undoing : isUndone() ? t().undoneBadge : t().undoAction;
+              const undone = isUndone();
+              const undoLbl = isUndoing() ? t().undoing : undone ? t().undoneBadge : t().undoAction;
               return (
-                <div style={{ display: 'flex', 'align-items': 'center', gap: '8px', 'flex-wrap': 'wrap' }}>
+                <div
+                  class="taac-actions-row taac-receipt-actions"
+                  data-taac-part="actions-row"
+                  style={() =>
+                    isClasses()
+                      ? undefined
+                      : { display: 'flex', 'align-items': 'center', gap: '8px', 'flex-wrap': 'wrap' }
+                  }
+                >
                   {showUndo ? (
                     props.components?.Button ? (
                       (() => {
@@ -365,10 +485,17 @@ export function ExecutionReceiptBar<
                         const btnNode = props.components!.Button!({
                           type: 'button',
                           variant: 'danger',
-                          disabled: Boolean(props.disabled || isUndone() || isUndoing()),
+                          disabled: Boolean(props.disabled || undone || isUndoing()),
                           label: undoLbl,
                           testId: 'receipt-undo-btn',
                           ctaRole: 'primary',
+                          className: 'taac-btn taac-undo-btn',
+                          dataAttributes: {
+                            'data-taac-part': 'btn',
+                            'data-taac-variant': 'danger',
+                            'data-taac-cta': 'primary',
+                            ...(undone ? { 'data-taac-undone': 'true' } : {}),
+                          },
                           onClick: handleUndo,
                         });
                         createEffect(() => {
@@ -376,11 +503,12 @@ export function ExecutionReceiptBar<
                         });
                         return (
                           <div
+                            class="taac-slot-host"
                             ref={(el: any) => {
                               undoHost = el;
                               syncSlotTestId(el, 'receipt-undo-btn');
                             }}
-                            style={{ display: 'inline-flex' }}
+                            style={() => (isClasses() ? undefined : { display: 'inline-flex' })}
                           >
                             {btnNode as JSX.Element}
                           </div>
@@ -390,10 +518,13 @@ export function ExecutionReceiptBar<
                       <button
                         ref={(el) => { undoBtnEl = el; }}
                         type="button"
-                        class="taac-undo-btn"
+                        class="taac-btn taac-undo-btn"
                         data-testid="receipt-undo-btn"
+                        data-taac-part="btn"
+                        data-taac-variant="danger"
                         data-taac-cta="primary"
-                        style={() => undoBtnStyle()}
+                        data-taac-undone={() => (isUndone() ? 'true' : undefined)}
+                        style={() => (isClasses() ? undefined : undoBtnStyle())}
                         disabled={() => Boolean(props.disabled || isUndone() || isUndoing())}
                         onClick={handleUndo}
                       >
@@ -413,6 +544,12 @@ export function ExecutionReceiptBar<
                           label: t().dismiss,
                           testId: 'receipt-dismiss-btn',
                           ctaRole: 'secondary',
+                          className: 'taac-btn taac-dismiss-btn',
+                          dataAttributes: {
+                            'data-taac-part': 'btn',
+                            'data-taac-variant': 'secondary',
+                            'data-taac-cta': 'secondary',
+                          },
                           onClick: handleDismiss,
                         });
                         createEffect(() => {
@@ -420,11 +557,12 @@ export function ExecutionReceiptBar<
                         });
                         return (
                           <div
+                            class="taac-slot-host"
                             ref={(el: any) => {
                               dismissHost = el;
                               syncSlotTestId(el, 'receipt-dismiss-btn');
                             }}
-                            style={{ display: 'inline-flex' }}
+                            style={() => (isClasses() ? undefined : { display: 'inline-flex' })}
                           >
                             {dismissNode as JSX.Element}
                           </div>
@@ -433,24 +571,30 @@ export function ExecutionReceiptBar<
                     ) : (
                       <button
                         type="button"
-                        class="taac-dismiss-btn"
+                        class="taac-btn taac-dismiss-btn"
                         data-testid="receipt-dismiss-btn"
+                        data-taac-part="btn"
+                        data-taac-variant="secondary"
                         data-taac-cta="secondary"
                         disabled={() => Boolean(props.disabled)}
                         onClick={handleDismiss}
-                        style={() => ({
-                          padding: '8px 16px',
-                          'min-height': tok().targetMin,
-                          background: 'transparent',
-                          color: tok().textSecondary,
-                          border: `1px solid ${tok().border}`,
-                          'border-radius': '6px',
-                          'font-size': '13px',
-                          'font-weight': '600',
-                          cursor: props.disabled ? 'not-allowed' : 'pointer',
-                          opacity: props.disabled ? '0.6' : '1',
-                          'font-family': tok().fontUi,
-                        })}
+                        style={() =>
+                          isClasses()
+                            ? undefined
+                            : {
+                                padding: '8px 16px',
+                                'min-height': tok().targetMin,
+                                background: 'transparent',
+                                color: tok().textSecondary,
+                                border: `1px solid ${tok().border}`,
+                                'border-radius': '6px',
+                                'font-size': '13px',
+                                'font-weight': '600',
+                                cursor: props.disabled ? 'not-allowed' : 'pointer',
+                                opacity: props.disabled ? '0.6' : '1',
+                                'font-family': tok().fontUi,
+                              }
+                        }
                       >
                         {() => t().dismiss}
                       </button>
@@ -466,28 +610,63 @@ export function ExecutionReceiptBar<
             if (!r || !props.compact) return null;
             return (
               <div
-                style={{
-                  display: 'flex',
-                  'flex-wrap': 'wrap',
-                  gap: '8px 16px',
-                  'font-size': '12px',
-                  'margin-bottom': '8px',
-                }}
+                class="taac-receipt-compact-meta"
+                data-taac-part="receipt-compact-meta"
+                style={() =>
+                  isClasses()
+                    ? undefined
+                    : {
+                        display: 'flex',
+                        'flex-wrap': 'wrap',
+                        gap: '8px 16px',
+                        'font-size': '12px',
+                        'margin-bottom': '8px',
+                      }
+                }
               >
                 {r.idempotencyKey ? (
-                  <div>
-                    <span style={{ color: tok().textMuted }}>{t().idempotencyKey}: </span>
-                    <span style={{ color: tok().textSecondary, 'font-family': tok().fontMono, direction: 'ltr', 'unicode-bidi': 'isolate' }}>
+                  <div class="taac-receipt-meta-item">
+                    <span
+                      class="taac-receipt-meta-label"
+                      style={() => (isClasses() ? undefined : { color: tok().textMuted })}
+                    >
+                      {t().idempotencyKey}:{' '}
+                    </span>
+                    <span
+                      class="taac-receipt-meta-value taac-mono"
+                      data-taac-mono="true"
+                      style={() =>
+                        isClasses()
+                          ? undefined
+                          : {
+                              color: tok().textSecondary,
+                              'font-family': tok().fontMono,
+                              direction: 'ltr',
+                              'unicode-bidi': 'isolate',
+                            }
+                      }
+                    >
                       {r.idempotencyKey}
                     </span>
                   </div>
                 ) : null}
                 {r.executedAtUnixMs ? (
-                  <div>
-                    <span style={{ color: tok().textMuted }}>{t().executedAt}: </span>
+                  <div class="taac-receipt-meta-item">
                     <span
+                      class="taac-receipt-meta-label"
+                      style={() => (isClasses() ? undefined : { color: tok().textMuted })}
+                    >
+                      {t().executedAt}:{' '}
+                    </span>
+                    <span
+                      class="taac-receipt-meta-value taac-mono"
                       data-testid="receipt-executed-at"
-                      style={{ color: tok().textSecondary, direction: 'ltr', 'unicode-bidi': 'isolate' }}
+                      data-taac-mono="true"
+                      style={() =>
+                        isClasses()
+                          ? undefined
+                          : { color: tok().textSecondary, direction: 'ltr', 'unicode-bidi': 'isolate' }
+                      }
                     >
                       {formatReceiptTimestamp(r.executedAtUnixMs, loc())}
                     </span>
@@ -503,22 +682,38 @@ export function ExecutionReceiptBar<
             if (!r) return null;
             if (props.compact) {
               return (
-                <details data-testid="receipt-technical-details">
+                <details
+                  class="taac-details"
+                  data-testid="receipt-technical-details"
+                  data-taac-part="details"
+                >
                   <summary
-                    style={() => ({
-                      display: 'inline-flex',
-                      'align-items': 'center',
-                      'min-height': tok().targetMin,
-                      'font-size': '12px',
-                      'font-weight': '600',
-                      color: tok().textMuted,
-                      cursor: 'pointer',
-                      'user-select': 'none',
-                    })}
+                    class="taac-details-summary"
+                    data-taac-part="details-summary"
+                    style={() =>
+                      isClasses()
+                        ? undefined
+                        : {
+                            display: 'inline-flex',
+                            'align-items': 'center',
+                            'min-height': tok().targetMin,
+                            'font-size': '12px',
+                            'font-weight': '600',
+                            color: tok().textMuted,
+                            cursor: 'pointer',
+                            'user-select': 'none',
+                          }
+                    }
                   >
                     {() => t().additionalDetails}
                   </summary>
-                  <div style={{ 'margin-top': '8px' }}>{renderMetaGrid()}</div>
+                  <div
+                    class="taac-details-body"
+                    data-taac-part="details-body"
+                    style={() => (isClasses() ? undefined : { 'margin-top': '8px' })}
+                  >
+                    {renderMetaGrid()}
+                  </div>
                 </details>
               );
             }
@@ -528,20 +723,30 @@ export function ExecutionReceiptBar<
       );
     };
 
+    const hasCardSlot = Boolean(props.components?.Card);
     return (
       <div
         ref={(el) => { containerEl = el; }}
-        class={`taac-receipt-bar ${props.className ?? ''}`}
+        class={joinTaacClasses('taac-receipt-bar', props.className)}
         data-testid="execution-receipt-bar"
+        data-taac-part="receipt-bar"
+        data-taac-undone={() => (isUndone() ? 'true' : undefined)}
+        data-taac-compact={() => (props.compact ? 'true' : undefined)}
+        data-taac-has-card-slot={hasCardSlot ? 'true' : undefined}
         dir={() => resolvedDir()}
-        style={() => containerStyle()}
+        style={() => (isClasses() ? props.style : containerStyle())}
       >
         {() =>
           props.components?.Card
             ? (props.components.Card({
                 testId: 'execution-receipt-bar-slot',
                 dir: resolvedDir(),
-                style: isUndone() ? undefined : { 'border-color': tok().statusSuccess },
+                className: 'taac-receipt-bar-slot',
+                dataAttributes: {
+                  'data-taac-part': 'receipt-bar-slot',
+                  ...(isUndone() ? { 'data-taac-undone': 'true' } : {}),
+                },
+                ...(isClasses() || isUndone() ? {} : { style: { 'border-color': tok().statusSuccess } }),
                 children: renderBody(),
               }) as JSX.Element)
             : renderBody()

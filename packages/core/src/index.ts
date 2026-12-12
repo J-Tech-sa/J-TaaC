@@ -41,6 +41,7 @@ export type {
   TelemetryPort,
   ToolContext,
   ToolResult,
+  DryRunBlastRadius,
   DryRunReceipt,
   ExecutionReceipt,
   ToolDefinition,
@@ -92,6 +93,7 @@ export {
   extractPiiPaths,
   collectPiiHandlesFromValue,
   toAsciiDigits,
+  CYBER_INDICATOR_PII_PATTERNS,
   scrubFreeTextPii,
   detokenizeInbound,
   registerInboundPii,
@@ -110,6 +112,8 @@ export type {
   PiiVaultStoreEntry,
   PiiVaultStorePort,
   PiiSessionVaultOptions,
+  FreeTextPiiPattern,
+  ScrubFreeTextPiiOptions,
 } from './policy/pdpl.ts';
 
 export {
