@@ -9,7 +9,7 @@
  * Enforces:
  * - Inlined definitions ($defs / definitions flattened)
  * - additionalProperties: false explicitly on all object schemas
- * - grammar_lazy: true with thought triggers (Reasoning, IFM/Jais-3, Gemma 4, Qwen)
+ * - grammar_lazy: true with thought triggers (Reasoning, IFM/Jais-3, Gemma 4, Mistral)
  * - Zone A compact catalog index (<= 15 tokens/tool, hard fail-closed)
  * - Zone B active hydration schema (<= 850 tokens active budget, hard fail-closed)
  * - Optional strictOpenAiTools mode (`strict: true`, all keys in `required`, optional fields as `["...", "null"]`)

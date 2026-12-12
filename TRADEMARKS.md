@@ -22,5 +22,5 @@ To maintain consistent origin attribution and avoid confusion:
 
 ## Permissive & Prohibited Uses
 
-- **Permitted (Nominative / Descriptive Use):** You may accurately refer to the unmodified upstream project or compatibility with J-Tech packages (for example, *"Built with `@j-tech-sa/taac`"*, *"Compatible with `J-TaaC` v0.4.x"*), and you must retain unmodified attribution notices when redistributing source or binaries per Apache-2.0 Section 4.
+- **Permitted (Nominative / Descriptive Use):** You may accurately refer to the unmodified upstream project or compatibility with J-Tech packages (for example, *"Built with `@j-tech-sa/taac`"*, *"Compatible with `J-TaaC` v0.5.x"*), and you must retain unmodified attribution notices when redistributing source or binaries per Apache-2.0 Section 4.
 - **Prohibited Without Written Permission:** Do not distribute modified forks, third-party registries, hosted services, or derivative packages under the `@j-tech-sa/*` or `@j-tech/*` npm scopes or under names or branding that imply official endorsement, sponsorship, or origin from J-Tech (Saudi Arabia).
