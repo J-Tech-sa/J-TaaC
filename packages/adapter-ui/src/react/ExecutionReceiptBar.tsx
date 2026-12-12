@@ -16,10 +16,10 @@
 
 import React, { useSyncExternalStore } from 'react';
 import type { ExecutionReceipt } from '@j-tech-sa/taac';
-import type { UiFormDescriptor, TaacUiTheme, TaacComponentSlots } from '../types.ts';
+import type { UiFormDescriptor, TaacUiTheme, TaacComponentSlots, TaacStylingMode } from '../types.ts';
 import { resolveComponentStyleTokens } from '../theme.ts';
 import type { ToolFormController } from '../headless/controller.ts';
-import { formatReceiptTimestamp, syncSlotTestId } from '../headless/helpers.ts';
+import { formatReceiptTimestamp, joinTaacClasses, syncSlotTestId } from '../headless/helpers.ts';
 
 const EMPTY_SUB = () => () => {};
 
@@ -43,6 +43,7 @@ export interface ExecutionReceiptBarProps<
   loading?: boolean | undefined;
   disabled?: boolean | undefined;
   reversible?: boolean | undefined;
+  stylingMode?: TaacStylingMode | undefined;
   className?: string | undefined;
   style?: React.CSSProperties | undefined;
 }
@@ -70,6 +71,7 @@ export function ExecutionReceiptBar<
   loading = false,
   disabled = false,
   reversible,
+  stylingMode = 'inline',
   className,
   style,
 }: ExecutionReceiptBarProps<TValues, TOutput>): React.ReactElement | null {
@@ -90,6 +92,7 @@ export function ExecutionReceiptBar<
 
   const isAr = locale === 'ar';
   const resolvedDir = dir ?? (isAr ? 'rtl' : 'ltr');
+  const isClasses = stylingMode === 'classes';
   const tok = resolveComponentStyleTokens(theme);
   const effectiveReversible = reversible ?? (descriptor ? descriptor.mutates : undefined);
   const hasUndoToken = Boolean(receipt?.undoToken && effectiveReversible !== false);
@@ -137,32 +140,57 @@ export function ExecutionReceiptBar<
 
   const technicalMetaGrid = receipt ? (
     <div
-      style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-        gap: '8px 16px',
-        fontSize: '12px',
-        padding: '12px',
-        background: tok.bgSubtle,
-        borderRadius: '6px',
-        fontFamily: tok.fontMono,
-      }}
+      className="taac-receipt-meta taac-mono"
+      data-taac-part="receipt-meta"
+      data-taac-mono="true"
+      style={
+        isClasses
+          ? undefined
+          : {
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+              gap: '8px 16px',
+              fontSize: '12px',
+              padding: '12px',
+              background: tok.bgSubtle,
+              borderRadius: '6px',
+              fontFamily: tok.fontMono,
+            }
+      }
     >
       {compact && displayToolId && (
-        <div>
-          <span style={{ color: tok.textMuted }}>{isAr ? 'الإجراء: ' : 'Action ID: '}</span>
-          <span style={{ color: tok.textSecondary, direction: 'ltr', unicodeBidi: 'isolate' }}>
+        <div className="taac-receipt-meta-item">
+          <span className="taac-receipt-meta-label" style={isClasses ? undefined : { color: tok.textMuted }}>
+            {isAr ? 'الإجراء: ' : 'Action ID: '}
+          </span>
+          <span
+            className="taac-receipt-meta-value taac-mono"
+            data-taac-mono="true"
+            style={
+              isClasses
+                ? undefined
+                : { color: tok.textSecondary, direction: 'ltr', unicodeBidi: 'isolate' }
+            }
+          >
             {displayToolId}
           </span>
         </div>
       )}
 
       {receipt.inputHash && (
-        <div>
-          <span style={{ color: tok.textMuted }}>{isAr ? 'مدخلات: ' : 'Input: '}</span>
+        <div className="taac-receipt-meta-item">
+          <span className="taac-receipt-meta-label" style={isClasses ? undefined : { color: tok.textMuted }}>
+            {isAr ? 'مدخلات: ' : 'Input: '}
+          </span>
           <span
             data-testid="receipt-input-hash"
-            style={{ color: tok.textSecondary, direction: 'ltr', unicodeBidi: 'isolate' }}
+            className="taac-receipt-meta-value taac-mono"
+            data-taac-mono="true"
+            style={
+              isClasses
+                ? undefined
+                : { color: tok.textSecondary, direction: 'ltr', unicodeBidi: 'isolate' }
+            }
           >
             {receipt.inputHash.slice(0, 16)}...
           </span>
@@ -170,11 +198,19 @@ export function ExecutionReceiptBar<
       )}
 
       {receipt.outputHash && (
-        <div>
-          <span style={{ color: tok.textMuted }}>{isAr ? 'مخرجات: ' : 'Output: '}</span>
+        <div className="taac-receipt-meta-item">
+          <span className="taac-receipt-meta-label" style={isClasses ? undefined : { color: tok.textMuted }}>
+            {isAr ? 'مخرجات: ' : 'Output: '}
+          </span>
           <span
             data-testid="receipt-output-hash"
-            style={{ color: tok.textSecondary, direction: 'ltr', unicodeBidi: 'isolate' }}
+            className="taac-receipt-meta-value taac-mono"
+            data-taac-mono="true"
+            style={
+              isClasses
+                ? undefined
+                : { color: tok.textSecondary, direction: 'ltr', unicodeBidi: 'isolate' }
+            }
           >
             {receipt.outputHash.slice(0, 16)}...
           </span>
@@ -182,20 +218,38 @@ export function ExecutionReceiptBar<
       )}
 
       {!compact && receipt.idempotencyKey && (
-        <div>
-          <span style={{ color: tok.textMuted }}>{isAr ? 'الرقم المرجعي: ' : 'Reference ID: '}</span>
-          <span style={{ color: tok.textSecondary, direction: 'ltr', unicodeBidi: 'isolate' }}>
+        <div className="taac-receipt-meta-item">
+          <span className="taac-receipt-meta-label" style={isClasses ? undefined : { color: tok.textMuted }}>
+            {isAr ? 'الرقم المرجعي: ' : 'Reference ID: '}
+          </span>
+          <span
+            className="taac-receipt-meta-value taac-mono"
+            data-taac-mono="true"
+            style={
+              isClasses
+                ? undefined
+                : { color: tok.textSecondary, direction: 'ltr', unicodeBidi: 'isolate' }
+            }
+          >
             {receipt.idempotencyKey}
           </span>
         </div>
       )}
 
       {!compact && receipt.executedAtUnixMs && (
-        <div>
-          <span style={{ color: tok.textMuted }}>{isAr ? 'الوقت: ' : 'Executed: '}</span>
+        <div className="taac-receipt-meta-item">
+          <span className="taac-receipt-meta-label" style={isClasses ? undefined : { color: tok.textMuted }}>
+            {isAr ? 'الوقت: ' : 'Executed: '}
+          </span>
           <span
             data-testid="receipt-executed-at"
-            style={{ color: tok.textSecondary, direction: 'ltr', unicodeBidi: 'isolate' }}
+            className="taac-receipt-meta-value taac-mono"
+            data-taac-mono="true"
+            style={
+              isClasses
+                ? undefined
+                : { color: tok.textSecondary, direction: 'ltr', unicodeBidi: 'isolate' }
+            }
           >
             {formatReceiptTimestamp(receipt.executedAtUnixMs, locale)}
           </span>
@@ -208,36 +262,67 @@ export function ExecutionReceiptBar<
     <>
       {/* Top Status Header */}
       <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '12px',
-          marginBottom: '14px',
-        }}
+        className="taac-receipt-header"
+        data-taac-part="receipt-header"
+        style={
+          isClasses
+            ? undefined
+            : {
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '12px',
+                marginBottom: '14px',
+              }
+        }
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+        <div
+          className="taac-receipt-status-group"
+          style={
+            isClasses
+              ? undefined
+              : { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }
+          }
+        >
           {components?.Badge ? (
-            <span ref={(el) => syncSlotTestId(el, 'execution-status-badge')} style={{ display: 'inline-flex' }}>
+            <span
+              ref={(el) => syncSlotTestId(el, 'execution-status-badge')}
+              className="taac-slot-host"
+              style={isClasses ? undefined : { display: 'inline-flex' }}
+            >
               {components.Badge({
                 label: statusBadgeLabel,
                 tone: isUndone ? 'info' : 'success',
                 testId: 'execution-status-badge',
+                className: 'taac-badge taac-status-badge',
+                dataAttributes: {
+                  'data-taac-part': 'status-badge',
+                  'data-taac-tone': isUndone ? 'info' : 'success',
+                  ...(isUndone ? { 'data-taac-undone': 'true' } : {}),
+                },
               }) as React.ReactNode}
             </span>
           ) : (
             <span
               data-testid="execution-status-badge"
-              style={{
-                fontSize: '12px',
-                fontWeight: 700,
-                padding: '4px 10px',
-                borderRadius: '4px',
-                background: isUndone ? tok.bgSubtle : tok.badgeSuccessBg,
-                color: isUndone ? tok.textMuted : tok.statusSuccess,
-                border: `1px solid ${isUndone ? tok.border : tok.statusSuccess}`,
-              }}
+              data-taac-part="status-badge"
+              data-taac-tone={isUndone ? 'info' : 'success'}
+              data-taac-undone={isUndone ? 'true' : undefined}
+              className="taac-badge taac-status-badge"
+              style={
+                isClasses
+                  ? undefined
+                  : {
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      padding: '4px 10px',
+                      borderRadius: '4px',
+                      background: isUndone ? tok.bgSubtle : tok.badgeSuccessBg,
+                      color: isUndone ? tok.textMuted : tok.statusSuccess,
+                      border: `1px solid ${isUndone ? tok.border : tok.statusSuccess}`,
+                    }
+              }
             >
               {statusBadgeLabel}
             </span>
@@ -245,13 +330,20 @@ export function ExecutionReceiptBar<
 
           {!compact && displayToolId && (
             <span
-              style={{
-                fontSize: '13px',
-                color: tok.textSecondary,
-                fontFamily: tok.fontMono,
-                direction: 'ltr',
-                unicodeBidi: 'isolate',
-              }}
+              className="taac-receipt-tool-id taac-mono"
+              data-taac-part="receipt-tool-id"
+              data-taac-mono="true"
+              style={
+                isClasses
+                  ? undefined
+                  : {
+                      fontSize: '13px',
+                      color: tok.textSecondary,
+                      fontFamily: tok.fontMono,
+                      direction: 'ltr',
+                      unicodeBidi: 'isolate',
+                    }
+              }
             >
               {displayToolId}
             </span>
@@ -260,10 +352,22 @@ export function ExecutionReceiptBar<
 
         {/* 1-Click Undo Button (Cleanly omitted for read-only tools per single-focus design) & Optional Dismiss */}
         {(hasUndoToken || onDismiss) && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <div
+            className="taac-actions-row taac-receipt-actions"
+            data-taac-part="actions-row"
+            style={
+              isClasses
+                ? undefined
+                : { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }
+            }
+          >
             {hasUndoToken &&
               (components?.Button ? (
-                <div ref={(el) => syncSlotTestId(el, 'receipt-undo-btn')} style={{ display: 'inline-flex' }}>
+                <div
+                  ref={(el) => syncSlotTestId(el, 'receipt-undo-btn')}
+                  className="taac-slot-host"
+                  style={isClasses ? undefined : { display: 'inline-flex' }}
+                >
                   {components.Button({
                     type: 'button',
                     variant: 'danger',
@@ -271,36 +375,55 @@ export function ExecutionReceiptBar<
                     label: undoButtonLabel,
                     testId: 'receipt-undo-btn',
                     ctaRole: 'primary',
+                    className: 'taac-btn taac-undo-btn',
+                    dataAttributes: {
+                      'data-taac-part': 'btn',
+                      'data-taac-variant': 'danger',
+                      'data-taac-cta': 'primary',
+                      ...(isUndone ? { 'data-taac-undone': 'true' } : {}),
+                    },
                     onClick: handleUndo,
                   }) as React.ReactNode}
                 </div>
               ) : (
                 <button
                   type="button"
+                  className="taac-btn taac-undo-btn"
                   data-testid="receipt-undo-btn"
+                  data-taac-part="btn"
+                  data-taac-variant="danger"
                   data-taac-cta="primary"
+                  data-taac-undone={isUndone ? 'true' : undefined}
                   onClick={handleUndo}
                   disabled={disabled || isUndoing || isUndone}
-                  style={{
-                    padding: '8px 16px',
-                    minHeight: tok.targetMin,
-                    background: isUndone ? 'transparent' : tok.badgeErrorBg,
-                    color: isUndone ? tok.textMuted : tok.statusError,
-                    border: `1px solid ${isUndone ? tok.border : tok.statusError}`,
-                    borderRadius: '6px',
-                    fontSize: '13px',
-                    fontWeight: 600,
-                    cursor: disabled || isUndoing || isUndone ? 'not-allowed' : 'pointer',
-                    fontFamily: tok.fontUi,
-                    transition: 'all 0.15s ease',
-                  }}
+                  style={
+                    isClasses
+                      ? undefined
+                      : {
+                          padding: '8px 16px',
+                          minHeight: tok.targetMin,
+                          background: isUndone ? 'transparent' : tok.badgeErrorBg,
+                          color: isUndone ? tok.textMuted : tok.statusError,
+                          border: `1px solid ${isUndone ? tok.border : tok.statusError}`,
+                          borderRadius: '6px',
+                          fontSize: '13px',
+                          fontWeight: 600,
+                          cursor: disabled || isUndoing || isUndone ? 'not-allowed' : 'pointer',
+                          fontFamily: tok.fontUi,
+                          transition: 'all 0.15s ease',
+                        }
+                  }
                 >
                   {undoButtonLabel}
                 </button>
               ))}
             {onDismiss &&
               (components?.Button ? (
-                <div ref={(el) => syncSlotTestId(el, 'receipt-dismiss-btn')} style={{ display: 'inline-flex' }}>
+                <div
+                  ref={(el) => syncSlotTestId(el, 'receipt-dismiss-btn')}
+                  className="taac-slot-host"
+                  style={isClasses ? undefined : { display: 'inline-flex' }}
+                >
                   {components.Button({
                     type: 'button',
                     variant: 'secondary',
@@ -308,6 +431,12 @@ export function ExecutionReceiptBar<
                     label: dismissLabel,
                     testId: 'receipt-dismiss-btn',
                     ctaRole: 'secondary',
+                    className: 'taac-btn taac-dismiss-btn',
+                    dataAttributes: {
+                      'data-taac-part': 'btn',
+                      'data-taac-variant': 'secondary',
+                      'data-taac-cta': 'secondary',
+                    },
                     onClick: () => {
                       if (!disabled) onDismiss();
                     },
@@ -316,25 +445,32 @@ export function ExecutionReceiptBar<
               ) : (
                 <button
                   type="button"
+                  className="taac-btn taac-dismiss-btn"
                   data-testid="receipt-dismiss-btn"
+                  data-taac-part="btn"
+                  data-taac-variant="secondary"
                   data-taac-cta="secondary"
                   onClick={() => {
                     if (!disabled) onDismiss();
                   }}
                   disabled={Boolean(disabled)}
-                  style={{
-                    padding: '8px 16px',
-                    minHeight: tok.targetMin,
-                    background: 'transparent',
-                    color: tok.textSecondary,
-                    border: `1px solid ${tok.border}`,
-                    borderRadius: '6px',
-                    fontSize: '13px',
-                    fontWeight: 600,
-                    cursor: disabled ? 'not-allowed' : 'pointer',
-                    opacity: disabled ? 0.6 : 1,
-                    fontFamily: tok.fontUi,
-                  }}
+                  style={
+                    isClasses
+                      ? undefined
+                      : {
+                          padding: '8px 16px',
+                          minHeight: tok.targetMin,
+                          background: 'transparent',
+                          color: tok.textSecondary,
+                          border: `1px solid ${tok.border}`,
+                          borderRadius: '6px',
+                          fontSize: '13px',
+                          fontWeight: 600,
+                          cursor: disabled ? 'not-allowed' : 'pointer',
+                          opacity: disabled ? 0.6 : 1,
+                          fontFamily: tok.fontUi,
+                        }
+                  }
                 >
                   {dismissLabel}
                 </button>
@@ -345,28 +481,52 @@ export function ExecutionReceiptBar<
 
       {compact && receipt && (
         <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: '8px 16px',
-            fontSize: '12px',
-            marginBottom: '8px',
-          }}
+          className="taac-receipt-compact-meta"
+          data-taac-part="receipt-compact-meta"
+          style={
+            isClasses
+              ? undefined
+              : {
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  gap: '8px 16px',
+                  fontSize: '12px',
+                  marginBottom: '8px',
+                }
+          }
         >
           {receipt.idempotencyKey && (
-            <div>
-              <span style={{ color: tok.textMuted }}>{isAr ? 'الرقم المرجعي: ' : 'Reference ID: '}</span>
-              <span style={{ color: tok.textSecondary, fontFamily: tok.fontMono, direction: 'ltr', unicodeBidi: 'isolate' }}>
+            <div className="taac-receipt-meta-item">
+              <span className="taac-receipt-meta-label" style={isClasses ? undefined : { color: tok.textMuted }}>
+                {isAr ? 'الرقم المرجعي: ' : 'Reference ID: '}
+              </span>
+              <span
+                className="taac-receipt-meta-value taac-mono"
+                data-taac-mono="true"
+                style={
+                  isClasses
+                    ? undefined
+                    : { color: tok.textSecondary, fontFamily: tok.fontMono, direction: 'ltr', unicodeBidi: 'isolate' }
+                }
+              >
                 {receipt.idempotencyKey}
               </span>
             </div>
           )}
           {receipt.executedAtUnixMs && (
-            <div>
-              <span style={{ color: tok.textMuted }}>{isAr ? 'الوقت: ' : 'Executed: '}</span>
+            <div className="taac-receipt-meta-item">
+              <span className="taac-receipt-meta-label" style={isClasses ? undefined : { color: tok.textMuted }}>
+                {isAr ? 'الوقت: ' : 'Executed: '}
+              </span>
               <span
                 data-testid="receipt-executed-at"
-                style={{ color: tok.textSecondary, direction: 'ltr', unicodeBidi: 'isolate' }}
+                className="taac-receipt-meta-value taac-mono"
+                data-taac-mono="true"
+                style={
+                  isClasses
+                    ? undefined
+                    : { color: tok.textSecondary, direction: 'ltr', unicodeBidi: 'isolate' }
+                }
               >
                 {formatReceiptTimestamp(receipt.executedAtUnixMs, locale)}
               </span>
@@ -378,22 +538,34 @@ export function ExecutionReceiptBar<
       {/* Cryptographic Hashes & Receipt Details */}
       {technicalMetaGrid &&
         (compact ? (
-          <details data-testid="receipt-technical-details">
+          <details data-testid="receipt-technical-details" data-taac-part="details" className="taac-details">
             <summary
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                minHeight: tok.targetMin,
-                fontSize: '12px',
-                fontWeight: 600,
-                color: tok.textMuted,
-                cursor: 'pointer',
-                userSelect: 'none',
-              }}
+              className="taac-details-summary"
+              data-taac-part="details-summary"
+              style={
+                isClasses
+                  ? undefined
+                  : {
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      minHeight: tok.targetMin,
+                      fontSize: '12px',
+                      fontWeight: 600,
+                      color: tok.textMuted,
+                      cursor: 'pointer',
+                      userSelect: 'none',
+                    }
+              }
             >
               {isAr ? 'معلومات إضافية' : 'Additional Details'}
             </summary>
-            <div style={{ marginTop: '8px' }}>{technicalMetaGrid}</div>
+            <div
+              className="taac-details-body"
+              data-taac-part="details-body"
+              style={isClasses ? undefined : { marginTop: '8px' }}
+            >
+              {technicalMetaGrid}
+            </div>
           </details>
         ) : (
           technicalMetaGrid
@@ -405,27 +577,40 @@ export function ExecutionReceiptBar<
   return (
     <div
       data-testid="execution-receipt-bar"
+      data-taac-part="receipt-bar"
+      data-taac-undone={isUndone ? 'true' : undefined}
+      data-taac-compact={compact ? 'true' : undefined}
+      data-taac-has-card-slot={hasCardSlot ? 'true' : undefined}
       dir={resolvedDir}
-      className={className}
-      style={{
-        ...(tok.rootCssVarOverrides as React.CSSProperties),
-        background: hasCardSlot ? 'transparent' : tok.surface,
-        backdropFilter: hasCardSlot ? undefined : tok.backdropFilter,
-        border: hasCardSlot ? 'none' : `1px solid ${isUndone ? tok.border : tok.statusSuccess}`,
-        borderRadius: tok.radius,
-        padding: hasCardSlot ? '0' : '20px 24px',
-        fontFamily: tok.fontUi,
-        color: tok.textPrimary,
-        direction: resolvedDir,
-        boxSizing: 'border-box',
-        ...style,
-      }}
+      className={joinTaacClasses('taac-receipt-bar', className)}
+      style={
+        isClasses
+          ? style
+          : {
+              ...(tok.rootCssVarOverrides as React.CSSProperties),
+              background: hasCardSlot ? 'transparent' : tok.surface,
+              backdropFilter: hasCardSlot ? undefined : tok.backdropFilter,
+              border: hasCardSlot ? 'none' : `1px solid ${isUndone ? tok.border : tok.statusSuccess}`,
+              borderRadius: tok.radius,
+              padding: hasCardSlot ? '0' : '20px 24px',
+              fontFamily: tok.fontUi,
+              color: tok.textPrimary,
+              direction: resolvedDir,
+              boxSizing: 'border-box',
+              ...style,
+            }
+      }
     >
       {components?.Card
         ? (components.Card({
             testId: 'execution-receipt-bar-slot',
             dir: resolvedDir,
-            style: isUndone ? undefined : { borderColor: tok.statusSuccess },
+            className: 'taac-receipt-bar-slot',
+            dataAttributes: {
+              'data-taac-part': 'receipt-bar-slot',
+              ...(isUndone ? { 'data-taac-undone': 'true' } : {}),
+            },
+            ...(isClasses || isUndone ? {} : { style: { borderColor: tok.statusSuccess } }),
             children: barInner,
           }) as React.ReactNode)
         : barInner}

@@ -519,6 +519,32 @@ export function sanitizeUiErrorMessage(err: unknown): string {
   return maskFreeTextForUi(firstLine || 'Request failed');
 }
 
+/** Joins non-empty CSS class names into a single space-separated string, or `undefined` when empty. */
+export function joinTaacClasses(
+  ...classes: readonly (string | false | null | undefined)[]
+): string | undefined {
+  const joined = classes
+    .filter((c): c is string => typeof c === 'string' && c.trim().length > 0)
+    .map((c) => c.trim())
+    .join(' ');
+  return joined.length > 0 ? joined : undefined;
+}
+
+/** Filters undefined values out of a `data-taac-*` attribute record for clean slot forwarding. */
+export function compactTaacDataAttributes(
+  attrs: Readonly<Record<string, string | undefined>>
+): Readonly<Record<string, string>> | undefined {
+  const out: Record<string, string> = {};
+  let count = 0;
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v !== undefined) {
+      out[k] = v;
+      count += 1;
+    }
+  }
+  return count > 0 ? out : undefined;
+}
+
 /** Deduplicates slot wrapper vs inner primitive data-testid while supporting third-party slots */
 export function syncSlotTestId(wrapper: any, testId: string): void {
   if (!wrapper || typeof wrapper.querySelectorAll !== 'function') return;

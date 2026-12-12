@@ -17,10 +17,15 @@
 
 import React, { useSyncExternalStore } from 'react';
 import { computeDryRunFieldChanges, type DryRunChangeType, type DryRunReceipt } from '@j-tech-sa/taac';
-import type { UiFormDescriptor, TaacUiTheme, TaacComponentSlots } from '../types.ts';
+import type { UiFormDescriptor, TaacUiTheme, TaacComponentSlots, TaacStylingMode } from '../types.ts';
 import { resolveComponentStyleTokens } from '../theme.ts';
 import type { ToolFormController } from '../headless/controller.ts';
-import { maskDiffPayloadForDisplay, maskFreeTextForUi, syncSlotTestId } from '../headless/helpers.ts';
+import {
+  joinTaacClasses,
+  maskDiffPayloadForDisplay,
+  maskFreeTextForUi,
+  syncSlotTestId,
+} from '../headless/helpers.ts';
 
 const EMPTY_SUB = () => () => {};
 
@@ -41,6 +46,7 @@ export interface DryRunDiffCardProps<
   disabled?: boolean | undefined;
   onConfirm?: (() => void | Promise<void>) | undefined;
   onCancel?: (() => void) | undefined;
+  stylingMode?: TaacStylingMode | undefined;
   className?: string | undefined;
   style?: React.CSSProperties | undefined;
 }
@@ -65,6 +71,7 @@ export function DryRunDiffCard<
   disabled = false,
   onConfirm,
   onCancel,
+  stylingMode = 'inline',
   className,
   style,
 }: DryRunDiffCardProps<TValues, TOutput>): React.ReactElement | null {
@@ -79,6 +86,7 @@ export function DryRunDiffCard<
 
   const isAr = locale === 'ar';
   const resolvedDir = dir ?? (isAr ? 'rtl' : 'ltr');
+  const isClasses = stylingMode === 'classes';
   const tok = resolveComponentStyleTokens(theme);
   const isExecuting = Boolean(
     loading || state?.status === 'executing' || state?.status === 'validating'
@@ -158,6 +166,8 @@ export function DryRunDiffCard<
     : isAr
     ? 'تأكيد وتطبيق'
     : 'Confirm & Apply';
+  const riskBadgeTone =
+    risk === 'critical' || risk === 'high' ? 'danger' : risk === 'medium' ? 'warning' : 'success';
   const riskBadgeColor =
     risk === 'critical' || risk === 'high'
       ? tok.statusError
@@ -177,48 +187,74 @@ export function DryRunDiffCard<
   const panelsNode = (
     <div
       data-testid="diff-panels"
-      style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))',
-        gap: '12px',
-        marginBottom: '16px',
-      }}
+      data-taac-part="diff-panels"
+      className="taac-diff-panels"
+      style={
+        isClasses
+          ? undefined
+          : {
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))',
+              gap: '12px',
+              marginBottom: '16px',
+            }
+      }
     >
       {/* Before State */}
       <div
         data-testid="diff-before-panel"
-        style={{
-          background: tok.bgSubtle,
-          border: `1px solid ${tok.border}`,
-          borderRadius: '6px',
-          padding: '12px',
-          minWidth: 0,
-        }}
+        data-taac-part="diff-panel"
+        data-taac-diff-side="before"
+        className="taac-diff-panel"
+        style={
+          isClasses
+            ? undefined
+            : {
+                background: tok.bgSubtle,
+                border: `1px solid ${tok.border}`,
+                borderRadius: '6px',
+                padding: '12px',
+                minWidth: 0,
+              }
+        }
       >
         <div
-          style={{
-            fontSize: '11px',
-            fontWeight: 700,
-            color: tok.textMuted,
-            textTransform: 'uppercase',
-            marginBottom: '6px',
-          }}
+          className="taac-diff-panel-title"
+          data-taac-diff-side="before"
+          style={
+            isClasses
+              ? undefined
+              : {
+                  fontSize: '11px',
+                  fontWeight: 700,
+                  color: tok.textMuted,
+                  textTransform: 'uppercase',
+                  marginBottom: '6px',
+                }
+          }
         >
           {isAr ? 'الحالة الحالية (قبل)' : 'Current State (Before)'}
         </div>
         <pre
           data-testid="diff-before-content"
-          style={{
-            margin: 0,
-            fontSize: '12px',
-            direction: 'ltr',
-            unicodeBidi: 'isolate',
-            textAlign: 'left',
-            fontFamily: tok.fontMono,
-            color: tok.textSecondary,
-            whiteSpace: 'pre-wrap',
-            wordBreak: 'break-all',
-          }}
+          data-taac-diff-side="before"
+          data-taac-mono="true"
+          className="taac-diff-pre taac-mono"
+          style={
+            isClasses
+              ? undefined
+              : {
+                  margin: 0,
+                  fontSize: '12px',
+                  direction: 'ltr',
+                  unicodeBidi: 'isolate',
+                  textAlign: 'left',
+                  fontFamily: tok.fontMono,
+                  color: tok.textSecondary,
+                  whiteSpace: 'pre-wrap',
+                  wordBreak: 'break-all',
+                }
+          }
         >
           {maskedBefore !== null
             ? JSON.stringify(maskedBefore, null, 2)
@@ -231,38 +267,58 @@ export function DryRunDiffCard<
       {/* After State */}
       <div
         data-testid="diff-after-panel"
-        style={{
-          background: tok.bgSubtle,
-          border: `1px solid ${tok.accent}`,
-          borderRadius: '6px',
-          padding: '12px',
-          minWidth: 0,
-        }}
+        data-taac-part="diff-panel"
+        data-taac-diff-side="after"
+        className="taac-diff-panel"
+        style={
+          isClasses
+            ? undefined
+            : {
+                background: tok.bgSubtle,
+                border: `1px solid ${tok.accent}`,
+                borderRadius: '6px',
+                padding: '12px',
+                minWidth: 0,
+              }
+        }
       >
         <div
-          style={{
-            fontSize: '11px',
-            fontWeight: 700,
-            color: tok.accent,
-            textTransform: 'uppercase',
-            marginBottom: '6px',
-          }}
+          className="taac-diff-panel-title"
+          data-taac-diff-side="after"
+          style={
+            isClasses
+              ? undefined
+              : {
+                  fontSize: '11px',
+                  fontWeight: 700,
+                  color: tok.accent,
+                  textTransform: 'uppercase',
+                  marginBottom: '6px',
+                }
+          }
         >
           {isAr ? 'الحالة الجديدة (بعد)' : 'Proposed State (After)'}
         </div>
         <pre
           data-testid="diff-after-content"
-          style={{
-            margin: 0,
-            fontSize: '12px',
-            direction: 'ltr',
-            unicodeBidi: 'isolate',
-            textAlign: 'left',
-            fontFamily: tok.fontMono,
-            color: tok.textPrimary,
-            whiteSpace: 'pre-wrap',
-            wordBreak: 'break-all',
-          }}
+          data-taac-diff-side="after"
+          data-taac-mono="true"
+          className="taac-diff-pre taac-mono"
+          style={
+            isClasses
+              ? undefined
+              : {
+                  margin: 0,
+                  fontSize: '12px',
+                  direction: 'ltr',
+                  unicodeBidi: 'isolate',
+                  textAlign: 'left',
+                  fontFamily: tok.fontMono,
+                  color: tok.textPrimary,
+                  whiteSpace: 'pre-wrap',
+                  wordBreak: 'break-all',
+                }
+          }
         >
           {maskedAfter !== null
             ? JSON.stringify(maskedAfter, null, 2)
@@ -276,23 +332,38 @@ export function DryRunDiffCard<
 
   const metaBarNode = (
     <div
-      style={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        flexWrap: 'wrap',
-        gap: '8px',
-        fontSize: '12px',
-        color: tok.textMuted,
-        padding: '8px 12px',
-        background: tok.bg,
-        borderRadius: '6px',
-        marginBottom: compact ? '0' : '20px',
-      }}
+      className="taac-meta-bar"
+      data-taac-part="meta-bar"
+      data-taac-compact={compact ? 'true' : undefined}
+      style={
+        isClasses
+          ? undefined
+          : {
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '8px',
+              fontSize: '12px',
+              color: tok.textMuted,
+              padding: '8px 12px',
+              background: tok.bg,
+              borderRadius: '6px',
+              marginBottom: compact ? '0' : '20px',
+            }
+      }
     >
       <span data-testid="precondition-hash">
         {isAr ? 'فحص الحالة: ' : 'State Check: '}
-        <code style={{ fontFamily: tok.fontMono, color: tok.textSecondary, direction: 'ltr', unicodeBidi: 'isolate' }}>
+        <code
+          className="taac-mono"
+          data-taac-mono="true"
+          style={
+            isClasses
+              ? undefined
+              : { fontFamily: tok.fontMono, color: tok.textSecondary, direction: 'ltr', unicodeBidi: 'isolate' }
+          }
+        >
           {diff.preconditionStateHash ? `${diff.preconditionStateHash.slice(0, 16)}...` : 'n/a'}
         </code>
       </span>
@@ -309,59 +380,100 @@ export function DryRunDiffCard<
     <>
       {/* Header: Title + Risk & Reversibility Badges */}
       <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'flex-start',
-          flexWrap: 'wrap',
-          gap: '12px',
-          marginBottom: '16px',
-        }}
+        className="taac-header taac-diff-header"
+        data-taac-part="header"
+        style={
+          isClasses
+            ? undefined
+            : {
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'flex-start',
+                flexWrap: 'wrap',
+                gap: '12px',
+                marginBottom: '16px',
+              }
+        }
       >
         <div>
           <h3
-            style={{
-              margin: '0 0 6px 0',
-              fontSize: '18px',
-              fontWeight: 700,
-              color: tok.textPrimary,
-            }}
+            className="taac-title"
+            data-taac-part="title"
+            style={
+              isClasses
+                ? undefined
+                : {
+                    margin: '0 0 6px 0',
+                    fontSize: '18px',
+                    fontWeight: 700,
+                    color: tok.textPrimary,
+                  }
+            }
           >
             {isAr ? 'معاينة التغييرات المقترحة' : 'Review Proposed Changes'}
           </h3>
           <p
-            style={{
-              margin: 0,
-              fontSize: '13px',
-              color: tok.textSecondary,
-            }}
+            className="taac-summary"
+            data-taac-part="summary"
+            style={
+              isClasses
+                ? undefined
+                : {
+                    margin: 0,
+                    fontSize: '13px',
+                    color: tok.textSecondary,
+                  }
+            }
           >
             {summaryText}
           </p>
         </div>
 
-        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+        <div
+          className="taac-badges-row"
+          data-taac-part="badges-row"
+          style={isClasses ? undefined : { display: 'flex', gap: '8px', alignItems: 'center' }}
+        >
           {/* Risk Level Badge */}
           {components?.Badge ? (
-            <span ref={(el) => syncSlotTestId(el, 'risk-badge')} style={{ display: 'inline-flex' }}>
+            <span
+              ref={(el) => syncSlotTestId(el, 'risk-badge')}
+              className="taac-slot-host taac-risk-badge"
+              data-taac-risk={risk}
+              style={isClasses ? undefined : { display: 'inline-flex' }}
+            >
               {components.Badge({
                 label: riskLabel,
-                tone: risk === 'critical' || risk === 'high' ? 'danger' : risk === 'medium' ? 'warning' : 'success',
+                tone: riskBadgeTone,
                 testId: 'risk-badge',
+                className: 'taac-badge taac-risk-badge',
+                dataAttributes: {
+                  'data-taac-part': 'risk-badge',
+                  'data-taac-risk': risk,
+                  'data-taac-tone': riskBadgeTone,
+                },
               }) as React.ReactNode}
             </span>
           ) : (
             <span
               data-testid="risk-badge"
-              style={{
-                fontSize: '12px',
-                fontWeight: 600,
-                padding: '4px 8px',
-                borderRadius: '4px',
-                background: riskBadgeBg,
-                color: theme === undefined ? riskBadgeColor : riskBadge.color,
-                border: `1px solid ${riskBadgeBorder}`,
-              }}
+              data-taac-part="risk-badge"
+              data-taac-risk={risk}
+              data-taac-tone={riskBadgeTone}
+              className="taac-badge taac-risk-badge"
+              style={
+                isClasses
+                  ? undefined
+                  : {
+                      fontSize: '12px',
+                      fontWeight: 600,
+                      padding: '4px 8px',
+                      borderRadius: '4px',
+                      background: riskBadgeBg,
+                      color: theme === undefined ? riskBadgeColor : riskBadge.color,
+                      border: `1px solid ${riskBadgeBorder}`,
+                    }
+              }
             >
               {riskLabel}
             </span>
@@ -369,39 +481,58 @@ export function DryRunDiffCard<
 
           {/* Reversibility Badge */}
           {components?.Badge ? (
-            <span ref={(el) => syncSlotTestId(el, 'reversibility-badge')} style={{ display: 'inline-flex' }}>
+            <span
+              ref={(el) => syncSlotTestId(el, 'reversibility-badge')}
+              className="taac-slot-host taac-reversible-badge"
+              data-taac-reversible={String(isReversible)}
+              style={isClasses ? undefined : { display: 'inline-flex' }}
+            >
               {components.Badge({
                 label: revLabel,
                 tone: isReversible ? 'info' : 'warning',
                 testId: 'reversibility-badge',
+                className: 'taac-badge taac-reversible-badge',
+                dataAttributes: {
+                  'data-taac-part': 'reversible-badge',
+                  'data-taac-reversible': String(isReversible),
+                  'data-taac-tone': isReversible ? 'info' : 'warning',
+                },
               }) as React.ReactNode}
             </span>
           ) : (
             <span
               data-testid="reversibility-badge"
-              style={{
-                fontSize: '12px',
-                fontWeight: 600,
-                padding: '4px 8px',
-                borderRadius: '4px',
-                background: isReversible
-                  ? tok.surfaceCard
-                  : theme === undefined
-                  ? tok.badgeWarningBg
-                  : tok.theme.riskBadges.medium.background,
-                color: isReversible
-                  ? tok.textSecondary
-                  : theme === undefined
-                  ? tok.statusWarning
-                  : tok.theme.riskBadges.medium.color,
-                border: `1px solid ${
-                  isReversible
-                    ? tok.border
-                    : theme === undefined
-                    ? tok.statusWarning
-                    : tok.theme.riskBadges.medium.border
-                }`,
-              }}
+              data-taac-part="reversible-badge"
+              data-taac-reversible={String(isReversible)}
+              data-taac-tone={isReversible ? 'info' : 'warning'}
+              className="taac-badge taac-reversible-badge"
+              style={
+                isClasses
+                  ? undefined
+                  : {
+                      fontSize: '12px',
+                      fontWeight: 600,
+                      padding: '4px 8px',
+                      borderRadius: '4px',
+                      background: isReversible
+                        ? tok.surfaceCard
+                        : theme === undefined
+                        ? tok.badgeWarningBg
+                        : tok.theme.riskBadges.medium.background,
+                      color: isReversible
+                        ? tok.textSecondary
+                        : theme === undefined
+                        ? tok.statusWarning
+                        : tok.theme.riskBadges.medium.color,
+                      border: `1px solid ${
+                        isReversible
+                          ? tok.border
+                          : theme === undefined
+                          ? tok.statusWarning
+                          : tok.theme.riskBadges.medium.border
+                      }`,
+                    }
+              }
             >
               {revLabel}
             </span>
@@ -413,67 +544,107 @@ export function DryRunDiffCard<
       {fieldChanges.length > 0 && (
         <div
           data-testid="diff-field-changes"
-          style={{
-            background: tok.bgSubtle,
-            border: `1px solid ${tok.border}`,
-            borderRadius: '6px',
-            padding: '12px',
-            marginBottom: '12px',
-          }}
+          data-taac-part="diff-changes"
+          className="taac-diff-changes"
+          style={
+            isClasses
+              ? undefined
+              : {
+                  background: tok.bgSubtle,
+                  border: `1px solid ${tok.border}`,
+                  borderRadius: '6px',
+                  padding: '12px',
+                  marginBottom: '12px',
+                }
+          }
         >
           <div
-            style={{
-              fontSize: '11px',
-              fontWeight: 700,
-              color: tok.textMuted,
-              textTransform: 'uppercase',
-              marginBottom: '8px',
-            }}
+            className="taac-diff-changes-title"
+            data-taac-part="diff-changes-title"
+            style={
+              isClasses
+                ? undefined
+                : {
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    color: tok.textMuted,
+                    textTransform: 'uppercase',
+                    marginBottom: '8px',
+                  }
+            }
           >
             {isAr ? `الحقول المتغيرة (${fieldChanges.length})` : `Changed Fields (${fieldChanges.length})`}
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+          <div
+            className="taac-diff-changes-list"
+            style={isClasses ? undefined : { display: 'flex', flexDirection: 'column', gap: '6px' }}
+          >
             {fieldChanges.map((change) => (
               <div
                 key={change.field}
                 data-testid={`diff-change-${change.field}`}
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  flexWrap: 'wrap',
-                  gap: '8px',
-                  fontSize: '12px',
-                  padding: '6px 8px',
-                  background: tok.surface,
-                  border: `1px solid ${tok.border}`,
-                  borderRadius: '4px',
-                }}
+                data-taac-part="diff-change-row"
+                data-taac-change={change.changeType}
+                className="taac-diff-change-row"
+                style={
+                  isClasses
+                    ? undefined
+                    : {
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                        gap: '8px',
+                        fontSize: '12px',
+                        padding: '6px 8px',
+                        background: tok.surface,
+                        border: `1px solid ${tok.border}`,
+                        borderRadius: '4px',
+                      }
+                }
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span style={{ fontWeight: 600, color: tok.textPrimary }}>
+                <div
+                  className="taac-diff-change-meta"
+                  style={isClasses ? undefined : { display: 'flex', alignItems: 'center', gap: '8px' }}
+                >
+                  <span
+                    className="taac-diff-change-field"
+                    style={isClasses ? undefined : { fontWeight: 600, color: tok.textPrimary }}
+                  >
                     {isAr && change.labelAr ? change.labelAr : change.label}
                   </span>
                   <span
                     data-testid={`diff-change-type-${change.field}`}
-                    style={{
-                      fontSize: '11px',
-                      fontWeight: 600,
-                      color: changeTypeColor(change.changeType),
-                    }}
+                    data-taac-change={change.changeType}
+                    className="taac-diff-change-type"
+                    style={
+                      isClasses
+                        ? undefined
+                        : {
+                            fontSize: '11px',
+                            fontWeight: 600,
+                            color: changeTypeColor(change.changeType),
+                          }
+                    }
                   >
                     {changeTypeLabel(change.changeType)}
                   </span>
                 </div>
                 <code
                   data-testid={`diff-change-delta-${change.field}`}
-                  style={{
-                    fontFamily: tok.fontMono,
-                    fontSize: '12px',
-                    color: tok.textSecondary,
-                    direction: 'ltr',
-                    unicodeBidi: 'isolate',
-                  }}
+                  data-taac-mono="true"
+                  className="taac-diff-change-delta taac-mono"
+                  style={
+                    isClasses
+                      ? undefined
+                      : {
+                          fontFamily: tok.fontMono,
+                          fontSize: '12px',
+                          color: tok.textSecondary,
+                          direction: 'ltr',
+                          unicodeBidi: 'isolate',
+                        }
+                  }
                 >
                   {`${change.beforeFormatted} -> ${change.afterFormatted}`}
                 </code>
@@ -487,22 +658,37 @@ export function DryRunDiffCard<
       {compact ? (
         <>
           {fieldChanges.length === 0 && panelsNode}
-          <details data-testid="diff-technical-details" style={{ marginBottom: '16px' }}>
+          <details
+            data-testid="diff-technical-details"
+            data-taac-part="details"
+            className="taac-details"
+            style={isClasses ? undefined : { marginBottom: '16px' }}
+          >
             <summary
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                minHeight: tok.targetMin,
-                fontSize: '12px',
-                fontWeight: 600,
-                color: tok.textMuted,
-                cursor: 'pointer',
-                userSelect: 'none',
-              }}
+              className="taac-details-summary"
+              data-taac-part="details-summary"
+              style={
+                isClasses
+                  ? undefined
+                  : {
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      minHeight: tok.targetMin,
+                      fontSize: '12px',
+                      fontWeight: 600,
+                      color: tok.textMuted,
+                      cursor: 'pointer',
+                      userSelect: 'none',
+                    }
+              }
             >
               {isAr ? 'تفاصيل المقارنة' : 'Comparison Details'}
             </summary>
-            <div style={{ marginTop: '8px' }}>
+            <div
+              className="taac-details-body"
+              data-taac-part="details-body"
+              style={isClasses ? undefined : { marginTop: '8px' }}
+            >
               {fieldChanges.length > 0 && panelsNode}
               {metaBarNode}
             </div>
@@ -516,9 +702,17 @@ export function DryRunDiffCard<
       )}
 
       {/* Single Focus Action Footer */}
-      <div style={{ display: 'flex', gap: '12px' }}>
+      <div
+        className="taac-actions-row"
+        data-taac-part="actions-row"
+        style={isClasses ? undefined : { display: 'flex', gap: '12px' }}
+      >
         {components?.Button ? (
-          <div ref={(el) => syncSlotTestId(el, 'diff-cancel-btn')} style={{ flex: '1', display: 'flex' }}>
+          <div
+            ref={(el) => syncSlotTestId(el, 'diff-cancel-btn')}
+            className="taac-slot-host taac-slot-host-flex"
+            style={isClasses ? undefined : { flex: '1', display: 'flex' }}
+          >
             {components.Button({
               type: 'button',
               variant: 'secondary',
@@ -526,37 +720,54 @@ export function DryRunDiffCard<
               label: cancelLabel,
               testId: 'diff-cancel-btn',
               ctaRole: 'secondary',
+              className: 'taac-btn taac-secondary-cancel',
+              dataAttributes: {
+                'data-taac-part': 'btn',
+                'data-taac-variant': 'secondary',
+                'data-taac-cta': 'secondary',
+              },
               onClick: handleCancel,
-              style: { flex: '1', width: '100%' },
+              ...(isClasses ? {} : { style: { flex: '1', width: '100%' } }),
             }) as React.ReactNode}
           </div>
         ) : (
           <button
             type="button"
+            className="taac-btn taac-secondary-cancel"
             data-testid="diff-cancel-btn"
+            data-taac-part="btn"
+            data-taac-variant="secondary"
             data-taac-cta="secondary"
             onClick={handleCancel}
             disabled={disabled || isExecuting}
-            style={{
-              flex: '1',
-              padding: '12px 16px',
-              minHeight: tok.targetMin,
-              background: 'transparent',
-              color: tok.textSecondary,
-              border: `1px solid ${tok.border}`,
-              borderRadius: '6px',
-              fontSize: '14px',
-              fontWeight: 600,
-              cursor: disabled || isExecuting ? 'not-allowed' : 'pointer',
-              fontFamily: tok.fontUi,
-            }}
+            style={
+              isClasses
+                ? undefined
+                : {
+                    flex: '1',
+                    padding: '12px 16px',
+                    minHeight: tok.targetMin,
+                    background: 'transparent',
+                    color: tok.textSecondary,
+                    border: `1px solid ${tok.border}`,
+                    borderRadius: '6px',
+                    fontSize: '14px',
+                    fontWeight: 600,
+                    cursor: disabled || isExecuting ? 'not-allowed' : 'pointer',
+                    fontFamily: tok.fontUi,
+                  }
+            }
           >
             {cancelLabel}
           </button>
         )}
 
         {components?.Button ? (
-          <div ref={(el) => syncSlotTestId(el, 'diff-confirm-btn')} style={{ flex: '2', display: 'flex' }}>
+          <div
+            ref={(el) => syncSlotTestId(el, 'diff-confirm-btn')}
+            className="taac-slot-host taac-slot-host-flex-2"
+            style={isClasses ? undefined : { flex: '2', display: 'flex' }}
+          >
             {components.Button({
               type: 'button',
               variant: 'primary',
@@ -564,31 +775,44 @@ export function DryRunDiffCard<
               label: confirmLabel,
               testId: 'diff-confirm-btn',
               ctaRole: 'primary',
+              className: 'taac-btn taac-primary-confirm',
+              dataAttributes: {
+                'data-taac-part': 'btn',
+                'data-taac-variant': 'primary',
+                'data-taac-cta': 'primary',
+              },
               onClick: handleConfirm,
-              style: { flex: '1', width: '100%' },
+              ...(isClasses ? {} : { style: { flex: '1', width: '100%' } }),
             }) as React.ReactNode}
           </div>
         ) : (
           <button
             type="button"
+            className="taac-btn taac-primary-confirm"
             data-testid="diff-confirm-btn"
+            data-taac-part="btn"
+            data-taac-variant="primary"
             data-taac-cta="primary"
             onClick={handleConfirm}
             disabled={disabled || isExecuting || !canConfirm}
-            style={{
-              flex: '2',
-              padding: '12px 20px',
-              minHeight: tok.targetMin,
-              background: tok.accent,
-              color: tok.accentFg,
-              border: 'none',
-              borderRadius: '6px',
-              fontSize: '14px',
-              fontWeight: 700,
-              cursor: disabled || isExecuting || !canConfirm ? 'not-allowed' : 'pointer',
-              opacity: disabled || isExecuting || !canConfirm ? 0.65 : 1,
-              fontFamily: tok.fontUi,
-            }}
+            style={
+              isClasses
+                ? undefined
+                : {
+                    flex: '2',
+                    padding: '12px 20px',
+                    minHeight: tok.targetMin,
+                    background: tok.accent,
+                    color: tok.accentFg,
+                    border: 'none',
+                    borderRadius: '6px',
+                    fontSize: '14px',
+                    fontWeight: 700,
+                    cursor: disabled || isExecuting || !canConfirm ? 'not-allowed' : 'pointer',
+                    opacity: disabled || isExecuting || !canConfirm ? 0.65 : 1,
+                    fontFamily: tok.fontUi,
+                  }
+            }
           >
             {confirmLabel}
           </button>
@@ -601,26 +825,41 @@ export function DryRunDiffCard<
   return (
     <div
       data-testid="dry-run-diff-card"
+      data-taac-part="diff-card"
+      data-taac-risk={risk}
+      data-taac-reversible={String(isReversible)}
+      data-taac-compact={compact ? 'true' : undefined}
+      data-taac-has-card-slot={hasCardSlot ? 'true' : undefined}
       dir={resolvedDir}
-      className={className}
-      style={{
-        ...(tok.rootCssVarOverrides as React.CSSProperties),
-        background: hasCardSlot ? 'transparent' : tok.surface,
-        backdropFilter: hasCardSlot ? undefined : tok.backdropFilter,
-        border: hasCardSlot ? 'none' : `1px solid ${tok.border}`,
-        borderRadius: tok.radius,
-        padding: hasCardSlot ? '0' : '24px',
-        fontFamily: tok.fontUi,
-        color: tok.textPrimary,
-        direction: resolvedDir,
-        boxSizing: 'border-box',
-        ...style,
-      }}
+      className={joinTaacClasses('taac-diff-card', className)}
+      style={
+        isClasses
+          ? style
+          : {
+              ...(tok.rootCssVarOverrides as React.CSSProperties),
+              background: hasCardSlot ? 'transparent' : tok.surface,
+              backdropFilter: hasCardSlot ? undefined : tok.backdropFilter,
+              border: hasCardSlot ? 'none' : `1px solid ${tok.border}`,
+              borderRadius: tok.radius,
+              padding: hasCardSlot ? '0' : '24px',
+              fontFamily: tok.fontUi,
+              color: tok.textPrimary,
+              direction: resolvedDir,
+              boxSizing: 'border-box',
+              ...style,
+            }
+      }
     >
       {components?.Card
         ? (components.Card({
             testId: 'dry-run-diff-card-slot',
             dir: resolvedDir,
+            className: 'taac-diff-card-slot',
+            dataAttributes: {
+              'data-taac-part': 'diff-card-slot',
+              'data-taac-risk': risk,
+              'data-taac-reversible': String(isReversible),
+            },
             children: cardInner,
           }) as React.ReactNode)
         : cardInner}

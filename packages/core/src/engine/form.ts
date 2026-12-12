@@ -186,6 +186,14 @@ export function generateMaskedPlaceholder(category: string): string {
     case 'credit_card':
     case 'card_number':
       return vault.mask('4000000000001234', 'credit_card');
+    case 'ipv4_public':
+      return vault.mask('203.0.113.45', 'ipv4_public');
+    case 'mac_address':
+      return vault.mask('00:1A:2B:3C:4D:5E', 'mac_address');
+    case 'aws_access_key':
+      return vault.mask('AKIAIOSFODNN7EXAMPLE', 'aws_access_key');
+    case 'jwt_bearer':
+      return vault.mask('eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyIn0.signature12345678', 'jwt_bearer');
     case 'name':
       return vault.mask('First Last', 'name');
     case 'address':

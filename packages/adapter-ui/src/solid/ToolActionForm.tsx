@@ -10,14 +10,17 @@ import type {
   TaacInputSlotProps,
   TaacCheckboxSlotProps,
   TaacSelectSlotProps,
+  TaacStylingMode,
   BlobUploadPort,
 } from '../types.ts';
 import type { ToolFormController } from '../headless/controller.ts';
 import { resolveComponentStyleTokens } from '../theme.ts';
 import {
   collectLookupFields,
+  compactTaacDataAttributes,
   createEmptyArrayItem,
   getFieldErrors,
+  joinTaacClasses,
   loadFieldLookupOptions,
   parseCheckboxBoolean,
   syncSlotTestId,
@@ -38,6 +41,7 @@ export interface ToolActionFormProps<
   blobUpload?: BlobUploadPort | undefined;
   onSubmit?: ((values: TValues) => void) | undefined;
   disabled?: boolean | undefined;
+  stylingMode?: TaacStylingMode | undefined;
   className?: string | undefined;
   style?: JSX.CSSProperties | undefined;
 }
@@ -143,6 +147,7 @@ export function ToolActionForm<
   const loc = () => props.locale ?? 'en';
   const t = () => I18N[loc()];
   const resolvedDir = () => props.dir ?? (loc() === 'ar' ? 'rtl' : 'ltr');
+  const isClasses = () => (props.stylingMode ?? 'inline') === 'classes';
   const tok = () => resolveComponentStyleTokens(props.theme);
   const fieldsMemo = createMemo(() => props.descriptor.fields);
 
@@ -288,6 +293,12 @@ export function ToolActionForm<
           label: t().pdplProtected,
           tone: 'info',
           testId: 'pdpl-badge',
+          className: 'taac-badge taac-pdpl-badge taac-mono',
+          dataAttributes: {
+            'data-taac-part': 'pdpl-badge',
+            'data-taac-tone': 'info',
+            'data-taac-mono': 'true',
+          },
         });
       createEffect(() => {
         badgeNode();
@@ -295,11 +306,12 @@ export function ToolActionForm<
       });
       return (
         <span
+          class="taac-slot-host"
           ref={(el: any) => {
             badgeHost = el;
             syncSlotTestId(el, 'pdpl-badge');
           }}
-          style={{ display: 'inline-flex' }}
+          style={() => (isClasses() ? undefined : { display: 'inline-flex' })}
         >
           {() => badgeNode()}
         </span>
@@ -307,17 +319,24 @@ export function ToolActionForm<
     }
     return (
       <span
-        class="taac-pdpl-badge"
+        class="taac-badge taac-pdpl-badge taac-mono"
         data-testid="pdpl-badge"
-        style={() => ({
-          'font-size': '11px',
-          color: tok().textPrimary,
-          background: tok().accentSubtle,
-          border: `1px solid ${tok().border}`,
-          padding: '1px 5px',
-          'border-radius': '4px',
-          'font-family': tok().fontMono,
-        })}
+        data-taac-part="pdpl-badge"
+        data-taac-tone="info"
+        data-taac-mono="true"
+        style={() =>
+          isClasses()
+            ? undefined
+            : {
+                'font-size': '11px',
+                color: tok().textPrimary,
+                background: tok().accentSubtle,
+                border: `1px solid ${tok().border}`,
+                padding: '1px 5px',
+                'border-radius': '4px',
+                'font-family': tok().fontMono,
+              }
+        }
       >
         {() => t().pdplProtected}
       </span>
@@ -330,6 +349,10 @@ export function ToolActionForm<
     onClick: () => void,
     variant: 'secondary' | 'danger' = 'secondary'
   ) => {
+    const btnClassName = joinTaacClasses(
+      'taac-btn',
+      variant === 'danger' ? 'taac-btn-danger' : 'taac-btn-secondary'
+    );
     if (props.components?.Button) {
       let btnHost: any;
       const btnNode = () =>
@@ -340,6 +363,12 @@ export function ToolActionForm<
           disabled: isPending(),
           testId,
           ctaRole: 'secondary',
+          className: btnClassName,
+          dataAttributes: {
+            'data-taac-part': 'btn',
+            'data-taac-variant': variant,
+            'data-taac-cta': 'secondary',
+          },
           onClick,
         });
       createEffect(() => {
@@ -348,11 +377,12 @@ export function ToolActionForm<
       });
       return (
         <span
+          class="taac-slot-host"
           ref={(el: any) => {
             btnHost = el;
             syncSlotTestId(el, testId);
           }}
-          style={{ display: 'inline-flex' }}
+          style={() => (isClasses() ? undefined : { display: 'inline-flex' })}
         >
           {() => btnNode()}
         </span>
@@ -361,10 +391,13 @@ export function ToolActionForm<
     return (
       <button
         type="button"
+        class={btnClassName}
         data-testid={testId}
+        data-taac-part="btn"
+        data-taac-variant={variant}
         data-taac-cta="secondary"
         disabled={() => isPending()}
-        style={() => secondaryBtnStyle(variant === 'danger')}
+        style={() => (isClasses() ? undefined : secondaryBtnStyle(variant === 'danger'))}
         onClick={onClick}
       >
         {() => labelFn()}
@@ -429,7 +462,7 @@ export function ToolActionForm<
         else inputEl.removeAttribute('aria-describedby');
       }
     });
-    return <div ref={(el: any) => { hostEl = el; }}>{() => nodeMemo()}</div>;
+    return <div class="taac-slot-host taac-slot-host-block" ref={(el: any) => { hostEl = el; }}>{() => nodeMemo()}</div>;
   };
 
   const mountCheckboxSlot = (
@@ -488,7 +521,7 @@ export function ToolActionForm<
         else inputEl.removeAttribute('aria-describedby');
       }
     });
-    return <div ref={(el: any) => { hostEl = el; }}>{() => nodeMemo()}</div>;
+    return <div class="taac-slot-host taac-slot-host-block" ref={(el: any) => { hostEl = el; }}>{() => nodeMemo()}</div>;
   };
 
   const mountSelectSlot = (
@@ -553,7 +586,7 @@ export function ToolActionForm<
         else selectEl.removeAttribute('aria-describedby');
       }
     });
-    return <div ref={(el: any) => { hostEl = el; }}>{() => nodeMemo()}</div>;
+    return <div class="taac-slot-host taac-slot-host-block" ref={(el: any) => { hostEl = el; }}>{() => nodeMemo()}</div>;
   };
 
   const rewriteRowIndexAttrs = (rootEl: any, idSuffix: string, oldIdx: number, newIdx: number) => {
@@ -623,8 +656,14 @@ export function ToolActionForm<
               min: field.constraints?.min,
               max: field.constraints?.max,
               step: field.constraints?.step ?? 'any',
+              className: 'taac-input taac-input-number taac-mono',
+              dataAttributes: compactTaacDataAttributes({
+                'data-taac-part': 'input',
+                'data-taac-mono': 'true',
+                'data-taac-invalid': hasErr ? 'true' : undefined,
+              }),
               onChange: (v) => onValueChange(v),
-              style: { direction: 'ltr', 'unicode-bidi': 'isolate' },
+              ...(isClasses() ? {} : { style: { direction: 'ltr', 'unicode-bidi': 'isolate' } }),
             })
           );
         }
@@ -633,8 +672,11 @@ export function ToolActionForm<
             id={`field-${idSuffix}`}
             name={idSuffix}
             type="number"
-            class="taac-input taac-input-number"
-            style={() => inputBaseStyle(hasErrorFn(), true)}
+            class="taac-input taac-input-number taac-mono"
+            data-taac-part="input"
+            data-taac-mono="true"
+            data-taac-invalid={() => (hasErrorFn() ? 'true' : undefined)}
+            style={() => (isClasses() ? undefined : inputBaseStyle(hasErrorFn(), true))}
             value={() => (getVal() !== undefined && getVal() !== null ? String(getVal()) : '')}
             min={field.constraints?.min}
             max={field.constraints?.max}
@@ -662,33 +704,50 @@ export function ToolActionForm<
               disabled: pending,
               hasError: hasErr,
               ariaDescribedBy: describedBy,
+              className: 'taac-checkbox',
+              dataAttributes: compactTaacDataAttributes({
+                'data-taac-part': 'checkbox',
+                'data-taac-invalid': hasErr ? 'true' : undefined,
+              }),
               onChange: (c) => onValueChange(c),
             })
           );
         }
         return (
           <label
-            style={{
-              display: 'inline-flex',
-              'align-items': 'center',
-              cursor: 'pointer',
-              gap: '8px',
-              'min-height': 'var(--taac-target-min, 44px)',
-            }}
+            class="taac-checkbox-label"
+            data-taac-part="checkbox-label"
+            data-taac-invalid={() => (hasErrorFn() ? 'true' : undefined)}
+            style={() =>
+              isClasses()
+                ? undefined
+                : {
+                    display: 'inline-flex',
+                    'align-items': 'center',
+                    cursor: 'pointer',
+                    gap: '8px',
+                    'min-height': 'var(--taac-target-min, 44px)',
+                  }
+            }
           >
             <input
               id={`field-${idSuffix}`}
               name={idSuffix}
               type="checkbox"
-              class="taac-input taac-input-checkbox"
+              class="taac-input taac-input-checkbox taac-checkbox"
+              data-taac-part="checkbox"
+              data-taac-invalid={() => (hasErrorFn() ? 'true' : undefined)}
               checked={() => parseCheckboxBoolean(getVal())}
               disabled={() => isPending()}
               aria-describedby={() => describedByFn()}
               aria-invalid={() => (hasErrorFn() ? 'true' : undefined)}
-              style={() => ({ 'accent-color': tok().accent })}
+              style={() => (isClasses() ? undefined : { 'accent-color': tok().accent })}
               onChange={(e: any) => onValueChange(Boolean(e.target.checked))}
             />
-            <span style={() => ({ 'font-size': '14px', color: tok().textPrimary })}>
+            <span
+              class="taac-checkbox-text"
+              style={() => (isClasses() ? undefined : { 'font-size': '14px', color: tok().textPrimary })}
+            >
               {() => (loc() === 'ar' && field.labelAr ? field.labelAr : field.label)}
             </span>
           </label>
@@ -715,6 +774,11 @@ export function ToolActionForm<
               disabled: pending,
               hasError: hasErr,
               ariaDescribedBy: describedBy,
+              className: 'taac-select',
+              dataAttributes: compactTaacDataAttributes({
+                'data-taac-part': 'select',
+                'data-taac-invalid': hasErr ? 'true' : undefined,
+              }),
               onChange: (v) => onValueChange(v),
             })
           );
@@ -724,7 +788,9 @@ export function ToolActionForm<
             id={`field-${idSuffix}`}
             name={idSuffix}
             class="taac-input taac-select"
-            style={() => inputBaseStyle(hasErrorFn())}
+            data-taac-part="select"
+            data-taac-invalid={() => (hasErrorFn() ? 'true' : undefined)}
+            style={() => (isClasses() ? undefined : inputBaseStyle(hasErrorFn()))}
             value={() => (getVal() !== undefined && getVal() !== null ? String(getVal()) : '')}
             disabled={() => isPending()}
             aria-describedby={() => describedByFn()}
@@ -764,6 +830,11 @@ export function ToolActionForm<
               disabled: pending,
               hasError: hasErr,
               ariaDescribedBy: describedBy,
+              className: 'taac-input taac-input-date',
+              dataAttributes: compactTaacDataAttributes({
+                'data-taac-part': 'input',
+                'data-taac-invalid': hasErr ? 'true' : undefined,
+              }),
               onChange: (v) => onValueChange(v),
             })
           );
@@ -774,7 +845,9 @@ export function ToolActionForm<
             name={idSuffix}
             type="date"
             class="taac-input taac-input-date"
-            style={() => inputBaseStyle(hasErrorFn())}
+            data-taac-part="input"
+            data-taac-invalid={() => (hasErrorFn() ? 'true' : undefined)}
+            style={() => (isClasses() ? undefined : inputBaseStyle(hasErrorFn()))}
             value={() => (getVal() !== undefined && getVal() !== null ? String(getVal()) : '')}
             disabled={() => isPending()}
             aria-describedby={() => describedByFn()}
@@ -787,13 +860,22 @@ export function ToolActionForm<
       case 'blob': {
         return (
           <div
+            class="taac-blob-field"
             data-testid={`blob-field-${idSuffix}`}
-            style={{ display: 'flex', 'flex-direction': 'column', gap: '8px' }}
+            data-taac-part="blob-field"
+            style={() =>
+              isClasses() ? undefined : { display: 'flex', 'flex-direction': 'column', gap: '8px' }
+            }
           >
             <input
               id={`field-${idSuffix}`}
               name={idSuffix}
               type="file"
+              class="taac-input taac-input-file"
+              data-taac-part="input"
+              data-taac-invalid={() =>
+                hasErrorFn() || Boolean(uploadErrors()[idSuffix]) ? 'true' : undefined
+              }
               accept={field.accept}
               disabled={() => isPending()}
               aria-describedby={() => {
@@ -803,7 +885,7 @@ export function ToolActionForm<
                 return descId ? `${descId} blob-error-${idSuffix}` : `blob-error-${idSuffix}`;
               }}
               aria-invalid={() => (hasErrorFn() || Boolean(uploadErrors()[idSuffix]) ? 'true' : undefined)}
-              style={() => inputBaseStyle(hasErrorFn())}
+              style={() => (isClasses() ? undefined : inputBaseStyle(hasErrorFn()))}
               onChange={(e: any) => {
                 const target = e.target as HTMLInputElement & { __taacMockFile?: unknown };
                 const selected = target.files?.[0] ?? target.__taacMockFile;
@@ -834,15 +916,22 @@ export function ToolActionForm<
                 const v = getVal();
                 return typeof v === 'string' && v.startsWith('blob:sha256:') ? (
                   <div
+                    class="taac-blob-handle taac-mono"
                     data-testid={`blob-handle-${idSuffix}`}
-                    style={{
-                      'font-size': '12px',
-                      'font-family': tok().fontMono,
-                      color: tok().accent,
-                      direction: 'ltr',
-                      'unicode-bidi': 'isolate',
-                      'word-break': 'break-all',
-                    }}
+                    data-taac-part="blob-handle"
+                    data-taac-mono="true"
+                    style={() =>
+                      isClasses()
+                        ? undefined
+                        : {
+                            'font-size': '12px',
+                            'font-family': tok().fontMono,
+                            color: tok().accent,
+                            direction: 'ltr',
+                            'unicode-bidi': 'isolate',
+                            'word-break': 'break-all',
+                          }
+                    }
                   >
                     {v}
                   </div>
@@ -856,8 +945,12 @@ export function ToolActionForm<
                   <div
                     id={`blob-error-${idSuffix}`}
                     role="alert"
+                    class="taac-blob-error taac-field-error"
                     data-testid={`blob-error-${idSuffix}`}
-                    style={{ 'font-size': '12px', color: tok().statusError }}
+                    data-taac-part="blob-error"
+                    style={() =>
+                      isClasses() ? undefined : { 'font-size': '12px', color: tok().statusError }
+                    }
                   >
                     {errMsg}
                   </div>
@@ -882,27 +975,39 @@ export function ToolActionForm<
             const [idxSig, setIdxSig] = createSignal(initialIdx);
             const rawEl: any = (
               <div
+                class="taac-array-row"
                 data-row-key={rowKey}
                 data-testid={`array-row-${idSuffix}-${initialIdx}`}
-                style={() => ({
-                  display: 'flex',
-                  'flex-direction': 'column',
-                  gap: '10px',
-                  padding: '12px',
-                  border: `1px solid ${tok().border}`,
-                  'border-radius': '6px',
-                  background: tok().bgSubtle,
-                })}
+                data-taac-part="array-row"
+                style={() =>
+                  isClasses()
+                    ? undefined
+                    : {
+                        display: 'flex',
+                        'flex-direction': 'column',
+                        gap: '10px',
+                        padding: '12px',
+                        border: `1px solid ${tok().border}`,
+                        'border-radius': '6px',
+                        background: tok().bgSubtle,
+                      }
+                }
               >
                 {itemSpec.type === 'object' &&
                 itemSpec.fields &&
                 itemSpec.fields.length > 0 ? (
                   <div
-                    style={{
-                      display: 'grid',
-                      'grid-template-columns': 'repeat(auto-fit, minmax(160px, 1fr))',
-                      gap: '10px',
-                    }}
+                    class="taac-array-grid"
+                    data-taac-part="array-grid"
+                    style={() =>
+                      isClasses()
+                        ? undefined
+                        : {
+                            display: 'grid',
+                            'grid-template-columns': 'repeat(auto-fit, minmax(160px, 1fr))',
+                            gap: '10px',
+                          }
+                    }
                   >
                     {itemSpec.fields.map((sub) => {
                       const subIdFn = () => `${idSuffix}.${idxSig()}.${sub.name}`;
@@ -914,41 +1019,68 @@ export function ToolActionForm<
                           : {};
                       };
                       return (
-                        <div data-testid={`field-wrapper-${idSuffix}.${initialIdx}.${sub.name}`}>
+                        <div
+                          class="taac-field-group"
+                          data-testid={`field-wrapper-${idSuffix}.${initialIdx}.${sub.name}`}
+                          data-taac-part="field-group"
+                          data-taac-invalid={() => (Boolean(subError()) ? 'true' : undefined)}
+                        >
                           {sub.type !== 'boolean' ? (
                             <div
-                              style={{
-                                display: 'flex',
-                                'align-items': 'center',
-                                gap: '6px',
-                                'margin-bottom': '4px',
-                              }}
+                              class="taac-label-row"
+                              data-taac-part="label-row"
+                              style={() =>
+                                isClasses()
+                                  ? undefined
+                                  : {
+                                      display: 'flex',
+                                      'align-items': 'center',
+                                      gap: '6px',
+                                      'margin-bottom': '4px',
+                                    }
+                              }
                             >
                               {isStructuredGroupField(sub) ? (
                                 <span
                                   id={`label-${idSuffix}.${initialIdx}.${sub.name}`}
-                                  style={() => ({
-                                    'font-size': '12px',
-                                    'font-weight': '600',
-                                    color: tok().textSecondary,
-                                  })}
+                                  class="taac-label"
+                                  data-taac-part="label"
+                                  style={() =>
+                                    isClasses()
+                                      ? undefined
+                                      : {
+                                          'font-size': '12px',
+                                          'font-weight': '600',
+                                          color: tok().textSecondary,
+                                        }
+                                  }
                                 >
                                   {() => (loc() === 'ar' && sub.labelAr ? sub.labelAr : sub.label)}
                                 </span>
                               ) : (
                                 <label
                                   for={`field-${idSuffix}.${initialIdx}.${sub.name}`}
-                                  style={() => ({
-                                    'font-size': '12px',
-                                    'font-weight': '600',
-                                    color: tok().textSecondary,
-                                  })}
+                                  class="taac-label"
+                                  data-taac-part="label"
+                                  style={() =>
+                                    isClasses()
+                                      ? undefined
+                                      : {
+                                          'font-size': '12px',
+                                          'font-weight': '600',
+                                          color: tok().textSecondary,
+                                        }
+                                  }
                                 >
                                   {() => (loc() === 'ar' && sub.labelAr ? sub.labelAr : sub.label)}
                                 </label>
                               )}
                               {sub.required ? (
-                                <span style={() => ({ color: tok().statusError })}>
+                                <span
+                                  class="taac-required-mark"
+                                  data-taac-part="required-mark"
+                                  style={() => (isClasses() ? undefined : { color: tok().statusError })}
+                                >
                                   {t().requiredMark}
                                 </span>
                               ) : null}
@@ -977,12 +1109,18 @@ export function ToolActionForm<
                               Boolean(sub.description) && !subError() ? (
                                 <span
                                   id={`field-${subIdFn()}-desc`}
-                                  style={{
-                                    display: 'block',
-                                    'font-size': '12px',
-                                    color: tok().textMuted,
-                                    'margin-top': '4px',
-                                  }}
+                                  class="taac-field-desc"
+                                  data-taac-part="field-desc"
+                                  style={() =>
+                                    isClasses()
+                                      ? undefined
+                                      : {
+                                          display: 'block',
+                                          'font-size': '12px',
+                                          color: tok().textMuted,
+                                          'margin-top': '4px',
+                                        }
+                                  }
                                 >
                                   {sub.description}
                                 </span>
@@ -996,14 +1134,20 @@ export function ToolActionForm<
                                 <span
                                   id={`field-${subIdFn()}-err`}
                                   role="alert"
+                                  class="taac-field-error"
                                   data-testid={`error-${subIdFn()}`}
-                                  style={{
-                                    display: 'block',
-                                    'font-size': '12px',
-                                    color: tok().statusError,
-                                    'margin-top': '4px',
-                                    'font-weight': '500',
-                                  }}
+                                  data-taac-part="field-error"
+                                  style={() =>
+                                    isClasses()
+                                      ? undefined
+                                      : {
+                                          display: 'block',
+                                          'font-size': '12px',
+                                          color: tok().statusError,
+                                          'margin-top': '4px',
+                                          'font-weight': '500',
+                                        }
+                                  }
                                 >
                                   {err}
                                 </span>
@@ -1019,7 +1163,11 @@ export function ToolActionForm<
                     const itemIdFn = () => `${idSuffix}.${idxSig()}`;
                     const itemError = () => getFieldErrors(formState().errors, itemIdFn())?.join(', ');
                     return (
-                      <div>
+                      <div
+                        class="taac-field-group"
+                        data-taac-part="field-group"
+                        data-taac-invalid={() => (Boolean(itemError()) ? 'true' : undefined)}
+                      >
                         {renderControl(
                           itemSpec,
                           () => getArr()[idxSig()],
@@ -1039,12 +1187,18 @@ export function ToolActionForm<
                             Boolean(itemSpec.description) && !itemError() ? (
                               <span
                                 id={`field-${itemIdFn()}-desc`}
-                                style={{
-                                  display: 'block',
-                                  'font-size': '12px',
-                                  color: tok().textMuted,
-                                  'margin-top': '4px',
-                                }}
+                                class="taac-field-desc"
+                                data-taac-part="field-desc"
+                                style={() =>
+                                  isClasses()
+                                    ? undefined
+                                    : {
+                                        display: 'block',
+                                        'font-size': '12px',
+                                        color: tok().textMuted,
+                                        'margin-top': '4px',
+                                      }
+                                }
                               >
                                 {itemSpec.description}
                               </span>
@@ -1058,14 +1212,20 @@ export function ToolActionForm<
                               <span
                                 id={`field-${itemIdFn()}-err`}
                                 role="alert"
+                                class="taac-field-error"
                                 data-testid={`error-${itemIdFn()}`}
-                                style={{
-                                  display: 'block',
-                                  'font-size': '12px',
-                                  color: tok().statusError,
-                                  'margin-top': '4px',
-                                  'font-weight': '500',
-                                }}
+                                data-taac-part="field-error"
+                                style={() =>
+                                  isClasses()
+                                    ? undefined
+                                    : {
+                                        display: 'block',
+                                        'font-size': '12px',
+                                        color: tok().statusError,
+                                        'margin-top': '4px',
+                                        'font-weight': '500',
+                                      }
+                                }
                               >
                                 {err}
                               </span>
@@ -1076,7 +1236,11 @@ export function ToolActionForm<
                     );
                   })()
                 )}
-                <div style={{ display: 'flex', 'justify-content': 'flex-end' }}>
+                <div
+                  class="taac-array-row-actions"
+                  data-taac-part="array-row-actions"
+                  style={() => (isClasses() ? undefined : { display: 'flex', 'justify-content': 'flex-end' })}
+                >
                   {renderSecondaryButton(
                     () => t().removeItem,
                     `array-remove-${idSuffix}-${initialIdx}`,
@@ -1127,18 +1291,31 @@ export function ToolActionForm<
             <div
               role="group"
               aria-labelledby={`label-${idSuffix}`}
+              class="taac-array-group"
               data-testid={`array-items-${idSuffix}`}
-              style={() => ({
-                display: 'flex',
-                'flex-direction': 'column',
-                gap: '10px',
-                padding: '12px',
-                border: `1px solid ${tok().border}`,
-                'border-radius': '6px',
-                background: tok().surface,
-              })}
+              data-taac-part="array-group"
+              data-taac-invalid={() => (hasErrorFn() ? 'true' : undefined)}
+              style={() =>
+                isClasses()
+                  ? undefined
+                  : {
+                      display: 'flex',
+                      'flex-direction': 'column',
+                      gap: '10px',
+                      padding: '12px',
+                      border: `1px solid ${tok().border}`,
+                      'border-radius': '6px',
+                      background: tok().surface,
+                    }
+              }
             >
-              <div style={{ display: 'flex', 'flex-direction': 'column', gap: '10px' }}>
+              <div
+                class="taac-array-rows"
+                data-taac-part="array-rows"
+                style={() =>
+                  isClasses() ? undefined : { display: 'flex', 'flex-direction': 'column', gap: '10px' }
+                }
+              >
                 {() => {
                   const len = rowCount();
                   const keys = getOrSyncRowKeys(idSuffix, len);
@@ -1162,7 +1339,7 @@ export function ToolActionForm<
                   });
                 }}
               </div>
-              <div>
+              <div class="taac-array-actions">
                 {renderSecondaryButton(
                   () => t().addItem,
                   `array-add-${idSuffix}`,
@@ -1180,8 +1357,11 @@ export function ToolActionForm<
             id={`field-${idSuffix}`}
             name={idSuffix}
             rows={3}
-            class="taac-input taac-input-json"
-            style={() => inputBaseStyle(hasErrorFn(), true)}
+            class="taac-input taac-input-json taac-textarea taac-mono"
+            data-taac-part="textarea"
+            data-taac-mono="true"
+            data-taac-invalid={() => (hasErrorFn() ? 'true' : undefined)}
+            style={() => (isClasses() ? undefined : inputBaseStyle(hasErrorFn(), true))}
             value={() =>
               typeof getVal() === 'object' && getVal() !== null
                 ? JSON.stringify(getVal(), null, 2)
@@ -1216,56 +1396,90 @@ export function ToolActionForm<
             <fieldset
               role="group"
               aria-labelledby={`label-${idSuffix}`}
+              class="taac-object-fieldset"
               data-testid={`object-group-${idSuffix}`}
-              style={() => ({
-                margin: '0',
-                padding: '12px',
-                border: `1px solid ${tok().border}`,
-                'border-radius': '6px',
-                display: 'flex',
-                'flex-direction': 'column',
-                gap: '12px',
-              })}
+              data-taac-part="object-fieldset"
+              data-taac-invalid={() => (hasErrorFn() ? 'true' : undefined)}
+              style={() =>
+                isClasses()
+                  ? undefined
+                  : {
+                      margin: '0',
+                      padding: '12px',
+                      border: `1px solid ${tok().border}`,
+                      'border-radius': '6px',
+                      display: 'flex',
+                      'flex-direction': 'column',
+                      gap: '12px',
+                    }
+              }
             >
               {field.fields.map((sub) => {
                 const subId = `${idSuffix}.${sub.name}`;
                 const subError = () => getFieldErrors(formState().errors, subId)?.join(', ');
                 return (
-                  <div data-testid={`field-wrapper-${subId}`}>
+                  <div
+                    class="taac-field-group"
+                    data-testid={`field-wrapper-${subId}`}
+                    data-taac-part="field-group"
+                    data-taac-invalid={() => (Boolean(subError()) ? 'true' : undefined)}
+                  >
                     {sub.type !== 'boolean' ? (
                       <div
-                        style={{
-                          display: 'flex',
-                          'align-items': 'center',
-                          gap: '6px',
-                          'margin-bottom': '4px',
-                        }}
+                        class="taac-label-row"
+                        data-taac-part="label-row"
+                        style={() =>
+                          isClasses()
+                            ? undefined
+                            : {
+                                display: 'flex',
+                                'align-items': 'center',
+                                gap: '6px',
+                                'margin-bottom': '4px',
+                              }
+                        }
                       >
                         {isStructuredGroupField(sub) ? (
                           <span
                             id={`label-${subId}`}
-                            style={() => ({
-                              'font-size': '12px',
-                              'font-weight': '600',
-                              color: tok().textSecondary,
-                            })}
+                            class="taac-label"
+                            data-taac-part="label"
+                            style={() =>
+                              isClasses()
+                                ? undefined
+                                : {
+                                    'font-size': '12px',
+                                    'font-weight': '600',
+                                    color: tok().textSecondary,
+                                  }
+                            }
                           >
                             {() => (loc() === 'ar' && sub.labelAr ? sub.labelAr : sub.label)}
                           </span>
                         ) : (
                           <label
                             for={`field-${subId}`}
-                            style={() => ({
-                              'font-size': '12px',
-                              'font-weight': '600',
-                              color: tok().textSecondary,
-                            })}
+                            class="taac-label"
+                            data-taac-part="label"
+                            style={() =>
+                              isClasses()
+                                ? undefined
+                                : {
+                                    'font-size': '12px',
+                                    'font-weight': '600',
+                                    color: tok().textSecondary,
+                                  }
+                            }
                           >
                             {() => (loc() === 'ar' && sub.labelAr ? sub.labelAr : sub.label)}
                           </label>
                         )}
                         {sub.required ? (
-                          <span style={() => ({ color: tok().statusError })}>
+                          <span
+                            class="taac-required-mark"
+                            data-taac-part="required-mark"
+                            style={() => (isClasses() ? undefined : { color: tok().statusError })}
+                          >
                             {t().requiredMark}
                           </span>
                         ) : null}
@@ -1291,12 +1505,18 @@ export function ToolActionForm<
                         Boolean(sub.description) && !subError() ? (
                           <span
                             id={`field-${subId}-desc`}
-                            style={{
-                              display: 'block',
-                              'font-size': '12px',
-                              color: tok().textMuted,
-                              'margin-top': '4px',
-                            }}
+                            class="taac-field-desc"
+                            data-taac-part="field-desc"
+                            style={() =>
+                              isClasses()
+                                ? undefined
+                                : {
+                                    display: 'block',
+                                    'font-size': '12px',
+                                    color: tok().textMuted,
+                                    'margin-top': '4px',
+                                  }
+                            }
                           >
                             {sub.description}
                           </span>
@@ -1310,14 +1530,20 @@ export function ToolActionForm<
                           <span
                             id={`field-${subId}-err`}
                             role="alert"
+                            class="taac-field-error"
                             data-testid={`error-${subId}`}
-                            style={{
-                              display: 'block',
-                              'font-size': '12px',
-                              color: tok().statusError,
-                              'margin-top': '4px',
-                              'font-weight': '500',
-                            }}
+                            data-taac-part="field-error"
+                            style={() =>
+                              isClasses()
+                                ? undefined
+                                : {
+                                    display: 'block',
+                                    'font-size': '12px',
+                                    color: tok().statusError,
+                                    'margin-top': '4px',
+                                    'font-weight': '500',
+                                  }
+                            }
                           >
                             {err}
                           </span>
@@ -1327,17 +1553,27 @@ export function ToolActionForm<
                   </div>
                 );
               })}
-              <details data-testid={`object-raw-${idSuffix}`}>
+              <details
+                class="taac-details"
+                data-testid={`object-raw-${idSuffix}`}
+                data-taac-part="details"
+              >
                 <summary
-                  style={() => ({
-                    display: 'inline-flex',
-                    'align-items': 'center',
-                    'min-height': tok().targetMin,
-                    'font-size': '12px',
-                    color: tok().textMuted,
-                    cursor: 'pointer',
-                    'user-select': 'none',
-                  })}
+                  class="taac-details-summary"
+                  data-taac-part="details-summary"
+                  style={() =>
+                    isClasses()
+                      ? undefined
+                      : {
+                          display: 'inline-flex',
+                          'align-items': 'center',
+                          'min-height': tok().targetMin,
+                          'font-size': '12px',
+                          color: tok().textMuted,
+                          cursor: 'pointer',
+                          'user-select': 'none',
+                        }
+                  }
                 >
                   {() => t().rawData}
                 </summary>
@@ -1345,8 +1581,13 @@ export function ToolActionForm<
                   id={`field-${idSuffix}`}
                   name={idSuffix}
                   rows={3}
-                  class="taac-input taac-input-json"
-                  style={() => ({ ...inputBaseStyle(hasErrorFn(), true), 'margin-top': '6px' })}
+                  class="taac-input taac-input-json taac-textarea taac-mono"
+                  data-taac-part="textarea"
+                  data-taac-mono="true"
+                  data-taac-invalid={() => (hasErrorFn() ? 'true' : undefined)}
+                  style={() =>
+                    isClasses() ? undefined : { ...inputBaseStyle(hasErrorFn(), true), 'margin-top': '6px' }
+                  }
                   value={() =>
                     typeof getVal() === 'object' && getVal() !== null
                       ? JSON.stringify(getVal(), null, 2)
@@ -1376,8 +1617,11 @@ export function ToolActionForm<
             id={`field-${idSuffix}`}
             name={idSuffix}
             rows={3}
-            class="taac-input taac-input-json"
-            style={() => inputBaseStyle(hasErrorFn(), true)}
+            class="taac-input taac-input-json taac-textarea taac-mono"
+            data-taac-part="textarea"
+            data-taac-mono="true"
+            data-taac-invalid={() => (hasErrorFn() ? 'true' : undefined)}
+            style={() => (isClasses() ? undefined : inputBaseStyle(hasErrorFn(), true))}
             value={() =>
               typeof getVal() === 'object' && getVal() !== null
                 ? JSON.stringify(getVal(), null, 2)
@@ -1418,8 +1662,14 @@ export function ToolActionForm<
               hasError: hasErr,
               monospace: isMono,
               ariaDescribedBy: describedBy,
+              className: joinTaacClasses('taac-input taac-input-text', isMono && 'taac-mono'),
+              dataAttributes: compactTaacDataAttributes({
+                'data-taac-part': 'input',
+                'data-taac-mono': isMono ? 'true' : undefined,
+                'data-taac-invalid': hasErr ? 'true' : undefined,
+              }),
               onChange: (v) => onValueChange(v),
-              style: bidiStyle,
+              ...(isClasses() ? {} : { style: bidiStyle }),
             })
           );
         }
@@ -1428,8 +1678,11 @@ export function ToolActionForm<
             id={`field-${idSuffix}`}
             name={idSuffix}
             type="text"
-            class="taac-input taac-input-text"
-            style={() => inputBaseStyle(hasErrorFn(), isMono)}
+            class={joinTaacClasses('taac-input taac-input-text', isMono && 'taac-mono')}
+            data-taac-part="input"
+            data-taac-mono={isMono ? 'true' : undefined}
+            data-taac-invalid={() => (hasErrorFn() ? 'true' : undefined)}
+            style={() => (isClasses() ? undefined : inputBaseStyle(hasErrorFn(), isMono))}
             value={() => (getVal() !== undefined && getVal() !== null ? String(getVal()) : '')}
             placeholder={placeholder}
             pattern={field.constraints?.pattern}
@@ -1445,14 +1698,24 @@ export function ToolActionForm<
 
   const renderFormBody = () => (
     <div>
-      <div style={{ 'margin-bottom': '16px' }}>
+      <div
+        class="taac-header"
+        data-taac-part="header"
+        style={() => (isClasses() ? undefined : { 'margin-bottom': '16px' })}
+      >
         <h3
-          style={() => ({
-            margin: '0 0 4px 0',
-            'font-size': '18px',
-            'font-weight': '700',
-            color: tok().textPrimary,
-          })}
+          class="taac-title"
+          data-taac-part="title"
+          style={() =>
+            isClasses()
+              ? undefined
+              : {
+                  margin: '0 0 4px 0',
+                  'font-size': '18px',
+                  'font-weight': '700',
+                  color: tok().textPrimary,
+                }
+          }
         >
           {props.descriptor.name}
         </h3>
@@ -1464,12 +1727,18 @@ export function ToolActionForm<
                 : props.descriptor.summary;
             return summary ? (
               <p
-                style={{
-                  margin: 0,
-                  'font-size': '13px',
-                  color: tok().textSecondary,
-                  'line-height': '1.5',
-                }}
+                class="taac-summary"
+                data-taac-part="summary"
+                style={() =>
+                  isClasses()
+                    ? undefined
+                    : {
+                        margin: 0,
+                        'font-size': '13px',
+                        color: tok().textSecondary,
+                        'line-height': '1.5',
+                      }
+                }
               >
                 {summary}
               </p>
@@ -1483,16 +1752,26 @@ export function ToolActionForm<
           formState().status === 'error' && Boolean(formState().errorMessage) ? (
             <div
               role="alert"
+              class="taac-error-banner"
               data-testid="form-error-banner"
-              style={{
-                background: props.theme === undefined ? tok().badgeErrorBg : tok().theme.riskBadges.critical.background,
-                border: `1px solid ${tok().statusError}`,
-                color: tok().statusError,
-                padding: '10px 14px',
-                'border-radius': '6px',
-                'font-size': '13px',
-                'margin-bottom': '16px',
-              }}
+              data-taac-part="error-banner"
+              data-taac-tone="danger"
+              style={() =>
+                isClasses()
+                  ? undefined
+                  : {
+                      background:
+                        props.theme === undefined
+                          ? tok().badgeErrorBg
+                          : tok().theme.riskBadges.critical.background,
+                      border: `1px solid ${tok().statusError}`,
+                      color: tok().statusError,
+                      padding: '10px 14px',
+                      'border-radius': '6px',
+                      'font-size': '13px',
+                      'margin-bottom': '16px',
+                    }
+              }
             >
               {formState().errorMessage}
             </div>
@@ -1500,84 +1779,117 @@ export function ToolActionForm<
         }
       </div>
 
-      {() => {
-        const fs = fieldsMemo();
-        return untrack(() =>
-          fs.map((field) => {
-            const fieldLabel = () => (loc() === 'ar' && field.labelAr ? field.labelAr : field.label);
-            const error = () => getFieldErrors(formState().errors, field.name)?.join(', ');
+      <div class="taac-fields" data-taac-part="fields">
+        {() => {
+          const fs = fieldsMemo();
+          return untrack(() =>
+            fs.map((field) => {
+              const fieldLabel = () => (loc() === 'ar' && field.labelAr ? field.labelAr : field.label);
+              const error = () => getFieldErrors(formState().errors, field.name)?.join(', ');
 
-            return (
-              <div
-                class={`taac-field-group taac-field-${field.name}`}
-                data-testid={`field-wrapper-${field.name}`}
-                style={fieldGroupStyle}
-              >
-                {field.type !== 'boolean' ? (
-                  <div style={() => labelRowStyle()}>
-                    {isStructuredGroupField(field) ? (
-                      <span id={`label-${field.name}`}>{() => fieldLabel()}</span>
-                    ) : (
-                      <label for={`field-${field.name}`}>{() => fieldLabel()}</label>
-                    )}
-                    {field.required ? (
-                      <span style={() => ({ color: tok().statusError })}>{t().requiredMark}</span>
-                    ) : null}
-                    {field.isPii ? renderPdplBadge() : null}
+              return (
+                <div
+                  class={`taac-field-group taac-field-${field.name}`}
+                  data-testid={`field-wrapper-${field.name}`}
+                  data-taac-part="field-group"
+                  data-taac-invalid={() => (Boolean(error()) ? 'true' : undefined)}
+                  style={() => (isClasses() ? undefined : fieldGroupStyle)}
+                >
+                  {field.type !== 'boolean' ? (
+                    <div
+                      class="taac-label-row"
+                      data-taac-part="label-row"
+                      style={() => (isClasses() ? undefined : labelRowStyle())}
+                    >
+                      {isStructuredGroupField(field) ? (
+                        <span id={`label-${field.name}`} class="taac-label" data-taac-part="label">
+                          {() => fieldLabel()}
+                        </span>
+                      ) : (
+                        <label for={`field-${field.name}`} class="taac-label" data-taac-part="label">
+                          {() => fieldLabel()}
+                        </label>
+                      )}
+                      {field.required ? (
+                        <span
+                          class="taac-required-mark"
+                          data-taac-part="required-mark"
+                          style={() => (isClasses() ? undefined : { color: tok().statusError })}
+                        >
+                          {t().requiredMark}
+                        </span>
+                      ) : null}
+                      {field.isPii ? renderPdplBadge() : null}
+                    </div>
+                  ) : null}
+
+                  {renderControl(
+                    field,
+                    () => (formState().values as Record<string, unknown>)[field.name],
+                    (nextVal) => handleFieldChange(field, nextVal),
+                    field.name,
+                    field.name,
+                    () => Boolean(error()),
+                    () => getFieldDescribedBy(field, field.name, Boolean(error()))
+                  )}
+
+                  <div class="taac-field-desc-slot">
+                    {() =>
+                      Boolean(field.description) && !error() ? (
+                        <span
+                          id={`field-${field.name}-desc`}
+                          class="taac-field-desc"
+                          data-taac-part="field-desc"
+                          style={() =>
+                            isClasses()
+                              ? undefined
+                              : { 'font-size': '12px', color: tok().textMuted, 'margin-top': '4px' }
+                          }
+                        >
+                          {field.description}
+                        </span>
+                      ) : null
+                    }
                   </div>
-                ) : null}
 
-                {renderControl(
-                  field,
-                  () => (formState().values as Record<string, unknown>)[field.name],
-                  (nextVal) => handleFieldChange(field, nextVal),
-                  field.name,
-                  field.name,
-                  () => Boolean(error()),
-                  () => getFieldDescribedBy(field, field.name, Boolean(error()))
-                )}
-
-                <div class="taac-field-desc-slot">
-                  {() =>
-                    Boolean(field.description) && !error() ? (
-                      <span
-                        id={`field-${field.name}-desc`}
-                        style={{ 'font-size': '12px', color: tok().textMuted, 'margin-top': '4px' }}
-                      >
-                        {field.description}
-                      </span>
-                    ) : null
-                  }
+                  <div class="taac-field-error-slot">
+                    {() => {
+                      const err = error();
+                      return err ? (
+                        <span
+                          id={`field-${field.name}-err`}
+                          role="alert"
+                          class="taac-field-error"
+                          data-testid={`error-${field.name}`}
+                          data-taac-part="field-error"
+                          style={() =>
+                            isClasses()
+                              ? undefined
+                              : {
+                                  'font-size': '12px',
+                                  color: tok().statusError,
+                                  'margin-top': '4px',
+                                  'font-weight': '500',
+                                }
+                          }
+                        >
+                          {err}
+                        </span>
+                      ) : null;
+                    }}
+                  </div>
                 </div>
+              );
+            })
+          );
+        }}
+      </div>
 
-                <div class="taac-field-error-slot">
-                  {() => {
-                    const err = error();
-                    return err ? (
-                      <span
-                        id={`field-${field.name}-err`}
-                        role="alert"
-                        class="taac-field-error"
-                        data-testid={`error-${field.name}`}
-                        style={{
-                          'font-size': '12px',
-                          color: tok().statusError,
-                          'margin-top': '4px',
-                          'font-weight': '500',
-                        }}
-                      >
-                        {err}
-                      </span>
-                    ) : null;
-                  }}
-                </div>
-              </div>
-            );
-          })
-        );
-      }}
-
-      <div style={{ 'margin-top': '24px' }}>
+      <div
+        class="taac-submit-row"
+        data-taac-part="submit-row"
+        style={() => (isClasses() ? undefined : { 'margin-top': '24px' })}
+      >
         {props.components?.Button ? (
           () => {
             let submitHost: any;
@@ -1588,18 +1900,25 @@ export function ToolActionForm<
               disabled: isPending(),
               testId: 'form-submit-btn',
               ctaRole: 'primary',
-              style: { width: '100%' },
+              className: 'taac-btn taac-primary-cta',
+              dataAttributes: {
+                'data-taac-part': 'btn',
+                'data-taac-variant': 'primary',
+                'data-taac-cta': 'primary',
+              },
+              ...(isClasses() ? {} : { style: { width: '100%' } }),
             });
             createEffect(() => {
               syncSlotTestId(submitHost, 'form-submit-btn');
             });
             return (
               <span
+                class="taac-slot-host taac-slot-host-block"
                 ref={(el: any) => {
                   submitHost = el;
                   syncSlotTestId(el, 'form-submit-btn');
                 }}
-                style={{ display: 'block', width: '100%' }}
+                style={() => (isClasses() ? undefined : { display: 'block', width: '100%' })}
               >
                 {submitNode}
               </span>
@@ -1608,10 +1927,12 @@ export function ToolActionForm<
         ) : (
           <button
             type="submit"
-            class="taac-primary-cta"
+            class="taac-btn taac-primary-cta"
             data-testid="form-submit-btn"
+            data-taac-part="btn"
+            data-taac-variant="primary"
             data-taac-cta="primary"
-            style={() => primaryBtnStyle()}
+            style={() => (isClasses() ? undefined : primaryBtnStyle())}
             disabled={() => isPending()}
           >
             {() => buttonLabel()}
@@ -1622,13 +1943,16 @@ export function ToolActionForm<
   );
 
   const formBodyNode = renderFormBody();
+  const hasCardSlot = Boolean(props.components?.Card);
 
   return (
     <form
       data-testid="tool-action-form"
+      data-taac-part="action-form"
+      data-taac-has-card-slot={hasCardSlot ? 'true' : undefined}
       dir={() => resolvedDir()}
-      class={`taac-form-container ${props.className ?? ''}`}
-      style={() => containerStyle()}
+      class={joinTaacClasses('taac-action-form', 'taac-form-container', props.className)}
+      style={() => (isClasses() ? props.style : containerStyle())}
       onSubmit={handleSubmit}
       noValidate
     >
@@ -1637,6 +1961,8 @@ export function ToolActionForm<
             props.components!.Card!({
               testId: 'tool-action-form-card',
               dir: resolvedDir(),
+              className: 'taac-action-form-card',
+              dataAttributes: { 'data-taac-part': 'action-form-card' },
               children: formBodyNode,
             })
         : formBodyNode}

@@ -12,10 +12,13 @@ import {
   detokenizeInbound,
   registerInboundPii,
   scrubErrorForVault,
+  scrubFreeTextPii,
   scrubCredentialsFromError,
+  scrubCredentialsFromString,
   mergePortObjects,
   validateStandardOrZodSchema,
   type CallerCredentialsPort,
+  type DryRunReceipt,
   type PiiSessionVault,
   type Runtime,
   type ToolDefinition,
@@ -30,6 +33,7 @@ import {
   attachMcpCallerCredentials,
   attachMcpRequestTelemetry,
   buildToolContext,
+  formatMcpElicitationPrompt,
   sanitizeMcpInput,
   type McpHandlerExtraLike,
 } from './tools.ts';
@@ -62,10 +66,7 @@ async function requestConfirmationChallenge(
     return { supported: false, confirmed: false };
   }
 
-  const message =
-    challenge.kind === 'step_up'
-      ? `Supervisor confirmation required for '${challenge.toolId}'${challenge.stepUpReason ? ` (${challenge.stepUpReason})` : ''}: ${challenge.summary}`
-      : `Irreversible operation confirmation required for '${challenge.toolId}' (${challenge.irreversibleReason ?? 'cannot be undone'}): ${challenge.summary}`;
+  const message = formatMcpElicitationPrompt(challenge);
 
   const requestOptions =
     signal !== undefined || relatedRequestId !== undefined
@@ -105,7 +106,8 @@ async function requestConfirmationChallenge(
 
 /**
  * Enforces step-up supervisor and irreversible-action confirmation via custom
- * `onElicitConfirmation` hooks or MCP `elicitation/create` form challenges before mutating execution.
+ * `onElicitConfirmation` hooks or MCP `elicitation/create` form challenges before execution.
+ * Supports both mutating tools and sensitive `mutates: false` tools declaring `requiresStepUp`.
  */
 export async function maybeElicitLaw4Confirmation(
   server: Server,
@@ -116,9 +118,14 @@ export async function maybeElicitLaw4Confirmation(
   signal?: AbortSignal,
   piiVault?: PiiSessionVault,
   runtime?: Runtime<any>,
-  relatedRequestId?: string | number
+  relatedRequestId?: string | number,
+  dryRunReceipt?: DryRunReceipt
 ): Promise<void> {
-  if (!tool.mutates) return;
+  const rawStepUp =
+    tool.policy?.requiresStepUp ??
+    (tool as { requiresStepUp?: boolean | ((input: unknown, ctx: McpResolvedContext) => boolean | Promise<boolean>) })
+      .requiresStepUp;
+  if (!tool.mutates && rawStepUp === undefined) return;
 
   checkRbac(context.callerRole, tool);
 
@@ -144,10 +151,6 @@ export async function maybeElicitLaw4Confirmation(
     }
   }
 
-  const rawStepUp =
-    tool.policy?.requiresStepUp ??
-    (tool as { requiresStepUp?: boolean | ((input: unknown, ctx: McpResolvedContext) => boolean | Promise<boolean>) })
-      .requiresStepUp;
   const stepUpContext: McpResolvedContext = attachMcpCallerCredentials(
     {
       ...context,
@@ -160,6 +163,36 @@ export async function maybeElicitLaw4Confirmation(
       ? Boolean(await rawStepUp(candidateInput, stepUpContext))
       : Boolean(rawStepUp);
 
+  const resolvedRiskLevel = dryRunReceipt?.riskLevel ?? tool.policy?.riskLevel;
+  const resolvedAffectedRecords = dryRunReceipt?.affectedRecords;
+  const rawBlastRadius = dryRunReceipt?.blastRadius;
+  const resolvedBlastRadius =
+    rawBlastRadius !== undefined
+      ? {
+          ...rawBlastRadius,
+          ...(typeof rawBlastRadius.summary === 'string'
+            ? {
+                summary: scrubCredentialsFromString(
+                  piiVault
+                    ? scrubFreeTextPii(
+                        rawBlastRadius.summary,
+                        piiVault,
+                        context.recipient,
+                        context.tenantId
+                      )
+                    : rawBlastRadius.summary,
+                  context.callerCredentials
+                ),
+              }
+            : {}),
+        }
+      : undefined;
+  const challengeMetadata = {
+    ...(resolvedRiskLevel !== undefined ? { riskLevel: resolvedRiskLevel } : {}),
+    ...(resolvedAffectedRecords !== undefined ? { affectedRecords: resolvedAffectedRecords } : {}),
+    ...(resolvedBlastRadius !== undefined ? { blastRadius: resolvedBlastRadius } : {}),
+  };
+
   if (needsStepUp && !context.stepUpConfirmed) {
     const stepUpReason = tool.policy?.stepUpReason;
     const challenge = await requestConfirmationChallenge(
@@ -170,6 +203,7 @@ export async function maybeElicitLaw4Confirmation(
         toolId: tool.id,
         summary: tool.summary,
         ...(stepUpReason ? { stepUpReason } : {}),
+        ...challengeMetadata,
       },
       signal,
       relatedRequestId
@@ -185,36 +219,39 @@ export async function maybeElicitLaw4Confirmation(
     }
   }
 
-  const irrevReason = tool.irreversibleReason ?? tool.policy?.irreversibleReason;
-  if (irrevReason && !context.irreversibleConfirmed && !context.attestedIrreversible) {
-    const challenge = await requestConfirmationChallenge(
-      server,
-      options,
-      {
-        kind: 'irreversible',
-        toolId: tool.id,
-        summary: tool.summary,
-        irreversibleReason: irrevReason,
-      },
-      signal,
-      relatedRequestId
-    );
-    if (challenge.supported) {
-      if (!challenge.confirmed) {
-        throw new TaacError(
-          TAAC_ERROR_CODES.ERR_DRYRUN_TOKEN_INVALID,
-          `Irreversible confirmation declined for tool '${tool.id}': ${irrevReason}`,
-          403,
-          {
-            toolId: tool.id,
-            irreversibleReason: irrevReason,
-            requiresElicitation: true,
-            elicitationAction: challenge.action ?? 'decline',
-          }
-        );
+  if (tool.mutates) {
+    const irrevReason = tool.irreversibleReason ?? tool.policy?.irreversibleReason;
+    if (irrevReason && !context.irreversibleConfirmed && !context.attestedIrreversible) {
+      const challenge = await requestConfirmationChallenge(
+        server,
+        options,
+        {
+          kind: 'irreversible',
+          toolId: tool.id,
+          summary: tool.summary,
+          irreversibleReason: irrevReason,
+          ...challengeMetadata,
+        },
+        signal,
+        relatedRequestId
+      );
+      if (challenge.supported) {
+        if (!challenge.confirmed) {
+          throw new TaacError(
+            TAAC_ERROR_CODES.ERR_DRYRUN_TOKEN_INVALID,
+            `Irreversible confirmation declined for tool '${tool.id}': ${irrevReason}`,
+            403,
+            {
+              toolId: tool.id,
+              irreversibleReason: irrevReason,
+              requiresElicitation: true,
+              elicitationAction: challenge.action ?? 'decline',
+            }
+          );
+        }
+        context.irreversibleConfirmed = true;
+        context.attestedIrreversible = true;
       }
-      context.irreversibleConfirmed = true;
-      context.attestedIrreversible = true;
     }
   }
 }
@@ -228,7 +265,14 @@ export async function executeMcpTransaction(
   requestMeta: { progressToken?: string | number | undefined } | undefined,
   extra: McpHandlerExtraLike | undefined,
   onContextResolved?: (context: McpResolvedContext) => void,
-  onEarlyResolved?: (tenantId: string | undefined, creds: CallerCredentialsPort | undefined) => void
+  onEarlyResolved?: (tenantId: string | undefined, creds: CallerCredentialsPort | undefined) => void,
+  lookupDryRunReceipt?: (params: {
+    tenantId: string;
+    callerId: string;
+    toolId: string;
+    dryRunApprovalToken?: string | undefined;
+    input?: unknown;
+  }) => DryRunReceipt | undefined
 ): Promise<CallToolResult> {
   const rawSteps = rawArgs.steps;
   if (!Array.isArray(rawSteps) || rawSteps.length === 0) {
@@ -278,6 +322,16 @@ export async function executeMcpTransaction(
     );
     const stepIrrev = stepTool.irreversibleReason ?? stepTool.policy?.irreversibleReason;
     if (!stepIrrev || allowIrreversibleSteps) {
+      const stepDryRunReceipt = lookupDryRunReceipt?.({
+        tenantId: stepContext.tenantId,
+        callerId: stepContext.callerId,
+        toolId: stepToolId,
+        dryRunApprovalToken:
+          typeof stepObj.dryRunApprovalToken === 'string'
+            ? stepObj.dryRunApprovalToken
+            : undefined,
+        input: cleanStepInput,
+      });
       await maybeElicitLaw4Confirmation(
         server,
         options,
@@ -287,7 +341,8 @@ export async function executeMcpTransaction(
         extra?.signal,
         piiVault,
         runtime,
-        extra?.requestId
+        extra?.requestId,
+        stepDryRunReceipt
       );
     }
     preparedSteps.push({

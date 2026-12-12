@@ -12,6 +12,7 @@ import { checkRbac } from './rbac.ts';
 import {
   projectOutboundForRecipient,
   scrubForLedger,
+  scrubFreeTextPii,
   type PiiSessionVault,
 } from './pdpl.ts';
 import { toToolJsonSchema } from '../engine/schema.ts';
@@ -395,9 +396,27 @@ export function scrubDryRunReceipt<TRecipient extends RecipientSurface = Recipie
     nextDiff = scrub(receipt.diff) as DryRunReceipt['diff'];
   }
 
+  const scrubbedBlastRadius =
+    receipt.blastRadius !== undefined
+      ? {
+          ...receipt.blastRadius,
+          ...(typeof receipt.blastRadius.summary === 'string'
+            ? {
+                summary: scrubFreeTextPii(
+                  scrub(receipt.blastRadius.summary) as string,
+                  vault,
+                  recipient,
+                  tenantId
+                ),
+              }
+            : {}),
+        }
+      : undefined;
+
   return {
     ...receipt,
     ...(typeof receipt.summary === 'string' ? { summary: scrub(receipt.summary) as string } : {}),
+    ...(scrubbedBlastRadius !== undefined ? { blastRadius: scrubbedBlastRadius } : {}),
     ...(nextDiff !== undefined ? { diff: nextDiff } : {}),
   };
 }

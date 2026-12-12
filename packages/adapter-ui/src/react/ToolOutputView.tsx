@@ -11,12 +11,13 @@
  */
 
 import React from 'react';
-import type { UiOutputDescriptor, TaacUiTheme, TaacComponentSlots } from '../types.ts';
+import type { UiOutputDescriptor, TaacUiTheme, TaacComponentSlots, TaacStylingMode } from '../types.ts';
 import { resolveComponentStyleTokens } from '../theme.ts';
 import {
   extractOutputRows,
   resolveOutputColumns,
   formatOutputCell,
+  joinTaacClasses,
   syncSlotTestId,
 } from '../headless/helpers.ts';
 
@@ -28,6 +29,7 @@ export interface ToolOutputViewProps {
   dir?: 'ltr' | 'rtl' | undefined;
   theme?: TaacUiTheme | undefined;
   components?: TaacComponentSlots<React.ReactNode> | undefined;
+  stylingMode?: TaacStylingMode | undefined;
   className?: string | undefined;
   style?: React.CSSProperties | undefined;
 }
@@ -43,11 +45,13 @@ export function ToolOutputView({
   dir,
   theme,
   components,
+  stylingMode = 'inline',
   className,
   style,
 }: ToolOutputViewProps): React.ReactElement {
   const isAr = locale === 'ar';
   const resolvedDir = dir ?? (isAr ? 'rtl' : 'ltr');
+  const isClasses = stylingMode === 'classes';
   const tok = resolveComponentStyleTokens(theme);
   const rows = extractOutputRows(data, descriptor);
   const columns = resolveOutputColumns(rows, descriptor);
@@ -81,12 +85,18 @@ export function ToolOutputView({
       return (
         <div
           data-testid="output-empty-state"
-          style={{
-            padding: '16px',
-            textAlign: 'center',
-            color: tok.textMuted,
-            fontSize: '13px',
-          }}
+          data-taac-part="output-empty"
+          className="taac-output-empty"
+          style={
+            isClasses
+              ? undefined
+              : {
+                  padding: '16px',
+                  textAlign: 'center',
+                  color: tok.textMuted,
+                  fontSize: '13px',
+                }
+          }
         >
           {emptyText}
         </div>
@@ -98,33 +108,51 @@ export function ToolOutputView({
       return (
         <dl
           data-testid="output-kv-list"
-          style={{
-            margin: 0,
-            display: 'grid',
-            gridTemplateColumns: 'minmax(120px, 1fr) 2fr',
-            gap: '10px 16px',
-            fontSize: '13px',
-          }}
-        >
-          {columns.map((col) => (
-            <React.Fragment key={col.key}>
-              <dt style={{ fontWeight: 600, color: tok.textSecondary }}>
-                {isAr && col.labelAr ? col.labelAr : col.label}
-              </dt>
-              <dd
-                data-testid={`output-kv-${col.key}`}
-                style={{
+          data-taac-part="output-kv"
+          className="taac-output-kv"
+          style={
+            isClasses
+              ? undefined
+              : {
                   margin: 0,
-                  color: tok.textPrimary,
-                  fontFamily: col.mono || col.isPii ? tok.fontMono : tok.fontUi,
-                  direction: col.mono || col.isPii ? 'ltr' : resolvedDir,
-                  unicodeBidi: col.mono || col.isPii ? 'isolate' : undefined,
-                }}
-              >
-                {formatOutputCell(firstRow[col.key], col)}
-              </dd>
-            </React.Fragment>
-          ))}
+                  display: 'grid',
+                  gridTemplateColumns: 'minmax(120px, 1fr) 2fr',
+                  gap: '10px 16px',
+                  fontSize: '13px',
+                }
+          }
+        >
+          {columns.map((col) => {
+            const isMono = Boolean(col.mono || col.isPii);
+            return (
+              <React.Fragment key={col.key}>
+                <dt
+                  className="taac-output-kv-term"
+                  style={isClasses ? undefined : { fontWeight: 600, color: tok.textSecondary }}
+                >
+                  {isAr && col.labelAr ? col.labelAr : col.label}
+                </dt>
+                <dd
+                  data-testid={`output-kv-${col.key}`}
+                  data-taac-mono={isMono ? 'true' : undefined}
+                  className={joinTaacClasses('taac-output-kv-value', isMono && 'taac-mono')}
+                  style={
+                    isClasses
+                      ? undefined
+                      : {
+                          margin: 0,
+                          color: tok.textPrimary,
+                          fontFamily: isMono ? tok.fontMono : tok.fontUi,
+                          direction: isMono ? 'ltr' : resolvedDir,
+                          unicodeBidi: isMono ? 'isolate' : undefined,
+                        }
+                  }
+                >
+                  {formatOutputCell(firstRow[col.key], col)}
+                </dd>
+              </React.Fragment>
+            );
+          })}
         </dl>
       );
     }
@@ -133,46 +161,74 @@ export function ToolOutputView({
       return (
         <div
           data-testid="output-cards-grid"
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
-            gap: '12px',
-          }}
+          data-taac-part="output-cards"
+          className="taac-output-cards"
+          style={
+            isClasses
+              ? undefined
+              : {
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
+                  gap: '12px',
+                }
+          }
         >
           {rows.map((row, rowIdx) => {
             const inner = (
               <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '6px',
-                }}
+                className="taac-output-card-rows"
+                style={
+                  isClasses
+                    ? undefined
+                    : {
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '6px',
+                      }
+                }
               >
-                {columns.map((col) => (
-                  <div
-                    key={col.key}
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      gap: '8px',
-                      fontSize: '13px',
-                    }}
-                  >
-                    <span style={{ color: tok.textSecondary, fontWeight: 600 }}>
-                      {isAr && col.labelAr ? col.labelAr : col.label}
-                    </span>
-                    <span
-                      style={{
-                        color: tok.textPrimary,
-                        fontFamily: col.mono || col.isPii ? tok.fontMono : tok.fontUi,
-                        direction: col.mono || col.isPii ? 'ltr' : resolvedDir,
-                        unicodeBidi: col.mono || col.isPii ? 'isolate' : undefined,
-                      }}
+                {columns.map((col) => {
+                  const isMono = Boolean(col.mono || col.isPii);
+                  return (
+                    <div
+                      key={col.key}
+                      className="taac-output-card-row"
+                      style={
+                        isClasses
+                          ? undefined
+                          : {
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              gap: '8px',
+                              fontSize: '13px',
+                            }
+                      }
                     >
-                      {formatOutputCell(row[col.key], col)}
-                    </span>
-                  </div>
-                ))}
+                      <span
+                        className="taac-output-card-label"
+                        style={isClasses ? undefined : { color: tok.textSecondary, fontWeight: 600 }}
+                      >
+                        {isAr && col.labelAr ? col.labelAr : col.label}
+                      </span>
+                      <span
+                        className={joinTaacClasses('taac-output-card-value', isMono && 'taac-mono')}
+                        data-taac-mono={isMono ? 'true' : undefined}
+                        style={
+                          isClasses
+                            ? undefined
+                            : {
+                                color: tok.textPrimary,
+                                fontFamily: isMono ? tok.fontMono : tok.fontUi,
+                                direction: isMono ? 'ltr' : resolvedDir,
+                                unicodeBidi: isMono ? 'isolate' : undefined,
+                              }
+                        }
+                      >
+                        {formatOutputCell(row[col.key], col)}
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
             );
             const cardStyle: React.CSSProperties = {
@@ -187,19 +243,28 @@ export function ToolOutputView({
                 <div
                   key={rowIdx}
                   ref={(el) => syncSlotTestId(el, tid)}
-                  style={{ display: 'contents' }}
+                  className="taac-slot-host taac-slot-host-contents"
+                  style={isClasses ? undefined : { display: 'contents' }}
                 >
                   {components.Card({
                     testId: tid,
                     dir: resolvedDir,
-                    style: { padding: '12px' },
+                    className: 'taac-output-card',
+                    dataAttributes: { 'data-taac-part': 'output-card' },
+                    ...(isClasses ? {} : { style: { padding: '12px' } }),
                     children: inner,
                   })}
                 </div>
               );
             }
             return (
-              <div key={rowIdx} data-testid={`output-card-${rowIdx}`} style={cardStyle}>
+              <div
+                key={rowIdx}
+                data-testid={`output-card-${rowIdx}`}
+                data-taac-part="output-card"
+                className="taac-output-card"
+                style={isClasses ? undefined : cardStyle}
+              >
                 {inner}
               </div>
             );
@@ -210,27 +275,42 @@ export function ToolOutputView({
 
     // Default: 'table'
     return (
-      <div style={{ overflowX: 'auto' }}>
+      <div
+        className="taac-output-table-wrap"
+        data-taac-part="output-table-wrap"
+        style={isClasses ? undefined : { overflowX: 'auto' }}
+      >
         <table
           data-testid="output-table"
-          style={{
-            width: '100%',
-            borderCollapse: 'collapse',
-            fontSize: '13px',
-          }}
+          data-taac-part="output-table"
+          className="taac-output-table"
+          style={
+            isClasses
+              ? undefined
+              : {
+                  width: '100%',
+                  borderCollapse: 'collapse',
+                  fontSize: '13px',
+                }
+          }
         >
           <thead>
             <tr>
               {columns.map((col) => (
                 <th
                   key={col.key}
-                  style={{
-                    textAlign: 'start',
-                    padding: '8px 10px',
-                    borderBottom: `1px solid ${tok.border}`,
-                    color: tok.textSecondary,
-                    fontWeight: 600,
-                  }}
+                  className="taac-output-th"
+                  style={
+                    isClasses
+                      ? undefined
+                      : {
+                          textAlign: 'start',
+                          padding: '8px 10px',
+                          borderBottom: `1px solid ${tok.border}`,
+                          color: tok.textSecondary,
+                          fontWeight: 600,
+                        }
+                  }
                 >
                   {isAr && col.labelAr ? col.labelAr : col.label}
                 </th>
@@ -240,22 +320,31 @@ export function ToolOutputView({
           <tbody>
             {rows.map((row, rowIdx) => (
               <tr key={rowIdx} data-testid={`output-row-${rowIdx}`}>
-                {columns.map((col) => (
-                  <td
-                    key={col.key}
-                    data-testid={`output-cell-${rowIdx}-${col.key}`}
-                    style={{
-                      padding: '8px 10px',
-                      borderBottom: `1px solid ${tok.border}`,
-                      color: tok.textPrimary,
-                      fontFamily: col.mono || col.isPii ? tok.fontMono : tok.fontUi,
-                      direction: col.mono || col.isPii ? 'ltr' : resolvedDir,
-                      unicodeBidi: col.mono || col.isPii ? 'isolate' : undefined,
-                    }}
-                  >
-                    {formatOutputCell(row[col.key], col)}
-                  </td>
-                ))}
+                {columns.map((col) => {
+                  const isMono = Boolean(col.mono || col.isPii);
+                  return (
+                    <td
+                      key={col.key}
+                      data-testid={`output-cell-${rowIdx}-${col.key}`}
+                      data-taac-mono={isMono ? 'true' : undefined}
+                      className={joinTaacClasses('taac-output-td', isMono && 'taac-mono')}
+                      style={
+                        isClasses
+                          ? undefined
+                          : {
+                              padding: '8px 10px',
+                              borderBottom: `1px solid ${tok.border}`,
+                              color: tok.textPrimary,
+                              fontFamily: isMono ? tok.fontMono : tok.fontUi,
+                              direction: isMono ? 'ltr' : resolvedDir,
+                              unicodeBidi: isMono ? 'isolate' : undefined,
+                            }
+                      }
+                    >
+                      {formatOutputCell(row[col.key], col)}
+                    </td>
+                  );
+                })}
               </tr>
             ))}
           </tbody>
@@ -268,12 +357,18 @@ export function ToolOutputView({
     <>
       {titleText && (
         <h4
-          style={{
-            margin: '0 0 12px 0',
-            fontSize: '14px',
-            fontWeight: 700,
-            color: tok.textPrimary,
-          }}
+          className="taac-title taac-output-title"
+          data-taac-part="output-title"
+          style={
+            isClasses
+              ? undefined
+              : {
+                  margin: '0 0 12px 0',
+                  fontSize: '14px',
+                  fontWeight: 700,
+                  color: tok.textPrimary,
+                }
+          }
         >
           {titleText}
         </h4>
@@ -283,16 +378,26 @@ export function ToolOutputView({
   );
 
   if (components?.Card && descriptor.kind !== 'cards') {
+    const resolvedClassName = joinTaacClasses('taac-output-view', className);
     return (
       <div
         ref={(el) => syncSlotTestId(el, 'tool-output-view')}
-        style={{ display: 'contents' }}
+        className="taac-slot-host taac-slot-host-contents"
+        style={isClasses ? undefined : { display: 'contents' }}
       >
         {components.Card({
           testId: 'tool-output-view',
           dir: resolvedDir,
-          className,
-          style: slotHostStyle as Record<string, unknown>,
+          className: resolvedClassName,
+          dataAttributes: {
+            'data-taac-part': 'output-view',
+            'data-taac-output-kind': descriptor.kind,
+          },
+          ...(isClasses
+            ? style
+              ? { style: style as Record<string, unknown> }
+              : {}
+            : { style: slotHostStyle as Record<string, unknown> }),
           children: fullBody,
         })}
       </div>
@@ -302,9 +407,11 @@ export function ToolOutputView({
   return (
     <div
       data-testid="tool-output-view"
+      data-taac-part="output-view"
+      data-taac-output-kind={descriptor.kind}
       dir={resolvedDir}
-      className={className}
-      style={containerStyle}
+      className={joinTaacClasses('taac-output-view', className)}
+      style={isClasses ? style : containerStyle}
     >
       {fullBody}
     </div>

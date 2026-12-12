@@ -27,12 +27,14 @@ import {
   extractCallerCredentialsFromHeaders,
   isCallerCredentialsPort,
   scrubCredentialsFromError,
+  canonicalizeJson,
   TaacError,
   TAAC_ERROR_CODES,
   type CallerCredentialsPort,
   type CallerCredentialsSnapshot,
   type ClaimKey,
   type AttestationKey,
+  type DryRunReceipt,
   type PiiSessionVault,
   type ToolDefinition,
   type ToolProgressEvent,
@@ -43,6 +45,7 @@ import {
 import type {
   McpAdapterOptions,
   McpContextOverrides,
+  McpElicitationChallenge,
   McpRecipient,
   McpResolvedContext,
   McpStreamableHttpOptions,
@@ -972,5 +975,95 @@ export async function resolveMcpHttpSessionOwner(
     ownerKey: JSON.stringify([tenantId, callerId]),
     reqContext,
     ...(reqCredentials !== undefined ? { reqCredentials } : {}),
+  };
+}
+
+/** Formats an MCP `elicitation/create` prompt message including risk level, affected records, and blast radius when present. */
+export function formatMcpElicitationPrompt(challenge: McpElicitationChallenge): string {
+  const base =
+    challenge.kind === 'step_up'
+      ? `Supervisor confirmation required for '${challenge.toolId}'${challenge.stepUpReason ? ` (${challenge.stepUpReason})` : ''}: ${challenge.summary}`
+      : `Irreversible operation confirmation required for '${challenge.toolId}' (${challenge.irreversibleReason ?? 'cannot be undone'}): ${challenge.summary}`;
+
+  const details: string[] = [];
+  if (challenge.riskLevel !== undefined) {
+    details.push(`risk=${challenge.riskLevel}`);
+  }
+  if (challenge.affectedRecords !== undefined) {
+    details.push(`affectedRecords=${challenge.affectedRecords}`);
+  }
+  if (challenge.blastRadius !== undefined) {
+    const br = challenge.blastRadius;
+    const brParts = [`scope=${br.scope}`];
+    if (br.criticality !== undefined) {
+      brParts.push(`criticality=${br.criticality}`);
+    }
+    if (br.estimatedImpactCount !== undefined) {
+      brParts.push(`estimatedImpactCount=${br.estimatedImpactCount}`);
+    }
+    if (typeof br.summary === 'string' && br.summary.trim().length > 0) {
+      brParts.push(`summary=${br.summary.trim()}`);
+    }
+    details.push(`blastRadius(${brParts.join(', ')})`);
+  }
+
+  return details.length > 0 ? `${base} [${details.join('; ')}]` : base;
+}
+
+export interface McpDryRunReceiptCache {
+  set(params: {
+    tenantId: string;
+    callerId: string;
+    toolId: string;
+    input: unknown;
+    receipt: DryRunReceipt;
+  }): void;
+  get(params: {
+    tenantId: string;
+    callerId: string;
+    toolId: string;
+    dryRunApprovalToken?: string | undefined;
+    input?: unknown;
+  }): DryRunReceipt | undefined;
+}
+
+/** Bounded per-adapter LRU cache pairing scrubbed `DryRunReceipt` previews with execution confirmation challenges. */
+export function createMcpDryRunReceiptCache(maxEntries = 512): McpDryRunReceiptCache {
+  const byToken = new Map<string, DryRunReceipt>();
+  const byInput = new Map<string, DryRunReceipt>();
+
+  const setBounded = (map: Map<string, DryRunReceipt>, key: string, value: DryRunReceipt): void => {
+    if (map.has(key)) {
+      map.delete(key);
+    } else if (map.size >= maxEntries) {
+      const oldest = map.keys().next().value;
+      if (oldest !== undefined) map.delete(oldest);
+    }
+    map.set(key, value);
+  };
+
+  return {
+    set({ tenantId, callerId, toolId, input, receipt }): void {
+      if (typeof receipt.dryRunApprovalToken === 'string' && receipt.dryRunApprovalToken.length > 0) {
+        const tokenKey = JSON.stringify([tenantId, callerId, toolId, receipt.dryRunApprovalToken]);
+        setBounded(byToken, tokenKey, receipt);
+      }
+      const canonicalInput = canonicalizeJson(input ?? {}) ?? 'null';
+      const inputKey = JSON.stringify([tenantId, callerId, toolId, canonicalInput]);
+      setBounded(byInput, inputKey, receipt);
+    },
+    get({ tenantId, callerId, toolId, dryRunApprovalToken, input }): DryRunReceipt | undefined {
+      if (typeof dryRunApprovalToken === 'string' && dryRunApprovalToken.length > 0) {
+        const tokenKey = JSON.stringify([tenantId, callerId, toolId, dryRunApprovalToken]);
+        const hit = byToken.get(tokenKey);
+        if (hit !== undefined) return hit;
+      }
+      if (input !== undefined) {
+        const canonicalInput = canonicalizeJson(input) ?? 'null';
+        const inputKey = JSON.stringify([tenantId, callerId, toolId, canonicalInput]);
+        return byInput.get(inputKey);
+      }
+      return undefined;
+    },
   };
 }

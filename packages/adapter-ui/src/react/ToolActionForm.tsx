@@ -19,14 +19,17 @@ import type {
   UiSelectOption,
   TaacUiTheme,
   TaacComponentSlots,
+  TaacStylingMode,
   BlobUploadPort,
 } from '../types.ts';
 import { resolveComponentStyleTokens } from '../theme.ts';
 import type { ToolFormController } from '../headless/controller.ts';
 import {
   collectLookupFields,
+  compactTaacDataAttributes,
   createEmptyArrayItem,
   getFieldErrors,
+  joinTaacClasses,
   loadFieldLookupOptions,
   parseCheckboxBoolean,
   syncSlotTestId,
@@ -47,6 +50,7 @@ export interface ToolActionFormProps<
   blobUpload?: BlobUploadPort | undefined;
   disabled?: boolean | undefined;
   onSubmit?: ((values: TValues) => void) | undefined;
+  stylingMode?: TaacStylingMode | undefined;
   className?: string | undefined;
   style?: React.CSSProperties | undefined;
 }
@@ -78,6 +82,7 @@ export function ToolActionForm<
   blobUpload,
   disabled = false,
   onSubmit,
+  stylingMode = 'inline',
   className,
   style,
 }: ToolActionFormProps<TValues, TOutput>): React.ReactElement {
@@ -131,6 +136,7 @@ export function ToolActionForm<
 
   const isAr = locale === 'ar';
   const resolvedDir = dir ?? (isAr ? 'rtl' : 'ltr');
+  const isClasses = stylingMode === 'classes';
   const tok = resolveComponentStyleTokens(theme);
   const isBusy =
     state.status === 'validating' ||
@@ -208,17 +214,34 @@ export function ToolActionForm<
     };
     if (components?.Badge) {
       return (
-        <span ref={(el) => syncSlotTestId(el, 'pdpl-badge')} style={{ display: 'inline-flex' }}>
+        <span
+          ref={(el) => syncSlotTestId(el, 'pdpl-badge')}
+          className="taac-slot-host"
+          style={isClasses ? undefined : { display: 'inline-flex' }}
+        >
           {components.Badge({
             label,
             tone: 'info',
             testId: 'pdpl-badge',
+            className: 'taac-badge taac-pdpl-badge taac-mono',
+            dataAttributes: {
+              'data-taac-part': 'pdpl-badge',
+              'data-taac-tone': 'info',
+              'data-taac-mono': 'true',
+            },
           })}
         </span>
       );
     }
     return (
-      <span data-testid="pdpl-badge" style={badgeStyle}>
+      <span
+        data-testid="pdpl-badge"
+        data-taac-part="pdpl-badge"
+        data-taac-tone="info"
+        data-taac-mono="true"
+        className="taac-badge taac-pdpl-badge taac-mono"
+        style={isClasses ? undefined : badgeStyle}
+      >
         {label}
       </span>
     );
@@ -230,13 +253,21 @@ export function ToolActionForm<
     onClick: () => void,
     variant: 'secondary' | 'danger' = 'secondary'
   ) => {
+    const btnClassName = joinTaacClasses(
+      'taac-btn',
+      variant === 'danger' ? 'taac-btn-danger' : 'taac-btn-secondary'
+    );
     const btnStyle: React.CSSProperties =
       variant === 'danger'
         ? { ...secondaryBtnStyle, color: tok.statusError }
         : secondaryBtnStyle;
     if (components?.Button) {
       return (
-        <span ref={(el) => syncSlotTestId(el, testId)} style={{ display: 'inline-flex' }}>
+        <span
+          ref={(el) => syncSlotTestId(el, testId)}
+          className="taac-slot-host"
+          style={isClasses ? undefined : { display: 'inline-flex' }}
+        >
           {components.Button({
             type: 'button',
             variant,
@@ -244,6 +275,12 @@ export function ToolActionForm<
             disabled: isBusy,
             testId,
             ctaRole: 'secondary',
+            className: btnClassName,
+            dataAttributes: {
+              'data-taac-part': 'btn',
+              'data-taac-variant': variant,
+              'data-taac-cta': 'secondary',
+            },
             onClick,
           })}
         </span>
@@ -252,11 +289,14 @@ export function ToolActionForm<
     return (
       <button
         type="button"
+        className={btnClassName}
         data-testid={testId}
+        data-taac-part="btn"
+        data-taac-variant={variant}
         data-taac-cta="secondary"
         disabled={isBusy}
         onClick={onClick}
-        style={btnStyle}
+        style={isClasses ? undefined : btnStyle}
       >
         {label}
       </button>
@@ -313,38 +353,57 @@ export function ToolActionForm<
             disabled: isBusy,
             hasError,
             ariaDescribedBy: describedBy,
+            className: 'taac-checkbox',
+            dataAttributes: compactTaacDataAttributes({
+              'data-taac-part': 'checkbox',
+              'data-taac-invalid': hasError ? 'true' : undefined,
+            }),
             onChange: (checked) => onValueChange(checked),
           });
         }
         return (
           <label
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              cursor: 'pointer',
-              gap: '8px',
-              minHeight: tok.targetMin,
-              color: tok.textPrimary,
-              fontSize: '14px',
-            }}
+            className="taac-checkbox-label"
+            data-taac-part="checkbox-label"
+            data-taac-invalid={hasError ? 'true' : undefined}
+            style={
+              isClasses
+                ? undefined
+                : {
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    cursor: 'pointer',
+                    gap: '8px',
+                    minHeight: tok.targetMin,
+                    color: tok.textPrimary,
+                    fontSize: '14px',
+                  }
+            }
           >
             <input
               id={`field-${idSuffix}`}
               type="checkbox"
               name={idSuffix}
+              className="taac-input taac-input-checkbox taac-checkbox"
+              data-taac-part="checkbox"
+              data-taac-invalid={hasError ? 'true' : undefined}
               checked={isChecked}
               disabled={isBusy}
               aria-describedby={describedBy}
               aria-invalid={hasError ? 'true' : undefined}
               onChange={(e) => onValueChange(e.target.checked)}
-              style={{
-                width: '16px',
-                height: '16px',
-                accentColor: tok.accent,
-                cursor: 'pointer',
-              }}
+              style={
+                isClasses
+                  ? undefined
+                  : {
+                      width: '16px',
+                      height: '16px',
+                      accentColor: tok.accent,
+                      cursor: 'pointer',
+                    }
+              }
             />
-            <span>{labelText}</span>
+            <span className="taac-checkbox-text">{labelText}</span>
           </label>
         );
       }
@@ -366,6 +425,11 @@ export function ToolActionForm<
             disabled: isBusy,
             hasError,
             ariaDescribedBy: describedBy,
+            className: 'taac-select',
+            dataAttributes: compactTaacDataAttributes({
+              'data-taac-part': 'select',
+              'data-taac-invalid': hasError ? 'true' : undefined,
+            }),
             onChange: (v) => onValueChange(v),
           });
         }
@@ -373,12 +437,15 @@ export function ToolActionForm<
           <select
             id={`field-${idSuffix}`}
             name={idSuffix}
+            className="taac-input taac-select"
+            data-taac-part="select"
+            data-taac-invalid={hasError ? 'true' : undefined}
             value={strVal}
             disabled={isBusy}
             aria-describedby={describedBy}
             aria-invalid={hasError ? 'true' : undefined}
             onChange={(e) => onValueChange(e.target.value)}
-            style={{ ...inputBaseStyle, cursor: 'pointer' }}
+            style={isClasses ? undefined : { ...inputBaseStyle, cursor: 'pointer' }}
           >
             <option value="">{selectPlaceholder}</option>
             {opts.map((opt) => (
@@ -406,8 +473,14 @@ export function ToolActionForm<
             min: field.constraints?.min,
             max: field.constraints?.max,
             step: field.constraints?.step,
+            className: 'taac-input taac-input-number taac-mono',
+            dataAttributes: compactTaacDataAttributes({
+              'data-taac-part': 'input',
+              'data-taac-mono': 'true',
+              'data-taac-invalid': hasError ? 'true' : undefined,
+            }),
             onChange: (v) => onValueChange(v),
-            style: { direction: 'ltr', unicodeBidi: 'isolate' },
+            ...(isClasses ? {} : { style: { direction: 'ltr', unicodeBidi: 'isolate' } }),
           });
         }
         return (
@@ -415,6 +488,10 @@ export function ToolActionForm<
             id={`field-${idSuffix}`}
             type="number"
             name={idSuffix}
+            className="taac-input taac-input-number taac-mono"
+            data-taac-part="input"
+            data-taac-mono="true"
+            data-taac-invalid={hasError ? 'true' : undefined}
             value={strVal}
             min={field.constraints?.min}
             max={field.constraints?.max}
@@ -424,7 +501,7 @@ export function ToolActionForm<
             aria-describedby={describedBy}
             aria-invalid={hasError ? 'true' : undefined}
             onChange={(e) => onValueChange(e.target.value)}
-            style={inputBaseStyle}
+            style={isClasses ? undefined : inputBaseStyle}
           />
         );
       }
@@ -440,6 +517,11 @@ export function ToolActionForm<
             disabled: isBusy,
             hasError,
             ariaDescribedBy: describedBy,
+            className: 'taac-input taac-input-date',
+            dataAttributes: compactTaacDataAttributes({
+              'data-taac-part': 'input',
+              'data-taac-invalid': hasError ? 'true' : undefined,
+            }),
             onChange: (v) => onValueChange(v),
           });
         }
@@ -448,12 +530,15 @@ export function ToolActionForm<
             id={`field-${idSuffix}`}
             type="date"
             name={idSuffix}
+            className="taac-input taac-input-date"
+            data-taac-part="input"
+            data-taac-invalid={hasError ? 'true' : undefined}
             value={strVal}
             disabled={isBusy}
             aria-describedby={describedBy}
             aria-invalid={hasError ? 'true' : undefined}
             onChange={(e) => onValueChange(e.target.value)}
-            style={inputBaseStyle}
+            style={isClasses ? undefined : inputBaseStyle}
           />
         );
       }
@@ -467,19 +552,25 @@ export function ToolActionForm<
             ? `${describedBy} blob-error-${idSuffix}`
             : `blob-error-${idSuffix}`
           : describedBy;
+        const blobInvalid = hasError || Boolean(upErr);
         return (
           <div
             data-testid={`blob-field-${idSuffix}`}
-            style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}
+            data-taac-part="blob-field"
+            className="taac-blob-field"
+            style={isClasses ? undefined : { display: 'flex', flexDirection: 'column', gap: '8px' }}
           >
             <input
               id={`field-${idSuffix}`}
               name={idSuffix}
               type="file"
+              className="taac-input taac-input-file"
+              data-taac-part="input"
+              data-taac-invalid={blobInvalid ? 'true' : undefined}
               accept={field.accept}
               disabled={isBusy}
               aria-describedby={blobDescribedBy}
-              aria-invalid={hasError || Boolean(upErr) ? 'true' : undefined}
+              aria-invalid={blobInvalid ? 'true' : undefined}
               onChange={(e) => {
                 const target = e.target as HTMLInputElement & { __taacMockFile?: unknown };
                 const selected = target.files?.[0] ?? target.__taacMockFile;
@@ -500,19 +591,26 @@ export function ToolActionForm<
                     }));
                   });
               }}
-              style={inputBaseStyle}
+              style={isClasses ? undefined : inputBaseStyle}
             />
             {currentHandle && (
               <div
                 data-testid={`blob-handle-${idSuffix}`}
-                style={{
-                  fontSize: '12px',
-                  fontFamily: tok.fontMono,
-                  color: tok.accent,
-                  direction: 'ltr',
-                  unicodeBidi: 'isolate',
-                  wordBreak: 'break-all',
-                }}
+                data-taac-part="blob-handle"
+                data-taac-mono="true"
+                className="taac-blob-handle taac-mono"
+                style={
+                  isClasses
+                    ? undefined
+                    : {
+                        fontSize: '12px',
+                        fontFamily: tok.fontMono,
+                        color: tok.accent,
+                        direction: 'ltr',
+                        unicodeBidi: 'isolate',
+                        wordBreak: 'break-all',
+                      }
+                }
               >
                 {currentHandle}
               </div>
@@ -522,7 +620,9 @@ export function ToolActionForm<
                 id={`blob-error-${idSuffix}`}
                 role="alert"
                 data-testid={`blob-error-${idSuffix}`}
-                style={{ fontSize: '12px', color: tok.statusError }}
+                data-taac-part="blob-error"
+                className="taac-blob-error taac-field-error"
+                style={isClasses ? undefined : { fontSize: '12px', color: tok.statusError }}
               >
                 {upErr}
               </div>
@@ -544,257 +644,354 @@ export function ToolActionForm<
               role="group"
               aria-labelledby={`label-${idSuffix}`}
               data-testid={`array-items-${idSuffix}`}
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '10px',
-                padding: '12px',
-                border: `1px solid ${tok.border}`,
-                borderRadius: '6px',
-                background: tok.surface,
-              }}
+              data-taac-part="array-group"
+              data-taac-invalid={hasError ? 'true' : undefined}
+              className="taac-array-group"
+              style={
+                isClasses
+                  ? undefined
+                  : {
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '10px',
+                      padding: '12px',
+                      border: `1px solid ${tok.border}`,
+                      borderRadius: '6px',
+                      background: tok.surface,
+                    }
+              }
             >
-              {itemsArr.map((itemVal, idx) => (
-                <div
-                  key={rowKeys[idx] ?? idx}
-                  data-row-key={rowKeys[idx]}
-                  data-testid={`array-row-${idSuffix}-${idx}`}
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '10px',
-                    padding: '12px',
-                    border: `1px solid ${tok.border}`,
-                    borderRadius: '6px',
-                    background: tok.bgSubtle,
-                  }}
-                >
-                  {itemSpec.type === 'object' && itemSpec.fields && itemSpec.fields.length > 0 ? (
-                    <div
-                      style={{
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
-                        gap: '10px',
-                      }}
-                    >
-                      {itemSpec.fields.map((sub) => {
-                        const rowObj =
-                          itemVal && typeof itemVal === 'object' && !Array.isArray(itemVal)
-                            ? (itemVal as Record<string, unknown>)
-                            : {};
-                        const subId = `${idSuffix}.${idx}.${sub.name}`;
-                        const subErrors = getFieldErrors(state.errors, subId);
-                        const subHasError = Boolean(subErrors && subErrors.length > 0);
+              <div
+                className="taac-array-rows"
+                data-taac-part="array-rows"
+                style={isClasses ? undefined : { display: 'flex', flexDirection: 'column', gap: '10px' }}
+              >
+                {itemsArr.map((itemVal, idx) => (
+                  <div
+                    key={rowKeys[idx] ?? idx}
+                    data-row-key={rowKeys[idx]}
+                    data-testid={`array-row-${idSuffix}-${idx}`}
+                    data-taac-part="array-row"
+                    className="taac-array-row"
+                    style={
+                      isClasses
+                        ? undefined
+                        : {
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '10px',
+                            padding: '12px',
+                            border: `1px solid ${tok.border}`,
+                            borderRadius: '6px',
+                            background: tok.bgSubtle,
+                          }
+                    }
+                  >
+                    {itemSpec.type === 'object' && itemSpec.fields && itemSpec.fields.length > 0 ? (
+                      <div
+                        className="taac-array-grid"
+                        data-taac-part="array-grid"
+                        style={
+                          isClasses
+                            ? undefined
+                            : {
+                                display: 'grid',
+                                gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+                                gap: '10px',
+                              }
+                        }
+                      >
+                        {itemSpec.fields.map((sub) => {
+                          const rowObj =
+                            itemVal && typeof itemVal === 'object' && !Array.isArray(itemVal)
+                              ? (itemVal as Record<string, unknown>)
+                              : {};
+                          const subId = `${idSuffix}.${idx}.${sub.name}`;
+                          const subErrors = getFieldErrors(state.errors, subId);
+                          const subHasError = Boolean(subErrors && subErrors.length > 0);
+                          return (
+                            <div
+                              key={sub.name}
+                              data-testid={`field-wrapper-${subId}`}
+                              data-taac-part="field-group"
+                              data-taac-invalid={subHasError ? 'true' : undefined}
+                              className="taac-field-group"
+                            >
+                              {sub.type !== 'boolean' && (
+                                <div
+                                  className="taac-label-row"
+                                  data-taac-part="label-row"
+                                  style={
+                                    isClasses
+                                      ? undefined
+                                      : {
+                                          display: 'flex',
+                                          alignItems: 'center',
+                                          gap: '6px',
+                                          marginBottom: '4px',
+                                        }
+                                  }
+                                >
+                                  {isStructuredGroupField(sub) ? (
+                                    <span
+                                      id={`label-${subId}`}
+                                      className="taac-label"
+                                      data-taac-part="label"
+                                      style={
+                                        isClasses
+                                          ? undefined
+                                          : {
+                                              fontSize: '12px',
+                                              fontWeight: 600,
+                                              color: tok.textSecondary,
+                                            }
+                                      }
+                                    >
+                                      {isAr && sub.labelAr ? sub.labelAr : sub.label}
+                                      {sub.required && (
+                                        <span
+                                          className="taac-required-mark"
+                                          data-taac-part="required-mark"
+                                          style={
+                                            isClasses
+                                              ? undefined
+                                              : { color: tok.statusError, marginInlineStart: '2px' }
+                                          }
+                                        >
+                                          *
+                                        </span>
+                                      )}
+                                    </span>
+                                  ) : (
+                                    <label
+                                      htmlFor={`field-${subId}`}
+                                      className="taac-label"
+                                      data-taac-part="label"
+                                      style={
+                                        isClasses
+                                          ? undefined
+                                          : {
+                                              fontSize: '12px',
+                                              fontWeight: 600,
+                                              color: tok.textSecondary,
+                                            }
+                                      }
+                                    >
+                                      {isAr && sub.labelAr ? sub.labelAr : sub.label}
+                                      {sub.required && (
+                                        <span
+                                          className="taac-required-mark"
+                                          data-taac-part="required-mark"
+                                          style={
+                                            isClasses
+                                              ? undefined
+                                              : { color: tok.statusError, marginInlineStart: '2px' }
+                                          }
+                                        >
+                                          *
+                                        </span>
+                                      )}
+                                    </label>
+                                  )}
+                                  {sub.isPii && renderPdplBadge()}
+                                </div>
+                              )}
+                              {renderControl(
+                                sub,
+                                rowObj[sub.name],
+                                () => {
+                                  const liveArr = Array.isArray(getLatestVal())
+                                    ? (getLatestVal() as unknown[])
+                                    : [];
+                                  const liveItem = liveArr[idx];
+                                  return liveItem && typeof liveItem === 'object' && !Array.isArray(liveItem)
+                                    ? (liveItem as Record<string, unknown>)[sub.name]
+                                    : undefined;
+                                },
+                                (nextSubVal) => {
+                                  const liveArr = Array.isArray(getLatestVal())
+                                    ? [...(getLatestVal() as unknown[])]
+                                    : [];
+                                  const liveRow =
+                                    liveArr[idx] && typeof liveArr[idx] === 'object' && !Array.isArray(liveArr[idx])
+                                      ? (liveArr[idx] as Record<string, unknown>)
+                                      : {};
+                                  liveArr[idx] = {
+                                    ...liveRow,
+                                    [sub.name]: coerceFieldValue(sub, nextSubVal),
+                                  };
+                                  onValueChange(liveArr);
+                                },
+                                subId,
+                                `${lookupKey}.*.${sub.name}`,
+                                subHasError,
+                                getFieldDescribedBy(sub, subId, subHasError)
+                              )}
+                              {sub.description && !subHasError && (
+                                <div
+                                  id={`field-${subId}-desc`}
+                                  className="taac-field-desc"
+                                  data-taac-part="field-desc"
+                                  style={
+                                    isClasses
+                                      ? undefined
+                                      : {
+                                          fontSize: '12px',
+                                          color: tok.textMuted,
+                                          marginTop: '4px',
+                                        }
+                                  }
+                                >
+                                  {sub.description}
+                                </div>
+                              )}
+                              {subHasError && (
+                                <div
+                                  id={`field-${subId}-err`}
+                                  role="alert"
+                                  className="taac-field-error"
+                                  data-taac-part="field-error"
+                                  data-testid={`error-${subId}`}
+                                  style={
+                                    isClasses
+                                      ? undefined
+                                      : {
+                                          color: tok.statusError,
+                                          fontSize: '12px',
+                                          marginTop: '4px',
+                                          fontWeight: 500,
+                                        }
+                                  }
+                                >
+                                  {subErrors?.join(', ')}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      (() => {
+                        const itemId = `${idSuffix}.${idx}`;
+                        const itemErrors = getFieldErrors(state.errors, itemId);
+                        const itemHasError = Boolean(itemErrors && itemErrors.length > 0);
                         return (
-                          <div key={sub.name} data-testid={`field-wrapper-${subId}`}>
-                            {sub.type !== 'boolean' && (
-                              <div
-                                style={{
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  gap: '6px',
-                                  marginBottom: '4px',
-                                }}
-                              >
-                                {isStructuredGroupField(sub) ? (
-                                  <span
-                                    id={`label-${subId}`}
-                                    style={{
-                                      fontSize: '12px',
-                                      fontWeight: 600,
-                                      color: tok.textSecondary,
-                                    }}
-                                  >
-                                    {isAr && sub.labelAr ? sub.labelAr : sub.label}
-                                    {sub.required && (
-                                      <span style={{ color: tok.statusError, marginInlineStart: '2px' }}>
-                                        *
-                                      </span>
-                                    )}
-                                  </span>
-                                ) : (
-                                  <label
-                                    htmlFor={`field-${subId}`}
-                                    style={{
-                                      fontSize: '12px',
-                                      fontWeight: 600,
-                                      color: tok.textSecondary,
-                                    }}
-                                  >
-                                    {isAr && sub.labelAr ? sub.labelAr : sub.label}
-                                    {sub.required && (
-                                      <span style={{ color: tok.statusError, marginInlineStart: '2px' }}>
-                                        *
-                                      </span>
-                                    )}
-                                  </label>
-                                )}
-                                {sub.isPii && renderPdplBadge()}
-                              </div>
-                            )}
+                          <div
+                            className="taac-field-group"
+                            data-taac-part="field-group"
+                            data-taac-invalid={itemHasError ? 'true' : undefined}
+                          >
                             {renderControl(
-                              sub,
-                              rowObj[sub.name],
+                              itemSpec,
+                              itemVal,
                               () => {
-                                const liveArr = Array.isArray(getLatestVal())
-                                  ? (getLatestVal() as unknown[])
-                                  : [];
-                                const liveItem = liveArr[idx];
-                                return liveItem && typeof liveItem === 'object' && !Array.isArray(liveItem)
-                                  ? (liveItem as Record<string, unknown>)[sub.name]
-                                  : undefined;
+                                const liveArr = Array.isArray(getLatestVal()) ? (getLatestVal() as unknown[]) : [];
+                                return liveArr[idx];
                               },
-                              (nextSubVal) => {
+                              (nextItemVal) => {
                                 const liveArr = Array.isArray(getLatestVal())
                                   ? [...(getLatestVal() as unknown[])]
                                   : [];
-                                const liveRow =
-                                  liveArr[idx] && typeof liveArr[idx] === 'object' && !Array.isArray(liveArr[idx])
-                                    ? (liveArr[idx] as Record<string, unknown>)
-                                    : {};
-                                liveArr[idx] = {
-                                  ...liveRow,
-                                  [sub.name]: coerceFieldValue(sub, nextSubVal),
-                                };
+                                liveArr[idx] = coerceFieldValue(itemSpec, nextItemVal);
                                 onValueChange(liveArr);
                               },
-                              subId,
-                              `${lookupKey}.*.${sub.name}`,
-                              subHasError,
-                              getFieldDescribedBy(sub, subId, subHasError)
+                              itemId,
+                              `${lookupKey}.*`,
+                              itemHasError,
+                              getFieldDescribedBy(itemSpec, itemId, itemHasError)
                             )}
-                            {sub.description && !subHasError && (
+                            {itemSpec.description && !itemHasError && (
                               <div
-                                id={`field-${subId}-desc`}
-                                style={{
-                                  fontSize: '12px',
-                                  color: tok.textMuted,
-                                  marginTop: '4px',
-                                }}
+                                id={`field-${itemId}-desc`}
+                                className="taac-field-desc"
+                                data-taac-part="field-desc"
+                                style={
+                                  isClasses
+                                    ? undefined
+                                    : {
+                                        fontSize: '12px',
+                                        color: tok.textMuted,
+                                        marginTop: '4px',
+                                      }
+                                }
                               >
-                                {sub.description}
+                                {itemSpec.description}
                               </div>
                             )}
-                            {subHasError && (
+                            {itemHasError && (
                               <div
-                                id={`field-${subId}-err`}
+                                id={`field-${itemId}-err`}
                                 role="alert"
-                                data-testid={`error-${subId}`}
-                                style={{
-                                  color: tok.statusError,
-                                  fontSize: '12px',
-                                  marginTop: '4px',
-                                  fontWeight: 500,
-                                }}
+                                className="taac-field-error"
+                                data-taac-part="field-error"
+                                data-testid={`error-${itemId}`}
+                                style={
+                                  isClasses
+                                    ? undefined
+                                    : {
+                                        color: tok.statusError,
+                                        fontSize: '12px',
+                                        marginTop: '4px',
+                                        fontWeight: 500,
+                                      }
+                                }
                               >
-                                {subErrors?.join(', ')}
+                                {itemErrors?.join(', ')}
                               </div>
                             )}
                           </div>
                         );
-                      })}
-                    </div>
-                  ) : (
-                    (() => {
-                      const itemId = `${idSuffix}.${idx}`;
-                      const itemErrors = getFieldErrors(state.errors, itemId);
-                      const itemHasError = Boolean(itemErrors && itemErrors.length > 0);
-                      return (
-                        <div>
-                          {renderControl(
-                            itemSpec,
-                            itemVal,
-                            () => {
-                              const liveArr = Array.isArray(getLatestVal()) ? (getLatestVal() as unknown[]) : [];
-                              return liveArr[idx];
-                            },
-                            (nextItemVal) => {
-                              const liveArr = Array.isArray(getLatestVal())
-                                ? [...(getLatestVal() as unknown[])]
-                                : [];
-                              liveArr[idx] = coerceFieldValue(itemSpec, nextItemVal);
-                              onValueChange(liveArr);
-                            },
-                            itemId,
-                            `${lookupKey}.*`,
-                            itemHasError,
-                            getFieldDescribedBy(itemSpec, itemId, itemHasError)
-                          )}
-                          {itemSpec.description && !itemHasError && (
-                            <div
-                              id={`field-${itemId}-desc`}
-                              style={{
-                                fontSize: '12px',
-                                color: tok.textMuted,
-                                marginTop: '4px',
-                              }}
-                            >
-                              {itemSpec.description}
-                            </div>
-                          )}
-                          {itemHasError && (
-                            <div
-                              id={`field-${itemId}-err`}
-                              role="alert"
-                              data-testid={`error-${itemId}`}
-                              style={{
-                                color: tok.statusError,
-                                fontSize: '12px',
-                                marginTop: '4px',
-                                fontWeight: 500,
-                              }}
-                            >
-                              {itemErrors?.join(', ')}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })()
-                  )}
-                  <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                    {renderSecondaryButton(
-                      removeLabel,
-                      `array-remove-${idSuffix}-${idx}`,
-                      () => {
-                        const existingKeys = rowKeysMapRef.current.get(idSuffix);
-                        if (existingKeys && idx < existingKeys.length) {
-                          existingKeys.splice(idx, 1);
-                        }
-                        setUploadErrors((prev) => {
-                          const next: Record<string, string> = {};
-                          const prefix = `${idSuffix}.`;
-                          for (const [k, v] of Object.entries(prev)) {
-                            if (!k.startsWith(prefix)) {
-                              next[k] = v;
-                              continue;
-                            }
-                            const rest = k.slice(prefix.length);
-                            const dotIdx = rest.indexOf('.');
-                            const rowIdxStr = dotIdx >= 0 ? rest.slice(0, dotIdx) : rest;
-                            const rowIdx = Number(rowIdxStr);
-                            if (Number.isInteger(rowIdx)) {
-                              if (rowIdx === idx) continue;
-                              if (rowIdx > idx) {
-                                const tail = dotIdx >= 0 ? rest.slice(dotIdx) : '';
-                                next[`${prefix}${rowIdx - 1}${tail}`] = v;
+                      })()
+                    )}
+                    <div
+                      className="taac-array-row-actions"
+                      data-taac-part="array-row-actions"
+                      style={isClasses ? undefined : { display: 'flex', justifyContent: 'flex-end' }}
+                    >
+                      {renderSecondaryButton(
+                        removeLabel,
+                        `array-remove-${idSuffix}-${idx}`,
+                        () => {
+                          const existingKeys = rowKeysMapRef.current.get(idSuffix);
+                          if (existingKeys && idx < existingKeys.length) {
+                            existingKeys.splice(idx, 1);
+                          }
+                          setUploadErrors((prev) => {
+                            const next: Record<string, string> = {};
+                            const prefix = `${idSuffix}.`;
+                            for (const [k, v] of Object.entries(prev)) {
+                              if (!k.startsWith(prefix)) {
+                                next[k] = v;
                                 continue;
                               }
+                              const rest = k.slice(prefix.length);
+                              const dotIdx = rest.indexOf('.');
+                              const rowIdxStr = dotIdx >= 0 ? rest.slice(0, dotIdx) : rest;
+                              const rowIdx = Number(rowIdxStr);
+                              if (Number.isInteger(rowIdx)) {
+                                if (rowIdx === idx) continue;
+                                if (rowIdx > idx) {
+                                  const tail = dotIdx >= 0 ? rest.slice(dotIdx) : '';
+                                  next[`${prefix}${rowIdx - 1}${tail}`] = v;
+                                  continue;
+                                }
+                              }
+                              next[k] = v;
                             }
-                            next[k] = v;
-                          }
-                          return next;
-                        });
-                        const liveArr = Array.isArray(getLatestVal())
-                          ? (getLatestVal() as unknown[])
-                          : [];
-                        onValueChange(liveArr.filter((_, i) => i !== idx));
-                      },
-                      'danger'
-                    )}
+                            return next;
+                          });
+                          const liveArr = Array.isArray(getLatestVal())
+                            ? (getLatestVal() as unknown[])
+                            : [];
+                          onValueChange(liveArr.filter((_, i) => i !== idx));
+                        },
+                        'danger'
+                      )}
+                    </div>
                   </div>
-                </div>
-              ))}
-              <div>
+                ))}
+              </div>
+              <div className="taac-array-actions">
                 {renderSecondaryButton(addLabel, `array-add-${idSuffix}`, () => {
                   const liveArr = Array.isArray(getLatestVal()) ? (getLatestVal() as unknown[]) : [];
                   onValueChange([...liveArr, createEmptyArrayItem(itemSpec)]);
@@ -810,6 +1007,10 @@ export function ToolActionForm<
             id={`field-${idSuffix}`}
             name={idSuffix}
             rows={3}
+            className="taac-input taac-input-json taac-textarea taac-mono"
+            data-taac-part="textarea"
+            data-taac-mono="true"
+            data-taac-invalid={hasError ? 'true' : undefined}
             value={
               typeof rawVal === 'object' && rawVal !== null
                 ? JSON.stringify(rawVal, null, 2)
@@ -828,7 +1029,11 @@ export function ToolActionForm<
                 onValueChange(e.target.value);
               }
             }}
-            style={{ ...inputBaseStyle, fontFamily: tok.fontMono, direction: 'ltr', unicodeBidi: 'isolate' }}
+            style={
+              isClasses
+                ? undefined
+                : { ...inputBaseStyle, fontFamily: tok.fontMono, direction: 'ltr', unicodeBidi: 'isolate' }
+            }
           />
         );
       }
@@ -844,43 +1049,76 @@ export function ToolActionForm<
               role="group"
               aria-labelledby={`label-${idSuffix}`}
               data-testid={`object-group-${idSuffix}`}
-              style={{
-                margin: 0,
-                padding: '12px',
-                border: `1px solid ${tok.border}`,
-                borderRadius: '6px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '12px',
-              }}
+              data-taac-part="object-fieldset"
+              data-taac-invalid={hasError ? 'true' : undefined}
+              className="taac-object-fieldset"
+              style={
+                isClasses
+                  ? undefined
+                  : {
+                      margin: 0,
+                      padding: '12px',
+                      border: `1px solid ${tok.border}`,
+                      borderRadius: '6px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '12px',
+                    }
+              }
             >
               {field.fields.map((sub) => {
                 const subId = `${idSuffix}.${sub.name}`;
                 const subErrors = getFieldErrors(state.errors, subId);
                 const subHasError = Boolean(subErrors && subErrors.length > 0);
                 return (
-                  <div key={sub.name} data-testid={`field-wrapper-${subId}`}>
+                  <div
+                    key={sub.name}
+                    data-testid={`field-wrapper-${subId}`}
+                    data-taac-part="field-group"
+                    data-taac-invalid={subHasError ? 'true' : undefined}
+                    className="taac-field-group"
+                  >
                     {sub.type !== 'boolean' && (
                       <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '6px',
-                          marginBottom: '4px',
-                        }}
+                        className="taac-label-row"
+                        data-taac-part="label-row"
+                        style={
+                          isClasses
+                            ? undefined
+                            : {
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '6px',
+                                marginBottom: '4px',
+                              }
+                        }
                       >
                         {isStructuredGroupField(sub) ? (
                           <span
                             id={`label-${subId}`}
-                            style={{
-                              fontSize: '12px',
-                              fontWeight: 600,
-                              color: tok.textSecondary,
-                            }}
+                            className="taac-label"
+                            data-taac-part="label"
+                            style={
+                              isClasses
+                                ? undefined
+                                : {
+                                    fontSize: '12px',
+                                    fontWeight: 600,
+                                    color: tok.textSecondary,
+                                  }
+                            }
                           >
                             {isAr && sub.labelAr ? sub.labelAr : sub.label}
                             {sub.required && (
-                              <span style={{ color: tok.statusError, marginInlineStart: '2px' }}>
+                              <span
+                                className="taac-required-mark"
+                                data-taac-part="required-mark"
+                                style={
+                                  isClasses
+                                    ? undefined
+                                    : { color: tok.statusError, marginInlineStart: '2px' }
+                                }
+                              >
                                 *
                               </span>
                             )}
@@ -888,15 +1126,29 @@ export function ToolActionForm<
                         ) : (
                           <label
                             htmlFor={`field-${subId}`}
-                            style={{
-                              fontSize: '12px',
-                              fontWeight: 600,
-                              color: tok.textSecondary,
-                            }}
+                            className="taac-label"
+                            data-taac-part="label"
+                            style={
+                              isClasses
+                                ? undefined
+                                : {
+                                    fontSize: '12px',
+                                    fontWeight: 600,
+                                    color: tok.textSecondary,
+                                  }
+                            }
                           >
                             {isAr && sub.labelAr ? sub.labelAr : sub.label}
                             {sub.required && (
-                              <span style={{ color: tok.statusError, marginInlineStart: '2px' }}>
+                              <span
+                                className="taac-required-mark"
+                                data-taac-part="required-mark"
+                                style={
+                                  isClasses
+                                    ? undefined
+                                    : { color: tok.statusError, marginInlineStart: '2px' }
+                                }
+                              >
                                 *
                               </span>
                             )}
@@ -933,11 +1185,17 @@ export function ToolActionForm<
                     {sub.description && !subHasError && (
                       <div
                         id={`field-${subId}-desc`}
-                        style={{
-                          fontSize: '12px',
-                          color: tok.textMuted,
-                          marginTop: '4px',
-                        }}
+                        className="taac-field-desc"
+                        data-taac-part="field-desc"
+                        style={
+                          isClasses
+                            ? undefined
+                            : {
+                                fontSize: '12px',
+                                color: tok.textMuted,
+                                marginTop: '4px',
+                              }
+                        }
                       >
                         {sub.description}
                       </div>
@@ -946,13 +1204,19 @@ export function ToolActionForm<
                       <div
                         id={`field-${subId}-err`}
                         role="alert"
+                        className="taac-field-error"
+                        data-taac-part="field-error"
                         data-testid={`error-${subId}`}
-                        style={{
-                          color: tok.statusError,
-                          fontSize: '12px',
-                          marginTop: '4px',
-                          fontWeight: 500,
-                        }}
+                        style={
+                          isClasses
+                            ? undefined
+                            : {
+                                color: tok.statusError,
+                                fontSize: '12px',
+                                marginTop: '4px',
+                                fontWeight: 500,
+                              }
+                        }
                       >
                         {subErrors?.join(', ')}
                       </div>
@@ -960,17 +1224,27 @@ export function ToolActionForm<
                   </div>
                 );
               })}
-              <details data-testid={`object-raw-${idSuffix}`}>
+              <details
+                data-testid={`object-raw-${idSuffix}`}
+                data-taac-part="details"
+                className="taac-details"
+              >
                 <summary
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    minHeight: tok.targetMin,
-                    fontSize: '12px',
-                    color: tok.textMuted,
-                    cursor: 'pointer',
-                    userSelect: 'none',
-                  }}
+                  className="taac-details-summary"
+                  data-taac-part="details-summary"
+                  style={
+                    isClasses
+                      ? undefined
+                      : {
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          minHeight: tok.targetMin,
+                          fontSize: '12px',
+                          color: tok.textMuted,
+                          cursor: 'pointer',
+                          userSelect: 'none',
+                        }
+                  }
                 >
                   {isAr ? 'البيانات الخام' : 'Raw Data'}
                 </summary>
@@ -978,6 +1252,10 @@ export function ToolActionForm<
                   id={`field-${idSuffix}`}
                   name={idSuffix}
                   rows={3}
+                  className="taac-input taac-input-json taac-textarea taac-mono"
+                  data-taac-part="textarea"
+                  data-taac-mono="true"
+                  data-taac-invalid={hasError ? 'true' : undefined}
                   value={
                     typeof rawVal === 'object' && rawVal !== null
                       ? JSON.stringify(rawVal, null, 2)
@@ -996,7 +1274,17 @@ export function ToolActionForm<
                       onValueChange(e.target.value);
                     }
                   }}
-                  style={{ ...inputBaseStyle, fontFamily: tok.fontMono, direction: 'ltr', unicodeBidi: 'isolate', marginTop: '6px' }}
+                  style={
+                    isClasses
+                      ? undefined
+                      : {
+                          ...inputBaseStyle,
+                          fontFamily: tok.fontMono,
+                          direction: 'ltr',
+                          unicodeBidi: 'isolate',
+                          marginTop: '6px',
+                        }
+                  }
                 />
               </details>
             </fieldset>
@@ -1008,6 +1296,10 @@ export function ToolActionForm<
             id={`field-${idSuffix}`}
             name={idSuffix}
             rows={3}
+            className="taac-input taac-input-json taac-textarea taac-mono"
+            data-taac-part="textarea"
+            data-taac-mono="true"
+            data-taac-invalid={hasError ? 'true' : undefined}
             value={
               typeof rawVal === 'object' && rawVal !== null
                 ? JSON.stringify(rawVal, null, 2)
@@ -1026,7 +1318,11 @@ export function ToolActionForm<
                 onValueChange(e.target.value);
               }
             }}
-            style={{ ...inputBaseStyle, fontFamily: tok.fontMono, direction: 'ltr', unicodeBidi: 'isolate' }}
+            style={
+              isClasses
+                ? undefined
+                : { ...inputBaseStyle, fontFamily: tok.fontMono, direction: 'ltr', unicodeBidi: 'isolate' }
+            }
           />
         );
       }
@@ -1046,8 +1342,14 @@ export function ToolActionForm<
             hasError,
             monospace: isMono,
             ariaDescribedBy: describedBy,
+            className: joinTaacClasses('taac-input taac-input-text', isMono && 'taac-mono'),
+            dataAttributes: compactTaacDataAttributes({
+              'data-taac-part': 'input',
+              'data-taac-mono': isMono ? 'true' : undefined,
+              'data-taac-invalid': hasError ? 'true' : undefined,
+            }),
             onChange: (v) => onValueChange(v),
-            style: bidiStyle,
+            ...(isClasses ? {} : { style: bidiStyle }),
           });
         }
         return (
@@ -1055,6 +1357,10 @@ export function ToolActionForm<
             id={`field-${idSuffix}`}
             type="text"
             name={idSuffix}
+            className={joinTaacClasses('taac-input taac-input-text', isMono && 'taac-mono')}
+            data-taac-part="input"
+            data-taac-mono={isMono ? 'true' : undefined}
+            data-taac-invalid={hasError ? 'true' : undefined}
             value={strVal}
             placeholder={placeholder}
             pattern={field.constraints?.pattern}
@@ -1062,7 +1368,7 @@ export function ToolActionForm<
             aria-describedby={describedBy}
             aria-invalid={hasError ? 'true' : undefined}
             onChange={(e) => onValueChange(e.target.value)}
-            style={inputBaseStyle}
+            style={isClasses ? undefined : inputBaseStyle}
           />
         );
       }
@@ -1088,25 +1394,41 @@ export function ToolActionForm<
 
   const innerContent = (
     <>
-      <div style={{ marginBottom: '20px' }}>
+      <div
+        className="taac-header"
+        data-taac-part="header"
+        style={isClasses ? undefined : { marginBottom: '20px' }}
+      >
         <h3
-          style={{
-            margin: '0 0 6px 0',
-            fontSize: '18px',
-            fontWeight: 700,
-            color: tok.textPrimary,
-          }}
+          className="taac-title"
+          data-taac-part="title"
+          style={
+            isClasses
+              ? undefined
+              : {
+                  margin: '0 0 6px 0',
+                  fontSize: '18px',
+                  fontWeight: 700,
+                  color: tok.textPrimary,
+                }
+          }
         >
           {descriptor.name}
         </h3>
         {summaryText && (
           <p
-            style={{
-              margin: 0,
-              fontSize: '13px',
-              color: tok.textSecondary,
-              lineHeight: 1.5,
-            }}
+            className="taac-summary"
+            data-taac-part="summary"
+            style={
+              isClasses
+                ? undefined
+                : {
+                    margin: 0,
+                    fontSize: '13px',
+                    color: tok.textSecondary,
+                    lineHeight: 1.5,
+                  }
+            }
           >
             {summaryText}
           </p>
@@ -1117,21 +1439,32 @@ export function ToolActionForm<
         <div
           role="alert"
           data-testid="form-error-banner"
-          style={{
-            background: tok.badgeErrorBg,
-            border: `1px solid ${tok.statusError}`,
-            color: tok.statusError,
-            padding: '10px 14px',
-            borderRadius: '6px',
-            fontSize: '13px',
-            marginBottom: '16px',
-          }}
+          data-taac-part="error-banner"
+          data-taac-tone="danger"
+          className="taac-error-banner"
+          style={
+            isClasses
+              ? undefined
+              : {
+                  background: tok.badgeErrorBg,
+                  border: `1px solid ${tok.statusError}`,
+                  color: tok.statusError,
+                  padding: '10px 14px',
+                  borderRadius: '6px',
+                  fontSize: '13px',
+                  marginBottom: '16px',
+                }
+          }
         >
           {state.errorMessage}
         </div>
       )}
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      <div
+        className="taac-fields"
+        data-taac-part="fields"
+        style={isClasses ? undefined : { display: 'flex', flexDirection: 'column', gap: '16px' }}
+      >
         {descriptor.fields.map((field) => {
           const fieldErrors = getFieldErrors(state.errors, field.name);
           const hasError = Boolean(fieldErrors && fieldErrors.length > 0);
@@ -1139,42 +1472,86 @@ export function ToolActionForm<
           const describedBy = getFieldDescribedBy(field, field.name, hasError);
 
           return (
-            <div key={field.name} data-testid={`field-wrapper-${field.name}`}>
+            <div
+              key={field.name}
+              data-testid={`field-wrapper-${field.name}`}
+              data-taac-part="field-group"
+              data-taac-invalid={hasError ? 'true' : undefined}
+              className={`taac-field-group taac-field-${field.name}`}
+            >
               {field.type !== 'boolean' && (
                 <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    marginBottom: '6px',
-                    gap: '6px',
-                  }}
+                  className="taac-label-row"
+                  data-taac-part="label-row"
+                  style={
+                    isClasses
+                      ? undefined
+                      : {
+                          display: 'flex',
+                          alignItems: 'center',
+                          marginBottom: '6px',
+                          gap: '6px',
+                        }
+                  }
                 >
                   {isStructuredGroupField(field) ? (
                     <span
                       id={`label-${field.name}`}
-                      style={{
-                        fontSize: '13px',
-                        fontWeight: 600,
-                        color: tok.textSecondary,
-                      }}
+                      className="taac-label"
+                      data-taac-part="label"
+                      style={
+                        isClasses
+                          ? undefined
+                          : {
+                              fontSize: '13px',
+                              fontWeight: 600,
+                              color: tok.textSecondary,
+                            }
+                      }
                     >
                       {isAr && field.labelAr ? field.labelAr : field.label}
                       {field.required && (
-                        <span style={{ color: tok.statusError, marginInlineStart: '2px' }}>*</span>
+                        <span
+                          className="taac-required-mark"
+                          data-taac-part="required-mark"
+                          style={
+                            isClasses
+                              ? undefined
+                              : { color: tok.statusError, marginInlineStart: '2px' }
+                          }
+                        >
+                          *
+                        </span>
                       )}
                     </span>
                   ) : (
                     <label
                       htmlFor={`field-${field.name}`}
-                      style={{
-                        fontSize: '13px',
-                        fontWeight: 600,
-                        color: tok.textSecondary,
-                      }}
+                      className="taac-label"
+                      data-taac-part="label"
+                      style={
+                        isClasses
+                          ? undefined
+                          : {
+                              fontSize: '13px',
+                              fontWeight: 600,
+                              color: tok.textSecondary,
+                            }
+                      }
                     >
                       {isAr && field.labelAr ? field.labelAr : field.label}
                       {field.required && (
-                        <span style={{ color: tok.statusError, marginInlineStart: '2px' }}>*</span>
+                        <span
+                          className="taac-required-mark"
+                          data-taac-part="required-mark"
+                          style={
+                            isClasses
+                              ? undefined
+                              : { color: tok.statusError, marginInlineStart: '2px' }
+                          }
+                        >
+                          *
+                        </span>
                       )}
                     </label>
                   )}
@@ -1196,11 +1573,17 @@ export function ToolActionForm<
               {field.description && !hasError && (
                 <div
                   id={`field-${field.name}-desc`}
-                  style={{
-                    fontSize: '12px',
-                    color: tok.textMuted,
-                    marginTop: '4px',
-                  }}
+                  className="taac-field-desc"
+                  data-taac-part="field-desc"
+                  style={
+                    isClasses
+                      ? undefined
+                      : {
+                          fontSize: '12px',
+                          color: tok.textMuted,
+                          marginTop: '4px',
+                        }
+                  }
                 >
                   {field.description}
                 </div>
@@ -1210,13 +1593,19 @@ export function ToolActionForm<
                 <div
                   id={`field-${field.name}-err`}
                   role="alert"
+                  className="taac-field-error"
+                  data-taac-part="field-error"
                   data-testid={`error-${field.name}`}
-                  style={{
-                    color: tok.statusError,
-                    fontSize: '12px',
-                    marginTop: '4px',
-                    fontWeight: 500,
-                  }}
+                  style={
+                    isClasses
+                      ? undefined
+                      : {
+                          color: tok.statusError,
+                          fontSize: '12px',
+                          marginTop: '4px',
+                          fontWeight: 500,
+                        }
+                  }
                 >
                   {fieldErrors?.join(', ')}
                 </div>
@@ -1226,9 +1615,17 @@ export function ToolActionForm<
         })}
       </div>
 
-      <div style={{ marginTop: '24px' }}>
+      <div
+        className="taac-submit-row"
+        data-taac-part="submit-row"
+        style={isClasses ? undefined : { marginTop: '24px' }}
+      >
         {components?.Button ? (
-          <span ref={(el) => syncSlotTestId(el, 'form-submit-btn')} style={{ display: 'block', width: '100%' }}>
+          <span
+            ref={(el) => syncSlotTestId(el, 'form-submit-btn')}
+            className="taac-slot-host taac-slot-host-block"
+            style={isClasses ? undefined : { display: 'block', width: '100%' }}
+          >
             {components.Button({
               type: 'submit',
               variant: 'primary',
@@ -1236,16 +1633,25 @@ export function ToolActionForm<
               disabled: isBusy,
               testId: 'form-submit-btn',
               ctaRole: 'primary',
-              style: { width: '100%' },
+              className: 'taac-btn taac-primary-cta',
+              dataAttributes: {
+                'data-taac-part': 'btn',
+                'data-taac-variant': 'primary',
+                'data-taac-cta': 'primary',
+              },
+              ...(isClasses ? {} : { style: { width: '100%' } }),
             })}
           </span>
         ) : (
           <button
             type="submit"
+            className="taac-btn taac-primary-cta"
             data-testid="form-submit-btn"
+            data-taac-part="btn"
+            data-taac-variant="primary"
             data-taac-cta="primary"
             disabled={isBusy}
-            style={primaryBtnStyle}
+            style={isClasses ? undefined : primaryBtnStyle}
           >
             {ctaLabel}
           </button>
@@ -1258,29 +1664,37 @@ export function ToolActionForm<
   return (
     <form
       data-testid="tool-action-form"
+      data-taac-part="action-form"
+      data-taac-has-card-slot={hasCardSlot ? 'true' : undefined}
       dir={resolvedDir}
       onSubmit={handleSubmit}
       noValidate
-      className={className}
-      style={{
-        ...(tok.rootCssVarOverrides as React.CSSProperties),
-        background: hasCardSlot ? 'transparent' : tok.surface,
-        backdropFilter: hasCardSlot ? undefined : tok.backdropFilter,
-        border: hasCardSlot ? 'none' : `1px solid ${tok.border}`,
-        borderRadius: tok.radius,
-        padding: '0',
-        ...(!hasCardSlot ? { padding: '24px' } : {}),
-        fontFamily: tok.fontUi,
-        color: tok.textPrimary,
-        direction: resolvedDir,
-        boxSizing: 'border-box',
-        ...style,
-      }}
+      className={joinTaacClasses('taac-action-form', 'taac-form-container', className)}
+      style={
+        isClasses
+          ? style
+          : {
+              ...(tok.rootCssVarOverrides as React.CSSProperties),
+              background: hasCardSlot ? 'transparent' : tok.surface,
+              backdropFilter: hasCardSlot ? undefined : tok.backdropFilter,
+              border: hasCardSlot ? 'none' : `1px solid ${tok.border}`,
+              borderRadius: tok.radius,
+              padding: '0',
+              ...(!hasCardSlot ? { padding: '24px' } : {}),
+              fontFamily: tok.fontUi,
+              color: tok.textPrimary,
+              direction: resolvedDir,
+              boxSizing: 'border-box',
+              ...style,
+            }
+      }
     >
       {components?.Card
         ? components.Card({
             testId: 'tool-action-form-card',
             dir: resolvedDir,
+            className: 'taac-action-form-card',
+            dataAttributes: { 'data-taac-part': 'action-form-card' },
             children: innerContent,
           })
         : innerContent}

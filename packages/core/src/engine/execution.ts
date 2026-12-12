@@ -1036,6 +1036,12 @@ export async function dryRunTool(
       if (typeof receipt.summary === 'string') {
         await activeVault.hydrateTokensFromValue(receipt.summary, effectiveContext.tenantId);
       }
+      if (typeof receipt.blastRadius?.summary === 'string') {
+        await activeVault.hydrateTokensFromValue(
+          receipt.blastRadius.summary,
+          effectiveContext.tenantId
+        );
+      }
     }
     const scrubDryRunVal = (val: unknown): unknown => {
       const s1 = scrubForLedger(val, activeVault, inputSchema, effectiveContext.tenantId);
@@ -1089,11 +1095,35 @@ export async function dryRunTool(
         ? stripCallerCredentialsDeep(receipt.fieldChanges, activeCreds)
         : undefined;
 
+    const finalBlastRadius =
+      receipt.blastRadius !== undefined
+        ? stripCallerCredentialsDeep(
+            {
+              ...receipt.blastRadius,
+              ...(typeof receipt.blastRadius.summary === 'string'
+                ? {
+                    summary: scrubCredentialsFromString(
+                      scrubFreeTextPii(
+                        scrubDryRunVal(receipt.blastRadius.summary) as string,
+                        activeVault,
+                        effectiveRecipient,
+                        effectiveContext.tenantId
+                      ),
+                      activeCreds
+                    ),
+                  }
+                : {}),
+            },
+            activeCreds
+          )
+        : undefined;
+
     const assembledReceipt: DryRunReceipt = {
       ...receipt,
       ...(reversibility !== undefined ? { reversibility } : {}),
       ...(scaffolded !== undefined ? { scaffolded } : {}),
       ...(finalSummary !== undefined ? { summary: finalSummary } : {}),
+      ...(finalBlastRadius !== undefined ? { blastRadius: finalBlastRadius } : {}),
       ...(nextDiff !== undefined ? { diff: nextDiff } : {}),
       ...(finalFieldChanges !== undefined ? { fieldChanges: finalFieldChanges } : {}),
     };
@@ -1448,18 +1478,21 @@ export async function executeTool<TOutput = unknown>(
 
       // 5. dryRunApprovalToken verification, irreversibleReason escalation & step-up gate
       let verifiedJtiToConsume: { jti: string; expiresAtUnixMs: number } | undefined;
+      let isIrreversibleEscalated = false;
+      let irreversibleReason: string | undefined;
+      let supervisorAttested = false;
       if (tool.mutates) {
         const explicitRequireDryRun = Boolean(
           (tool as any).requireDryRunBeforeExecute ??
             tool.policy?.requireDryRunBeforeExecute ??
             false
         );
-        const irreversibleReason = resolveIrreversibleReason(tool);
-        const isIrreversibleEscalated = Boolean(
+        irreversibleReason = resolveIrreversibleReason(tool);
+        isIrreversibleEscalated = Boolean(
           typeof tool.undo !== 'function' && irreversibleReason
         );
         const token = effectiveContext.dryRunApprovalToken ?? options?.dryRunApprovalToken;
-        const supervisorAttested = Boolean(
+        supervisorAttested = Boolean(
           effectiveContext.irreversibleConfirmed === true ||
             effectiveContext.attestedIrreversible === true ||
             options?.irreversibleConfirmed === true ||
@@ -1524,62 +1557,74 @@ export async function executeTool<TOutput = unknown>(
             );
           }
         }
+      }
 
-        // Independent step-up verification check (enforced EVEN when dryRunApprovalToken is present and tool.undo is defined)
-        const stepUpRequired = await evaluateRequiresStepUp(tool, validatedInput, effectiveContext);
-        if (stepUpRequired) {
-          const stepUpReason = resolveStepUpReason(tool);
-          const toolMinRole = tool.policy?.minRole ?? (tool as { requiredRole?: Role }).requiredRole;
-          const stepUpFloor: Role = toolMinRole === 'user' ? 'user' : 'team';
-          const callerRank =
-            typeof effectiveContext.callerRole === 'string' &&
-            Object.hasOwn(ROLE_RANKS, effectiveContext.callerRole)
-              ? ROLE_RANKS[effectiveContext.callerRole]
-              : 0;
-          if (!(callerRank > 0 && callerRank >= ROLE_RANKS[stepUpFloor])) {
-            throw TaacError.rbacDenied(
-              stepUpFloor === 'user'
+      // Independent step-up verification check (enforced EVEN when dryRunApprovalToken is present, tool.undo is defined, or !tool.mutates)
+      const stepUpRequired = await evaluateRequiresStepUp(tool, validatedInput, effectiveContext);
+      if (stepUpRequired) {
+        const stepUpReason = resolveStepUpReason(tool);
+        const toolMinRole = tool.policy?.minRole ?? (tool as { requiredRole?: Role }).requiredRole;
+        const stepUpFloor: Role = !tool.mutates
+          ? toolMinRole === 'auditor'
+            ? 'auditor'
+            : toolMinRole === 'user'
+              ? 'user'
+              : 'team'
+          : toolMinRole === 'user'
+            ? 'user'
+            : 'team';
+        const callerRank =
+          typeof effectiveContext.callerRole === 'string' &&
+          Object.hasOwn(ROLE_RANKS, effectiveContext.callerRole)
+            ? ROLE_RANKS[effectiveContext.callerRole]
+            : 0;
+        if (!(callerRank > 0 && callerRank >= ROLE_RANKS[stepUpFloor])) {
+          throw TaacError.rbacDenied(
+            stepUpFloor === 'auditor'
+              ? `Step-up protected tool '${tool.id}' requires a valid role (callerRole: '${effectiveContext.callerRole}')`
+              : stepUpFloor === 'user'
                 ? `Step-up protected tool '${tool.id}' requires at least 'user' role (callerRole: '${effectiveContext.callerRole}')`
                 : `Step-up protected tool '${tool.id}' requires at least 'team' or 'admin' role (callerRole: '${effectiveContext.callerRole}')`
-            );
-          }
-
-          if (typeof options?.verifyStepUp === 'function') {
-            try {
-              const verified = await options.verifyStepUp({
-                tool,
-                input: validatedInput,
-                context: effectiveContext,
-              });
-              if (verified === false) {
-                throw TaacError.rbacDenied(
-                  `Step-up verification failed for tool '${tool.id}'${stepUpReason ? ` (${stepUpReason})` : ''}`
-                );
-              }
-            } catch (err: unknown) {
-              if (err instanceof TaacError) {
-                throw err;
-              }
-              const msg = err instanceof Error ? err.message : String(err);
-              throw TaacError.rbacDenied(
-                `Step-up verification rejected for tool '${tool.id}': ${msg}`
-              );
-            }
-          } else {
-            const allowSupervisorFallback = callerRank >= ROLE_RANKS.team;
-            const stepUpAttested = Boolean(
-              effectiveContext.stepUpConfirmed === true ||
-                options?.stepUpConfirmed === true ||
-                (allowSupervisorFallback && supervisorAttested)
-            );
-            if (!stepUpAttested) {
-              throw TaacError.rbacDenied(
-                `Tool '${tool.id}' requires step-up confirmation${stepUpReason ? ` (${stepUpReason})` : ''} before execution`
-              );
-            }
-          }
+          );
         }
 
+        if (typeof options?.verifyStepUp === 'function') {
+          try {
+            const verified = await options.verifyStepUp({
+              tool,
+              input: validatedInput,
+              context: effectiveContext,
+            });
+            if (verified === false) {
+              throw TaacError.rbacDenied(
+                `Step-up verification failed for tool '${tool.id}'${stepUpReason ? ` (${stepUpReason})` : ''}`
+              );
+            }
+          } catch (err: unknown) {
+            if (err instanceof TaacError) {
+              throw err;
+            }
+            const msg = err instanceof Error ? err.message : String(err);
+            throw TaacError.rbacDenied(
+              `Step-up verification rejected for tool '${tool.id}': ${msg}`
+            );
+          }
+        } else {
+          const allowSupervisorFallback = tool.mutates && callerRank >= ROLE_RANKS.team;
+          const stepUpAttested = Boolean(
+            effectiveContext.stepUpConfirmed === true ||
+              options?.stepUpConfirmed === true ||
+              (allowSupervisorFallback && supervisorAttested)
+          );
+          if (!stepUpAttested) {
+            throw TaacError.rbacDenied(
+              `Tool '${tool.id}' requires step-up confirmation${stepUpReason ? ` (${stepUpReason})` : ''} before execution`
+            );
+          }
+        }
+      }
+
+      if (tool.mutates) {
         const explicitIrreversibleDenied =
           effectiveContext.irreversibleConfirmed === false ||
           effectiveContext.attestedIrreversible === false ||
