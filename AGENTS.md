@@ -2,7 +2,7 @@
 
 > **Maintainer:** `J-Tech` Systems Architecture Board (Saudi Arabia)  
 > **Project:** **`J-TaaC`** (*`J-Tech` Tools-as-a-Core — AI-Ready Application SDK & Reversible Tool Runtime*)  
-> **Primary Documentation:** [`README.md`](./README.md) · [`CONTRIBUTING.md`](./CONTRIBUTING.md) · [`SECURITY.md`](./SECURITY.md) · [`CHANGELOG.md`](./CHANGELOG.md)
+> **Primary Documentation:** [`README.md`](./README.md) · [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) · [`docs/DEPLOYMENT.md`](./docs/DEPLOYMENT.md) · [`docs/TROUBLESHOOTING.md`](./docs/TROUBLESHOOTING.md) · [`docs/BENCHMARKS.md`](./docs/BENCHMARKS.md) · [`CONTRIBUTING.md`](./CONTRIBUTING.md) · [`SECURITY.md`](./SECURITY.md) · [`CHANGELOG.md`](./CHANGELOG.md)
 
 Every AI coding agent (including **`J-Agent`**, Claude Code, Cursor, Antigravity, Windsurf, Codex, Copilot, or automated reviewers) operating in this repository MUST read [`README.md`](./README.md) and [`CONTRIBUTING.md`](./CONTRIBUTING.md) before proposing architectural changes or writing code, and MUST obey the **AI Agent Quick Reference** and **8 Engineering Standards** below without exception.
 

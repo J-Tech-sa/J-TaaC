@@ -683,7 +683,12 @@ async function runPartBExternalConsumerSmoke(): Promise<ExternalConsumerSmokeRes
       "  '@j-tech-sa/taac-ui': 'file:../J-TaaC/.tarballs/j-tech-sa-taac-ui.tgz'",
       "  '@j-tech-sa/taac-j-agent': 'file:../J-TaaC/.tarballs/j-tech-sa-taac-j-agent.tgz'",
       "  '@hono/node-server': '2.1.6'",
+      "  '@standard-schema/spec': '1.1.0'",
+      "  '@tanstack/form-core': '1.33.6'",
+      "  '@tanstack/store': '0.11.3'",
+      "  'hono': '4.13.23'",
       "  'pkce-challenge': '5.0.1'",
+      "  'zod': '4.6.7'",
       '',
     ].join('\n');
     fs.writeFileSync(path.join(consumerRepo, 'pnpm-workspace.yaml'), workspaceYaml, 'utf8');
@@ -845,7 +850,7 @@ export function verifyBrowserSafeExports() {
         '@j-tech-sa/taac-http': 'file:../../../J-TaaC/.tarballs/j-tech-sa-taac-http.tgz',
         '@j-tech-sa/taac-mcp': 'file:../../../J-TaaC/.tarballs/j-tech-sa-taac-mcp.tgz',
         '@j-tech-sa/taac-j-agent': 'file:../../../J-TaaC/.tarballs/j-tech-sa-taac-j-agent.tgz',
-        hono: '4.13.17',
+        hono: '4.13.23',
         zod: '4.6.7',
       },
     };
@@ -1134,10 +1139,10 @@ console.log(
     fs.writeFileSync(path.join(hostDir, 'smoke.mjs'), smokeRunnerMjs, 'utf8');
 
     // Run `pnpm install --offline --ignore-scripts` inside the isolated temp workspace
-    const runConsumerPnpmInstall = (offlineFlag: '--offline' | '--prefer-offline'): void => {
+    const runConsumerPnpmInstall = (): void => {
       execFileSync(
         'pnpm',
-        ['install', offlineFlag, '--ignore-scripts', '--store-dir', pnpmStoreDir],
+        ['install', '--offline', '--ignore-scripts', '--store-dir', pnpmStoreDir],
         {
           cwd: consumerRepo,
           encoding: 'utf8',
@@ -1148,21 +1153,13 @@ console.log(
     };
     const tInst0 = performance.now();
     try {
-      runConsumerPnpmInstall('--offline');
+      runConsumerPnpmInstall();
     } catch (err: unknown) {
       const execErr = err as { message?: string; stdout?: unknown; stderr?: unknown };
       const combined = [execErr?.message, execErr?.stdout, execErr?.stderr]
         .map((v) => (v == null ? '' : String(v)))
         .join('\n');
-      const isFreshCiOfflineMetaGap =
-        process.env.CI === 'true' &&
-        /ERR_PNPM_NO_OFFLINE_META|ERR_PNPM_FETCH_404|offline/i.test(combined);
-      if (!isFreshCiOfflineMetaGap) {
-        throw new Error(`Consumer pnpm install --offline failed:\n${combined}`);
-      }
-      // Fresh CI caches from --frozen-lockfile lack unlocked npm packuments for third-party deps;
-      // @j-tech-sa/taac* packages stay pinned to local file:../J-TaaC/.tarballs/*.tgz (asserted below).
-      runConsumerPnpmInstall('--prefer-offline');
+      throw new Error(`Consumer pnpm install --offline failed:\n${combined}`);
     }
     const pnpmInstallDurationMs = Number((performance.now() - tInst0).toFixed(2));
 

@@ -28,6 +28,24 @@
 
 > **خط الأساس المعتمد:** **`v0.5.0`** · اجتياز **`949`** اختباراً (`924 / 924` للحزم + `25 / 26` للمعايير مع تخطٍ اختياري واحد وصفر إخفاقات عبر **`307`** مجموعة) · اجتياز **`12 / 12`** بوابة إطلاق (`0` معلّق) · اعتماد وقت تشغيل صفري على `J-Agent` · خروج شبكي افتراضي **`0.0 B`** · [`https://github.com/J-Tech-sa/J-TaaC`](https://github.com/J-Tech-sa/J-TaaC)
 
+---
+
+## المحتويات
+
+- [التثبيت](#التثبيت)
+- [لماذا J-TaaC؟](#لماذا-j-taac)
+- [تجربة فورية خلال 30 ثانية](#تجربة-فورية-خلال-30-ثانية)
+- [إعداد J-TaaC عبر وكيلك الذكي](#إعداد-j-taac-عبر-وكيلك-الذكي)
+- [البدء السريع](#البدء-السريع)
+  - [1. عرّف أداتك القابلة للتراجع مرة واحدة (@j-tech-sa/taac)](#1-عرّف-أداتك-القابلة-للتراجع-مرة-واحدة-j-tech-sataac)
+  - [2. التشغيل عبر جميع الواجهات الخمس دون تكرار](#2-التشغيل-عبر-جميع-الواجهات-الخمس-دون-تكرار)
+- [الحزم والوثائق](#الحزم-والوثائق)
+- [ملخص النتائج المعيارية](#ملخص-النتائج-المعيارية)
+- [منظومة J-Tech مفتوحة المصدر](#منظومة-j-tech-مفتوحة-المصدر)
+- [الأمن والحوكمة والترخيص](#الأمن-والحوكمة-والترخيص)
+
+---
+
 ## التثبيت
 
 ثبّت النواة الأساسية (`Node.js >= 22` لمسار `@j-tech-sa/taac/node`):
@@ -72,7 +90,7 @@ npm install @j-tech-sa/taac
 <div dir="ltr">
 
 ```bash
-pnpm install && PORT=4090 pnpm --filter @j-tech-sa/example-zatca-invoice-slice start
+pnpm install --frozen-lockfile --ignore-scripts && PORT=4090 pnpm --filter @j-tech-sa/example-zatca-invoice-slice start
 ```
 
 </div>
@@ -233,7 +251,7 @@ export const runtime = createRuntime({
 | **`@j-tech-sa/taac-j-agent`** | جسر `Mode 0660 UDS` الموقّع (`RFC 8785 JCS` + `HMAC-SHA256`) وتوجيه `128D MRL + BM25` | `225 / 225` (`53` مجموعة) | [`packages/adapter-j-agent/README.md`](packages/adapter-j-agent/README.md) |
 | **`examples/zatca-invoice-slice`** | تطبيق مرجعي متكامل لفوترة `ZATCA Phase-2 Tags 1..9` و**PDPL Article 29** | `118 / 118` (`30` مجموعة) | [`examples/zatca-invoice-slice/README.md`](examples/zatca-invoice-slice/README.md) |
 
-**الأدلة التشغيلية والمعايير:** [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) · [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) · [`benchmarks/README.md`](benchmarks/README.md) · [`AGENTS.md`](AGENTS.md)
+**الأدلة المعمارية والتشغيلية والمعايير:** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) · [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md) · [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) · [`benchmarks/README.md`](benchmarks/README.md) · [`AGENTS.md`](AGENTS.md)
 
 ---
 

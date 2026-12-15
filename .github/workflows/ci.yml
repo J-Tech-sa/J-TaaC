@@ -32,7 +32,7 @@ jobs:
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
-          version: 11
+          version: 11.9.0
 
       - name: Setup Node.js ${{ matrix.node-version }}
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -84,7 +84,7 @@ jobs:
             Object.entries(manifest.externalPnpmConfig.rootPackageJson.dependencies).map(([k, v]) => [k, rewrite(v)])
           );
           const devDeps = {
-            '@types/node': '22.20.7',
+            '@types/node': '22.20.8',
             '@types/react': '19.3.3',
             '@types/react-dom': '19.3.0',
             react: '19.3.1',
@@ -195,9 +195,7 @@ jobs:
           );
           EOF
           STORE_DIR="$(pnpm store path)"
-          if ! pnpm --dir "$TMP_DIR" install --offline --ignore-scripts --store-dir "$STORE_DIR"; then
-            pnpm --dir "$TMP_DIR" install --prefer-offline --ignore-scripts --store-dir "$STORE_DIR"
-          fi
+          pnpm --dir "$TMP_DIR" install --offline --ignore-scripts --store-dir "$STORE_DIR"
           TMP_DIR="$TMP_DIR" node --input-type=module - <<'EOF'
           import fs from 'node:fs';
           import path from 'node:path';

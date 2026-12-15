@@ -1,6 +1,18 @@
 # `J-TaaC` Production Deployment, Scaling & Hardening Guide
 
-Operational guide for deploying **`J-TaaC` (`v0.5.0`)** across Node.js `>= 22`, Next.js, Hono, MCP, and on-premises `J-Agent` Unix Domain Socket topologies with `0.0 B` raw PII leakage and `0.0 B` unintended WAN egress. See also [`README.md`](../README.md), [`SECURITY.md`](../SECURITY.md), [`AGENTS.md`](../AGENTS.md), and [`CHANGELOG.md`](../CHANGELOG.md).
+Operational guide for deploying **`J-TaaC` (`v0.5.0`)** across Node.js `>= 22`, Next.js, Hono, MCP, and on-premises `J-Agent` Unix Domain Socket topologies with `0.0 B` raw PII leakage and `0.0 B` unintended WAN egress. See also [`docs/ARCHITECTURE.md`](./ARCHITECTURE.md), [`docs/TROUBLESHOOTING.md`](./TROUBLESHOOTING.md), [`docs/BENCHMARKS.md`](./BENCHMARKS.md), [`README.md`](../README.md), [`SECURITY.md`](../SECURITY.md), [`AGENTS.md`](../AGENTS.md), and [`CHANGELOG.md`](../CHANGELOG.md).
+
+---
+
+## Contents
+
+- [1. Built-In Security Guarantees](#1-built-in-security-guarantees)
+- [2. Hono cors(), Rate Limiting & TLS Reverse-Proxy contextFactory](#2-hono-cors-rate-limiting--tls-reverse-proxy-contextfactory)
+- [3. Horizontally Scaled PiiVaultStorePort & Distributed UndoLedger Locks](#3-horizontally-scaled-piivaultstoreport--distributed-undoledger-locks)
+- [4. Offline Tarball Consumption (pnpm-workspace.yaml overrides)](#4-offline-tarball-consumption-pnpm-workspaceyaml-overrides)
+- [5. Browser vs. Node Boundary, State Hashing & Host CSS Inheritance](#5-browser-vs-node-boundary-state-hashing--host-css-inheritance)
+- [6. Troubleshooting Common Error Codes](#6-troubleshooting-common-error-codes)
+- [7. Semantic Versioning & Upgrade Policy](#7-semantic-versioning--upgrade-policy)
 
 ---
 
@@ -216,6 +228,8 @@ export function createClusterRuntime<TTools>(
 ---
 
 ## 6. Troubleshooting Common Error Codes
+
+For the complete `23`-code `TAAC_ERROR_CODES` matrix, HTTP/Proxy/MCP/UDS transport diagnostics, strict-CSP UI setup, `--jd-*` CSS variable inheritance, and offline tarball/Node `>= 22` notes, see [`docs/TROUBLESHOOTING.md`](./TROUBLESHOOTING.md).
 
 | Error Code / Symptom | Cause | Resolution |
 | :--- | :--- | :--- |

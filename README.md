@@ -65,7 +65,7 @@ npm install @j-tech-sa/taac
 ### 30-Second Local Demo (examples/zatca-invoice-slice)
 
 ```bash
-pnpm install && PORT=4090 pnpm --filter @j-tech-sa/example-zatca-invoice-slice start
+pnpm install --frozen-lockfile --ignore-scripts && PORT=4090 pnpm --filter @j-tech-sa/example-zatca-invoice-slice start
 ```
 
 Starts an ephemeral local ZATCA Phase-2 Tags `1..9` invoice server exposing `/ui` (interactive `70/20/10` dashboard), `/taac` (REST), `/taac/openapi.json` (OpenAPI 3.1.0), and `/taac/catalog` (2-tier progressive catalog).
@@ -285,7 +285,7 @@ await resident.start();
 | **`@j-tech-sa/taac-j-agent`** | Mode `0660` UDS `ResidentServer` / `ResidentClient`, `RFC 8785` JCS + `HMAC-SHA256`, `ToolRouterPort`, Clean Eject | `225 / 225` (`53` suites) | [`packages/adapter-j-agent/README.md`](packages/adapter-j-agent/README.md) |
 | **`examples/zatca-invoice-slice`** | Complete Saudi ZATCA Phase-2 Tags `1..9` TLV + PDPL Article 29 reference app across REST, MCP, `/ui`, & UDS | `118 / 118` (`30` suites) | [`examples/zatca-invoice-slice/README.md`](examples/zatca-invoice-slice/README.md) |
 
-**Operational & Verification Guides:** [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) (Hono CORS/rate limits, Redis cluster `PiiVaultStorePort` & `UndoLedger`, offline `.tarballs/`, troubleshooting, SemVer) · [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) · [`benchmarks/README.md`](benchmarks/README.md) · [`AGENTS.md`](AGENTS.md)
+**Operational, Architecture & Verification Guides:** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) (5-surface compiler pipeline, browser/Node boundary, `PiiSessionVault`, `SqliteWalUndoLedger` CAS, Mode `0660` UDS & trust boundaries) · [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) (Hono CORS/rate limits, Redis cluster `PiiVaultStorePort` & `UndoLedger`, offline `.tarballs/`, SemVer) · [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md) (all `23` core `TAAC_ERROR_CODES`, transport/proxy/MCP/UDS diagnostics, strict-CSP UI, `--jd-*` CSS & RTL, `pnpm` overrides) · [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) · [`benchmarks/README.md`](benchmarks/README.md) · [`AGENTS.md`](AGENTS.md)
 
 ---
 
