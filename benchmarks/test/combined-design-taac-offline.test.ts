@@ -83,6 +83,7 @@ describe('Combined 9-Tarball Offline Composition (J-TaaC + J-Design)', () => {
         'packageImportMethod: clone-or-copy',
         'verifyDepsBeforeRun: false',
         'blockExoticSubdeps: true',
+        'minimumReleaseAge: 0',
         '',
         'overrides:',
         '  "@j-tech/design": "file:./tarballs/j-tech-design.tgz"',

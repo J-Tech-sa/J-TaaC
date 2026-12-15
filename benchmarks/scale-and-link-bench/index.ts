@@ -675,6 +675,7 @@ async function runPartBExternalConsumerSmoke(): Promise<ExternalConsumerSmokeRes
       'packageImportMethod: clone-or-copy',
       'verifyDepsBeforeRun: false',
       'blockExoticSubdeps: true',
+      'minimumReleaseAge: 0',
       '',
       'overrides:',
       "  '@j-tech-sa/taac': 'file:../J-TaaC/.tarballs/j-tech-sa-taac.tgz'",

@@ -90,7 +90,7 @@ npm install @j-tech-sa/taac
 <div dir="ltr">
 
 ```bash
-pnpm install --frozen-lockfile --ignore-scripts && PORT=4090 pnpm --filter @j-tech-sa/example-zatca-invoice-slice start
+pnpm install --frozen-lockfile --ignore-scripts && pnpm build && PORT=4090 pnpm --filter @j-tech-sa/example-zatca-invoice-slice start
 ```
 
 </div>

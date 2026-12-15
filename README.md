@@ -65,7 +65,7 @@ npm install @j-tech-sa/taac
 ### 30-Second Local Demo (examples/zatca-invoice-slice)
 
 ```bash
-pnpm install --frozen-lockfile --ignore-scripts && PORT=4090 pnpm --filter @j-tech-sa/example-zatca-invoice-slice start
+pnpm install --frozen-lockfile --ignore-scripts && pnpm build && PORT=4090 pnpm --filter @j-tech-sa/example-zatca-invoice-slice start
 ```
 
 Starts an ephemeral local ZATCA Phase-2 Tags `1..9` invoice server exposing `/ui` (interactive `70/20/10` dashboard), `/taac` (REST), `/taac/openapi.json` (OpenAPI 3.1.0), and `/taac/catalog` (2-tier progressive catalog).
@@ -242,8 +242,10 @@ import { runtime, type BillingToolMap } from './tools.js';
 
 export const httpApp = createHttpAdapter(runtime, {
   basePath: '/api/taac',
+  // Replace verifySession() with your server-verified JWT/session resolver returning { tenantId, callerId, callerRole, recipient }
   contextFactory: async (c) => verifySession(c.req.raw), // Server-verified caller claims + recipient: 'human'
 });
+// Defaults to basePath '/taac' (matches the '/api/taac' suffix; pass { basePath: '' } if baseUrl uses a different prefix)
 const client = createTaacClient<BillingToolMap>('/api/taac');
 ```
 

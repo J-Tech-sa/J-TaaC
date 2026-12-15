@@ -315,6 +315,7 @@ function runCleanRoomConsumerTypecheck() {
       '  - "."',
       'nodeLinker: isolated',
       'blockExoticSubdeps: true',
+      'minimumReleaseAge: 0',
       'overrides:',
       ...Object.entries({
         ...tarballOverrides,

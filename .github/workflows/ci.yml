@@ -75,6 +75,7 @@ jobs:
             '  - "."',
             `nodeLinker: ${extCfg.nodeLinker}`,
             `blockExoticSubdeps: ${extCfg.blockExoticSubdeps}`,
+            'minimumReleaseAge: 0',
             'overrides:',
             ...overrideLines,
             '',
