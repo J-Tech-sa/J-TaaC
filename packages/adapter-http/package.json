@@ -40,7 +40,7 @@
   },
   "dependencies": {
     "@j-tech-sa/taac": "workspace:*",
-    "hono": "^4.13.23"
+    "hono": "^5.0.1"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
