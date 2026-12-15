@@ -1,6 +1,17 @@
 # `J-TaaC` Benchmarks & Reproducibility
 
-> **Evidence Policy:** CPU shootout figures use deterministic heuristic estimates (`~chars/4 est.` via `estimateTokenCount()`), while live local `12B` and paired full-stack runs report actual tokenizer and runtime metrics recorded in [`benchmarks/results/`](../benchmarks/results/stage2-live-12b-summary.json). All local `12B` benchmarks run with **`0.0 B` WAN egress** and **`$0.00` cloud API spend**. See also [`benchmarks/README.md`](../benchmarks/README.md) and [`README.md`](../README.md).
+> **Evidence Policy:** CPU shootout figures use deterministic heuristic estimates (`~chars/4 est.` via `estimateTokenCount()`), while live local `12B` and paired full-stack runs report actual tokenizer and runtime metrics recorded in [`benchmarks/results/`](../benchmarks/results/stage2-live-12b-summary.json). All local `12B` benchmarks run with **`0.0 B` WAN egress** and **`$0.00` cloud API spend**. See also [`docs/ARCHITECTURE.md`](./ARCHITECTURE.md), [`docs/DEPLOYMENT.md`](./DEPLOYMENT.md), [`docs/TROUBLESHOOTING.md`](./TROUBLESHOOTING.md), [`benchmarks/README.md`](../benchmarks/README.md), and [`README.md`](../README.md).
+
+---
+
+## Contents
+
+- [1. World SDK Head-to-Head (50 Enterprise Tools + TAU-01..05)](#1-world-sdk-head-to-head-50-enterprise-tools--tau-0105)
+- [2. Adversarial τ-Bench Stateful Scenario Matrix (TAU-01..05)](#2-adversarial-τ-bench-stateful-scenario-matrix-tau-0105)
+- [3. Live B1: J-Star 12B (google/gemma-4-12b-it) Empirical Results](#3-live-b1-j-star-12b-googlegemma-4-12b-it-empirical-results)
+- [4. Paired Full-Stack Benchmark (N = 4, 16 Runs — Frozen v0.3.0 Receipt)](#4-paired-full-stack-benchmark-n--4-16-runs--frozen-v030-receipt)
+- [5. Methodology & Transparency Disclosures](#5-methodology--transparency-disclosures)
+- [6. Reproducing Benchmarks Locally](#6-reproducing-benchmarks-locally)
 
 ---
 

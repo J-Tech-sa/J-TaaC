@@ -252,6 +252,16 @@ const workspaceSubpackageDependencies = Object.fromEntries(
 );
 const totalSizeBytes = manifestPackages.reduce((sum, p) => sum + p.sizeBytes, 0);
 
+const EXTERNAL_OFFLINE_THIRD_PARTY_OVERRIDES = {
+  '@hono/node-server': '2.1.6',
+  '@standard-schema/spec': '1.1.0',
+  '@tanstack/form-core': '1.33.6',
+  '@tanstack/store': '0.11.3',
+  hono: '4.13.23',
+  'pkce-challenge': '5.0.1',
+  zod: '4.6.7',
+};
+
 const manifest = {
   schemaVersion: 1,
   generator: 'scripts/pack-release.mjs',
@@ -266,8 +276,7 @@ const manifest = {
       blockExoticSubdeps: true,
       overrides: {
         ...siblingRootDependencies,
-        '@hono/node-server': '2.1.6',
-        'pkce-challenge': '5.0.1',
+        ...EXTERNAL_OFFLINE_THIRD_PARTY_OVERRIDES,
       },
     },
     rootPackageJson: {
@@ -309,8 +318,7 @@ function runCleanRoomConsumerTypecheck() {
       'overrides:',
       ...Object.entries({
         ...tarballOverrides,
-        '@hono/node-server': '2.1.6',
-        'pkce-challenge': '5.0.1',
+        ...EXTERNAL_OFFLINE_THIRD_PARTY_OVERRIDES,
       }).map(([k, v]) => `  "${k}": "${v}"`),
       '',
     ].join('\n');
@@ -323,7 +331,7 @@ function runCleanRoomConsumerTypecheck() {
       type: 'module',
       dependencies: tarballOverrides,
       devDependencies: {
-        '@types/node': '22.20.7',
+        '@types/node': '22.20.8',
         '@types/react': '19.3.3',
         '@types/react-dom': '19.3.0',
         react: '19.3.1',
@@ -338,19 +346,11 @@ function runCleanRoomConsumerTypecheck() {
     );
 
     const storeDir = execFileSync('pnpm', ['store', 'path'], { cwd: ROOT, encoding: 'utf8' }).trim();
-    try {
-      execFileSync(
-        'pnpm',
-        ['--dir', tmpDir, 'install', '--offline', '--ignore-scripts', '--store-dir', storeDir],
-        { stdio: 'pipe' }
-      );
-    } catch {
-      execFileSync(
-        'pnpm',
-        ['--dir', tmpDir, 'install', '--prefer-offline', '--ignore-scripts', '--store-dir', storeDir],
-        { stdio: 'inherit' }
-      );
-    }
+    execFileSync(
+      'pnpm',
+      ['--dir', tmpDir, 'install', '--offline', '--ignore-scripts', '--store-dir', storeDir],
+      { stdio: 'pipe' }
+    );
 
     fs.writeFileSync(
       path.join(tmpDir, 'tsconfig.json'),

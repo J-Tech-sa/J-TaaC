@@ -95,7 +95,12 @@ describe('Combined 9-Tarball Offline Composition (J-TaaC + J-Design)', () => {
         '  "@j-tech-sa/taac-mcp": "file:./tarballs/j-tech-sa-taac-mcp.tgz"',
         '  "@j-tech-sa/taac-ui": "file:./tarballs/j-tech-sa-taac-ui.tgz"',
         '  "@hono/node-server": "2.1.6"',
+        '  "@standard-schema/spec": "1.1.0"',
+        '  "@tanstack/form-core": "1.33.6"',
+        '  "@tanstack/store": "0.11.3"',
+        '  "hono": "4.13.23"',
         '  "pkce-challenge": "5.0.1"',
+        '  "zod": "4.6.7"',
         '',
       ].join('\n');
       fs.writeFileSync(path.join(tempRoot, 'pnpm-workspace.yaml'), workspaceYaml, 'utf8');
@@ -116,7 +121,7 @@ describe('Combined 9-Tarball Offline Composition (J-TaaC + J-Design)', () => {
           '@j-tech-sa/taac-j-agent': 'file:./tarballs/j-tech-sa-taac-j-agent.tgz',
           '@j-tech-sa/taac-mcp': 'file:./tarballs/j-tech-sa-taac-mcp.tgz',
           '@j-tech-sa/taac-ui': 'file:./tarballs/j-tech-sa-taac-ui.tgz',
-          '@types/node': '22.20.7',
+          '@types/node': '22.20.8',
           '@types/react': '19.3.3',
           '@types/react-dom': '19.3.0',
           'happy-dom': '21.0.4',

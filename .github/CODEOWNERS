@@ -1,10 +1,10 @@
 # Default ownership across the J-TaaC repository
-* @J-Tech-sa/j-taac-maintainers
+* @AbdullahJevent
 
 # Security policy, CI/CD workflows, core policy/vault, UDS adapter, and constitutional gates
-/SECURITY.md @J-Tech-sa/j-taac-maintainers @J-Tech-sa/security
-/.github/ @J-Tech-sa/j-taac-maintainers @J-Tech-sa/security
-/packages/core/src/policy/ @J-Tech-sa/j-taac-maintainers @J-Tech-sa/security
-/packages/adapter-j-agent/ @J-Tech-sa/j-taac-maintainers @J-Tech-sa/security
-/scripts/verify-gates.mjs @J-Tech-sa/j-taac-maintainers @J-Tech-sa/security
-/scripts/pack-release.mjs @J-Tech-sa/j-taac-maintainers @J-Tech-sa/security
+/SECURITY.md @AbdullahJevent
+/.github/ @AbdullahJevent
+/packages/core/src/policy/ @AbdullahJevent
+/packages/adapter-j-agent/ @AbdullahJevent
+/scripts/verify-gates.mjs @AbdullahJevent
+/scripts/pack-release.mjs @AbdullahJevent
