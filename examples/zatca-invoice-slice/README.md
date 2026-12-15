@@ -37,10 +37,10 @@ Customer fields (`name`, `nationalId`, `iban`, `phone`, `email`) and invoice `cu
 
 ## 4. Running the Unified Server
 
-Start the unified multi-surface server (`REST/OpenAPI`, `MCP`, and `/ui` dashboard) on an ephemeral loopback port:
+From the repository root on a fresh clone, install dependencies and build workspace packages (`pnpm install --frozen-lockfile --ignore-scripts && pnpm build`), then start the unified multi-surface server (`REST/OpenAPI`, `MCP`, and `/ui` dashboard) on an ephemeral loopback port:
 
 ```bash
-pnpm --filter @j-tech-sa/example-zatca-invoice-slice start
+pnpm install --frozen-lockfile --ignore-scripts && pnpm build && pnpm --filter @j-tech-sa/example-zatca-invoice-slice start
 ```
 
 Optional environment variables:
