@@ -37,7 +37,7 @@
     "@j-tech-sa/taac": "workspace:*"
   },
   "devDependencies": {
-    "@types/node": "^22.20.7",
+    "@types/node": "^22.20.8",
     "typescript": "^5.9.0",
     "zod": "^4.0.0"
   },
