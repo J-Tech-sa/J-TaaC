@@ -499,7 +499,7 @@ describe('Stage 4.1 Wave 4 UI Hardening (JTAC-27, 28, 29, 40, 61, 62)', () => {
   it('JTAC-28: guarantees WCAG 2.1 AA contrast across all 4 theme presets and valid ARIA wiring across React & Solid', async () => {
     for (const [id, t] of Object.entries(PRESET_THEMES)) {
       const bgs = [t.colors.neutralVoidDark, t.colors.neutralDeepVoid, t.colors.slateSurface];
-      if (id === 'jtech') bgs.push('#131B2E');
+      if (id === 'jtech') bgs.push('#111111');
 
       const textFgKeys = [
         'slateTextPrimary',
@@ -529,7 +529,7 @@ describe('Stage 4.1 Wave 4 UI Hardening (JTAC-27, 28, 29, 40, 61, 62)', () => {
         );
       }
 
-      const cardBg = id === 'jtech' ? '#131B2E' : t.colors.slateSurface;
+      const cardBg = id === 'jtech' ? '#111111' : t.colors.slateSurface;
       for (const level of ['low', 'medium', 'high', 'critical'] as const) {
         const b = t.riskBadges[level];
         const parsedBg = parseColor(b.background);
@@ -543,11 +543,11 @@ describe('Stage 4.1 Wave 4 UI Hardening (JTAC-27, 28, 29, 40, 61, 62)', () => {
       }
     }
 
-    assert.ok(JTECH_CSS_VARS.includes('--taac-border: #64748B;'));
-    assert.ok(JTECH_CSS_VARS.includes('--taac-border-hover: #7E90A4;'));
-    assert.ok(JTECH_CSS_VARS.includes('--taac-status-success: #46B890;'));
-    assert.ok(JTECH_CSS_VARS.includes('--taac-status-error: #F47070;'));
-    assert.ok(JTECH_CSS_VARS.includes('--taac-status-info: #22A7E0;'));
+    assert.ok(JTECH_CSS_VARS.includes('--jt-border: #1F1F1F;'));
+    assert.ok(JTECH_CSS_VARS.includes('--jt-border-strong: #2C2C2C;'));
+    assert.ok(JTECH_CSS_VARS.includes('--taac-status-success: #30A46C;'));
+    assert.ok(JTECH_CSS_VARS.includes('--taac-status-error: #E5484D;'));
+    assert.ok(JTECH_CSS_VARS.includes('--taac-status-info: #09C4FD;'));
 
     // ARIA wiring: array/object labels, descriptions, blob aria-describedby + aria-invalid, Solid Input/Select slot aria-invalid
     const ariaTool = defineTool({

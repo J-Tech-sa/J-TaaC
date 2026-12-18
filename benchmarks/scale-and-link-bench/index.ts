@@ -825,8 +825,8 @@ export function verifyBrowserSafeExports() {
     PRESET_THEMES.neutral === NEUTRAL_THEME &&
     PRESET_THEMES.jtech === JTECH_THEME &&
     NEUTRAL_THEME.colors.neutralVoidDark === '#F8FAFC' &&
-    toTaacThemeCssVars().includes('var(--jd-bg, #F8FAFC)') &&
-    JTECH_THEME.colors.neutralVoidDark === '#05070D';
+    toTaacThemeCssVars().includes('var(--jt-bg, var(--jd-bg, #F8FAFC))') &&
+    JTECH_THEME.colors.neutralVoidDark === '#000000';
   return {
     formFieldsCount: formDesc.fields.length,
     compactEntry: compact,

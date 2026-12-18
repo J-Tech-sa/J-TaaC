@@ -84,6 +84,7 @@ export type {
   JTechTheme,
   JTechLightTheme,
   TaacComponentStyleTokens,
+  TaacUiStylesheetOptions,
 } from '../theme.ts';
 export {
   maskPii,

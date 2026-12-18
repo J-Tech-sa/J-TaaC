@@ -608,6 +608,24 @@ export function DryRunDiffCard<
                   style={isClasses ? undefined : { display: 'flex', alignItems: 'center', gap: '8px' }}
                 >
                   <span
+                    aria-hidden="true"
+                    className="taac-diff-change-dot"
+                    data-taac-part="diff-change-dot"
+                    data-taac-change={change.changeType}
+                    style={
+                      isClasses
+                        ? undefined
+                        : {
+                            display: 'inline-block',
+                            width: '6px',
+                            height: '6px',
+                            borderRadius: '9999px',
+                            flexShrink: 0,
+                            backgroundColor: changeTypeColor(change.changeType),
+                          }
+                    }
+                  />
+                  <span
                     className="taac-diff-change-field"
                     style={isClasses ? undefined : { fontWeight: 600, color: tok.textPrimary }}
                   >
@@ -746,7 +764,7 @@ export function DryRunDiffCard<
                 : {
                     flex: '1',
                     padding: '12px 16px',
-                    minHeight: tok.targetMin,
+                    minHeight: tok.ctlH,
                     background: 'transparent',
                     color: tok.textSecondary,
                     border: `1px solid ${tok.border}`,
@@ -801,9 +819,9 @@ export function DryRunDiffCard<
                 : {
                     flex: '2',
                     padding: '12px 20px',
-                    minHeight: tok.targetMin,
-                    background: tok.accent,
-                    color: tok.accentFg,
+                    minHeight: tok.ctlH,
+                    background: tok.ctaBg,
+                    color: tok.ctaInk,
                     border: 'none',
                     borderRadius: '6px',
                     fontSize: '14px',

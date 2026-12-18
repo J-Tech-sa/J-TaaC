@@ -7,7 +7,7 @@
  * Renders an auto-generated, validated human input form for any J-TaaC tool,
  * including structured repeating array rows, nested object groups, declarative
  * `lookupToolId` async selects, zero-Base64 `BlobUploadPort` (`blob:sha256:`),
- * and zero-coupling `components` slot overrides (`J-Design`).
+ * and zero-coupling `components` slot overrides.
  *
  * 100% browser-bundler-safe. Zero node:* imports.
  */
@@ -181,7 +181,7 @@ export function ToolActionForm<
 
   const secondaryBtnStyle: React.CSSProperties = {
     padding: '8px 14px',
-    minHeight: tok.targetMin,
+    minHeight: tok.ctlH,
     background: tok.bgSubtle,
     color: tok.textPrimary,
     border: `1px solid ${tok.border}`,
@@ -320,13 +320,13 @@ export function ToolActionForm<
     const inputBaseStyle: React.CSSProperties = {
       width: '100%',
       padding: '10px 12px',
-      background: tok.bgSubtle,
+      background: tok.inputBg,
       border: `1px solid ${hasError ? tok.statusError : tok.border}`,
       borderRadius: '6px',
       color: tok.textPrimary,
       fontFamily: isMono ? tok.fontMono : tok.fontUi,
       fontSize: '14px',
-      minHeight: tok.targetMin,
+      minHeight: tok.inputH,
       boxSizing: 'border-box',
       transition: 'border-color 0.15s ease',
       ...(bidiStyle as React.CSSProperties | undefined),
@@ -1379,9 +1379,9 @@ export function ToolActionForm<
   const primaryBtnStyle: React.CSSProperties = {
     width: '100%',
     padding: '12px 20px',
-    minHeight: tok.targetMin,
-    background: tok.accent,
-    color: tok.accentFg,
+    minHeight: tok.ctlH,
+    background: tok.ctaBg,
+    color: tok.ctaInk,
     border: 'none',
     borderRadius: '6px',
     fontSize: '14px',

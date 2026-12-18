@@ -401,7 +401,7 @@ export function ExecutionReceiptBar<
                       ? undefined
                       : {
                           padding: '8px 16px',
-                          minHeight: tok.targetMin,
+                          minHeight: tok.ctlH,
                           background: isUndone ? 'transparent' : tok.badgeErrorBg,
                           color: isUndone ? tok.textMuted : tok.statusError,
                           border: `1px solid ${isUndone ? tok.border : tok.statusError}`,
@@ -459,7 +459,7 @@ export function ExecutionReceiptBar<
                       ? undefined
                       : {
                           padding: '8px 16px',
-                          minHeight: tok.targetMin,
+                          minHeight: tok.ctlH,
                           background: 'transparent',
                           color: tok.textSecondary,
                           border: `1px solid ${tok.border}`,

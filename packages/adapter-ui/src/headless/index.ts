@@ -81,6 +81,7 @@ export type {
   JTechTheme,
   JTechLightTheme,
   TaacComponentStyleTokens,
+  TaacUiStylesheetOptions,
 } from '../theme.ts';
 
 // 3. Saudi PDPL Article 29 Human UI Masking Utilities

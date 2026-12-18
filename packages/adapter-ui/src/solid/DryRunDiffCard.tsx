@@ -266,12 +266,12 @@ export function DryRunDiffCard<
     const confirmDisabled = Boolean(props.disabled || isExecuting() || !canConfirm());
     return {
       flex: '2',
-      background: k.accent,
-      color: k.accentFg,
+      background: k.ctaBg,
+      color: k.ctaInk,
       border: 'none',
       'border-radius': '6px',
       padding: '12px 20px',
-      'min-height': 'var(--taac-target-min, 44px)',
+      'min-height': k.ctlH,
       'font-size': '14px',
       'font-weight': '700',
       cursor: confirmDisabled ? 'not-allowed' : 'pointer',
@@ -290,7 +290,7 @@ export function DryRunDiffCard<
       border: `1px solid ${k.border}`,
       'border-radius': '6px',
       padding: '12px 16px',
-      'min-height': 'var(--taac-target-min, 44px)',
+      'min-height': k.ctlH,
       'font-size': '14px',
       'font-weight': '600',
       cursor: props.disabled || isExecuting() ? 'not-allowed' : 'pointer',
@@ -538,6 +538,24 @@ export function DryRunDiffCard<
                         isClasses() ? undefined : { display: 'flex', 'align-items': 'center', gap: '8px' }
                       }
                     >
+                      <span
+                        aria-hidden="true"
+                        class="taac-diff-change-dot"
+                        data-taac-part="diff-change-dot"
+                        data-taac-change={change.changeType}
+                        style={() =>
+                          isClasses()
+                            ? undefined
+                            : {
+                                display: 'inline-block',
+                                width: '6px',
+                                height: '6px',
+                                'border-radius': '9999px',
+                                'flex-shrink': '0',
+                                'background-color': changeTypeColor(change.changeType),
+                              }
+                        }
+                      />
                       <span
                         class="taac-diff-change-field"
                         style={() =>

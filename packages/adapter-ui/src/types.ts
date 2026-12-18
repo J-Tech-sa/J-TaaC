@@ -130,6 +130,7 @@ export type {
   TaacPresetThemeId,
   JTechTheme,
   JTechLightTheme,
+  TaacUiStylesheetOptions,
 } from './theme.ts';
 export {
   toUiFormDescriptor,
@@ -146,7 +147,7 @@ export {
  */
 export type TaacStylingMode = 'inline' | 'classes';
 
-/** Zero-coupling component slot props for J-Design primitive overrides */
+/** Zero-coupling component slot props for custom input primitive overrides. */
 export interface TaacInputSlotProps {
   id: string;
   name: string;
@@ -232,7 +233,7 @@ export interface TaacCardSlotProps {
   style?: Record<string, unknown> | undefined;
 }
 
-/** Zero-coupling component slot map (`0` runtime dependency on `@j-tech/design`) */
+/** Zero-coupling component slot map (`0` runtime dependency on external design-system packages). */
 export interface TaacComponentSlots<TNode = any> {
   Input?: ((props: TaacInputSlotProps) => TNode) | undefined;
   Select?: ((props: TaacSelectSlotProps) => TNode) | undefined;

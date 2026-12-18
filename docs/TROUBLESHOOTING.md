@@ -1,6 +1,6 @@
 # `J-TaaC` Troubleshooting & Error Diagnostic Reference
 
-> **Release Baseline:** **`v0.5.0`** · Complete diagnostic reference for core `TAAC_ERROR_CODES`, HTTP/Proxy/MCP/UDS wire errors, strict-CSP class mode, `--jd-*` CSS variable inheritance, RTL styling, `pnpm` isolated overrides, and Node.js `>= 22` `node:sqlite`. See also [`docs/ARCHITECTURE.md`](./ARCHITECTURE.md), [`docs/DEPLOYMENT.md`](./DEPLOYMENT.md), [`docs/BENCHMARKS.md`](./BENCHMARKS.md), [`SECURITY.md`](../SECURITY.md), and [`README.md`](../README.md).
+> **Release Baseline:** **`v0.5.0`** · Complete diagnostic reference for core `TAAC_ERROR_CODES`, HTTP/Proxy/MCP/UDS wire errors, strict-CSP class mode, `--jt-*` / `--jd-*` CSS variable inheritance, RTL styling, `pnpm` isolated overrides, and Node.js `>= 22` `node:sqlite`. See also [`docs/ARCHITECTURE.md`](./ARCHITECTURE.md), [`docs/DEPLOYMENT.md`](./DEPLOYMENT.md), [`docs/BENCHMARKS.md`](./BENCHMARKS.md), [`SECURITY.md`](../SECURITY.md), and [`README.md`](../README.md).
 
 ---
 
@@ -9,7 +9,7 @@
 - [1. Core TAAC_ERROR_CODES Diagnostic Matrix (All 23 Codes)](#1-core-taac_error_codes-diagnostic-matrix-all-23-codes)
 - [2. HTTP, Proxy, MCP & UDS Transport Error Matrix](#2-http-proxy-mcp--uds-transport-error-matrix)
 - [3. Strict-CSP UI (stylingMode classes)](#3-strict-csp-ui-stylingmode-classes)
-- [4. Host --jd-* CSS Inheritance, NEUTRAL_THEME & RTL Isolation](#4-host---jd--css-inheritance-neutral_theme--rtl-isolation)
+- [4. Host --jt-* / --jd-* CSS Inheritance, NEUTRAL_THEME & RTL Isolation](#4-host---jt-----jd--css-inheritance-neutral_theme--rtl-isolation)
 - [5. Isolated pnpm v10/v11 Overrides, Offline Tarballs & Node 22 node:sqlite](#5-isolated-pnpm-v10v11-overrides-offline-tarballs--node-22-nodesqlite)
 
 ---
@@ -92,18 +92,18 @@ import { ToolActionFlow } from '@j-tech-sa/taac-ui/react'; // or '@j-tech-sa/taa
 ```
 
 2. **Serve the static `.taac-*` stylesheet:**
-   - Standalone apps: write or serve `toTaacUiStylesheet(theme)` (emits `:root` `--taac-*` variables + risk badge variables + `TAAC_UI_COMPONENT_CSS`) from a static `.css` asset route covered by `style-src 'self'`.
-   - Apps already defining `--jd-*` or `--taac-*` custom properties: call `toTaacUiStylesheet(undefined, { includeVars: false })` or import `TAAC_UI_COMPONENT_CSS` directly to avoid duplicate `:root` declarations.
-3. **Token Sanitization Guarantee:** `sanitizeCssTokenValue()` validates all color and font tokens before CSS serialization, falling back to `NEUTRAL_THEME` if any value contains `;`, `{`, `}`, `<`, `>`, `\`, `/*`, `*/`, `url(`, `expression(`, `image-set(`, `src(`, `@import`, `http:`/`https:`, unclosed quotes, or unbalanced parentheses.
+   - Standalone apps: write or serve `toTaacUiStylesheet(theme, { includeVars, layer })` (emits `:root` `--taac-*` variables + risk badge variables + `TAAC_UI_COMPONENT_CSS`, unlayered by default or wrapped in `@layer` when `layer` is `true` or a sanitized layer name) from a static `.css` asset route covered by `style-src 'self'`.
+   - Apps already defining `--jt-*`, `--jd-*`, or `--taac-*` custom properties: call `toTaacUiStylesheet(undefined, { includeVars: false, layer: 'jt.components' })` (or omit `layer` for unlayered mode) or import `TAAC_UI_COMPONENT_CSS` directly to avoid duplicate `:root` declarations.
+3. **Token Sanitization Guarantee:** `sanitizeCssTokenValue()` validates all color and font tokens before CSS serialization (while linear `theme.cssVars` bridge parsing accepts both `var(--jt-...)` and `var(--jd-...)` declarations), falling back to `NEUTRAL_THEME` if any value contains `;`, `{`, `}`, `<`, `>`, `\`, `/*`, `*/`, `url(`, `expression(`, `image-set(`, `src(`, `@import`, `http:`/`https:`, unclosed quotes, or unbalanced parentheses.
 
 ---
 
-## 4. Host `--jd-*` CSS Inheritance, `NEUTRAL_THEME` & RTL Isolation
+## 4. Host `--jt-*` / `--jd-*` CSS Inheritance, `NEUTRAL_THEME` & RTL Isolation
 
-- **Brand-Neutral Defaults (`PRESET_THEMES`):** `@j-tech-sa/taac-ui` ships brand-neutral `NEUTRAL_THEME` as `DEFAULT_TAAC_THEME` (WCAG AA contrast, offline system fonts, `0` external CDN requests) alongside `NEUTRAL_DARK_THEME` and opt-in `JTECH_THEME` / `JTECH_LIGHT_THEME` (`PRESET_THEMES = { neutral, 'neutral-dark', jtech, 'jtech-light' }`).
-- **Automatic `--jd-*` Host Variable Inheritance:** `toTaacThemeCssVars()` (`DEFAULT_TAAC_CSS_VARS`) and `resolveComponentStyleTokens()` emit `--taac-*` tokens backed by `var(--jd-*, <fallback>)` (`--jd-bg`, `--jd-bg-subtle`, `--jd-surface`, `--jd-surface-elevated`, `--jd-border`, `--jd-border-strong`, `--jd-text`, `--jd-text-secondary`, `--jd-text-muted`, `--jd-accent`, `--jd-accent-fg`, `--jd-accent-subtle`, `--jd-secondary`, `--jd-success`, `--jd-warning`, `--jd-danger`, `--jd-radius`, `--jd-target-min`, `--jd-font-sans`, `--jd-font-mono`).
-  - **Symptom:** *Host `--jd-*` theme changes are ignored by `<ToolActionFlow />`.*
-  - **Fix:** Omit the `theme` prop (or include `--jd-*` bridge variables in `theme.cssVars`). When `theme` is omitted (`explicitTheme === undefined`), `resolveComponentStyleTokens()` emits `var(--jd-*, var(--taac-*, <fallback>))` dynamically; passing an explicit static `theme` object pins `--taac-*` to that preset's literal colors.
+- **Brand-Neutral Defaults (`PRESET_THEMES`):** `@j-tech-sa/taac-ui` ships brand-neutral `NEUTRAL_THEME` as `DEFAULT_TAAC_THEME` (WCAG AA contrast, offline system fonts, `0` external CDN requests) alongside `NEUTRAL_DARK_THEME` and opt-in Carbon Black (`JTECH_THEME`) / Paper White (`JTECH_LIGHT_THEME`) presets (`PRESET_THEMES = { neutral, 'neutral-dark', jtech, 'jtech-light' }`, featuring monochrome primary CTAs, `#FFFFFF` light editable inputs, `1px` hairlines, `6px` semantic dots, and adaptive `30–32px` desktop / `>= 44x44 px` touch sizing).
+- **Automatic `--jt-*` -> `--jd-*` -> `--taac-*` Host Variable Inheritance:** `toTaacThemeCssVars()` (`DEFAULT_TAAC_CSS_VARS`) and `resolveComponentStyleTokens()` emit `--taac-*` tokens backed by `var(--jt-*, var(--jd-*, <fallback>))` (`--jt-bg`/`--jd-bg`, `--jt-surface`/`--jd-surface`, `--jt-surface-2`/`--jd-bg-subtle`, `--jt-active`/`--jd-surface-elevated`, `--jt-input-bg`/`--jd-surface-inset`, `--jt-border`/`--jd-border`, `--jt-border-strong`/`--jd-border-strong`, `--jt-ink`/`--jd-text`, `--jt-ink-2`/`--jd-text-secondary`, `--jt-ink-3`/`--jd-text-muted`, `--jt-cta-bg`/`--jd-cta-bg`, `--jt-cta-ink`/`--jd-cta-ink`, `--jt-brand`/`--jd-accent`, `--jt-brand-tint`/`--jd-accent-subtle`, `--jt-ok`/`--jd-success`, `--jt-warn`/`--jd-warning`, `--jt-crit`/`--jd-danger`, `--jt-ctl-h`/`--jt-input-h`/`--jd-target-min`, `--jt-font-sans`/`--jd-font-sans`, `--jt-font-ar`/`--jd-font-ar`, `--jt-font-mono`/`--jd-font-mono`).
+  - **Symptom:** *Host `--jt-*` or `--jd-*` theme changes are ignored by `<ToolActionFlow />`.*
+  - **Fix:** Omit the `theme` prop (or include `--jt-*` / `--jd-*` bridge variables in `theme.cssVars`). When `theme` is omitted (`explicitTheme === undefined`), `resolveComponentStyleTokens()` emits `var(--jt-*, var(--jd-*, var(--taac-*, <fallback>)))` dynamically; passing an explicit static `theme` object pins `--taac-*` to that preset's literal colors.
 - **Arabic RTL & Code/Token LTR Isolation:** Pass `locale="ar"` (or `dir="rtl"`). Built-in rules in `toTaacThemeCssVars()` and `TAAC_UI_COMPONENT_CSS` set `direction: rtl; text-align: start;`, reset Tailwind tracking utilities (`letter-spacing: normal`), and isolate `<pre>`, `<code>`, `.taac-diff-pre`, `.taac-mono`, and `[data-taac-mono="true"]` with `direction: ltr; unicode-bidi: isolate;` so JSON diffs, IBANs, `pii_ref:<16hex>` tokens, and error codes never reverse characters in Arabic UIs.
 
 ---
