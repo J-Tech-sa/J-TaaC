@@ -69,7 +69,11 @@ jobs:
           const manifest = JSON.parse(fs.readFileSync(path.join(repoRoot, '.tarballs', 'manifest.json'), 'utf8'));
           const extCfg = manifest.externalPnpmConfig.pnpmWorkspaceYaml;
           const rewrite = (val) => val.replace('../J-TaaC/.tarballs/', `${repoRoot}/.tarballs/`);
-          const overrideLines = Object.entries(extCfg.overrides).map(([k, v]) => `  "${k}": "${rewrite(v)}"`);
+          const mergedOverrides = {
+            ...(extCfg.offlineLockfileOverrides ?? {}),
+            ...extCfg.overrides,
+          };
+          const overrideLines = Object.entries(mergedOverrides).map(([k, v]) => `  "${k}": "${rewrite(v)}"`);
           const workspaceYaml = [
             'packages:',
             '  - "."',
