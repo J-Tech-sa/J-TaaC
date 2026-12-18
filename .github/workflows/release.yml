@@ -33,7 +33,6 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          registry-url: 'https://registry.npmjs.org'
 
       - name: Verify release tag matches workspace package versions
         run: |
@@ -80,4 +79,10 @@ jobs:
       - name: Publish packages with npm provenance
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: pnpm -r publish --provenance --access public --no-git-checks
+        run: |
+          set -euo pipefail
+          NPMRC="$(mktemp)"
+          trap 'rm -f "$NPMRC"' EXIT
+          chmod 600 "$NPMRC"
+          printf 'registry=https://registry.npmjs.org/\n//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}\n' > "$NPMRC"
+          NPM_CONFIG_USERCONFIG="$NPMRC" pnpm -r publish --provenance --access public --no-git-checks
