@@ -26,7 +26,7 @@
 
 <div dir="rtl">
 
-> **خط الأساس المعتمد:** **`v0.5.0`** · اجتياز **`949`** اختباراً (`924 / 924` للحزم + `25 / 26` للمعايير مع تخطٍ اختياري واحد وصفر إخفاقات عبر **`307`** مجموعة) · اجتياز **`12 / 12`** بوابة إطلاق (`0` معلّق) · اعتماد وقت تشغيل صفري على `J-Agent` · خروج شبكي افتراضي **`0.0 B`** · [`https://github.com/J-Tech-sa/J-TaaC`](https://github.com/J-Tech-sa/J-TaaC)
+> **خط الأساس المعتمد:** **`v0.6.0`** · اجتياز **`956`** اختباراً (`931 / 931` للحزم + `25 / 26` للمعايير مع تخطٍ اختياري واحد وصفر إخفاقات عبر **`308`** مجموعة) · اجتياز **`12 / 12`** بوابة إطلاق (`0` معلّق) · اعتماد وقت تشغيل صفري على `J-Agent` · خروج شبكي افتراضي **`0.0 B`** · [`https://github.com/J-Tech-sa/J-TaaC`](https://github.com/J-Tech-sa/J-TaaC)
 
 ---
 
@@ -73,7 +73,7 @@ npm install @j-tech-sa/taac
 
 تفرض تطبيقات الذكاء الاصطناعي الحديثة تكرار تعريف القدرة نفسها عبر 4–5 طبقات منفصلة (`Zod`، مسارات `REST`، مواصفات `OpenAPI`، مخططات `MCP` ضخمة تُرسل في كل دورة، ونماذج واجهة مستخدم مع كود حجب البيانات الشخصية والتراجع). يحوّل **`J-TaaC`** عقد `defineTool()` واحداً إلى **5 واجهات متزامنة** بسلامة مدمجة:
 
-| التحدي دون `J-TaaC` | ما يمنحه عقد `defineTool()` الواحد | النتيجة الموثّقة (`v0.5.0`) |
+| التحدي دون `J-TaaC` | ما يمنحه عقد `defineTool()` الواحد | النتيجة الموثّقة (`v0.6.0`) |
 | :--- | :--- | :--- |
 | **تضخّم استهلاك رموز `MCP` و`OpenAPI`** | **فهرس مضغوط من مستويين ومرتّب عربي/إنجليزي (`BM25`):** إرسال فهرس `<= 15` رمزاً للأداة (`< 250` رمزاً لـ `500+` أداة) وتحميل المخطط الكامل عند الاستدعاء فقط | **`607` رموز** لـ `50` أداة · وفر **`-87.18%`** أمام `MCP` و **`-93.29%`** أمام `OpenAPI` عبر `10` دورات |
 | **تكرار الكود وانحراف المخططات** | **مصدر واحد -> `5` واجهات واستدلال أنواع كامل:** واجهات `REST` + `OpenAPI 3.1.0` + `MCP` (`stdio` / `Streamable HTTP`) + واجهات `React 19` / `SolidJS 1.9` / `Headless` + مقبس `Mode 0660 UDS` | تقليص الأسطر **`-68.71%`** (`83.3` مقابل `266.1`) · نجاح **`7 / 7 (100%)`** مقابل `0 / 7` |
@@ -247,9 +247,9 @@ export const runtime = createRuntime({
 | **`@j-tech-sa/taac`** | النواة المتماثلة للمتصفح والخادم + `/node` لـ `SqliteWalUndoLedger` | `301 / 301` (`119` مجموعة) | [`packages/core/README.md`](packages/core/README.md) |
 | **`@j-tech-sa/taac-http`** | واجهات `Hono REST` + `OpenAPI 3.1.0` + `SSE/NDJSON` + حماية `SSRF` + عميل المتصفح `/client` | `104 / 104` (`48` مجموعة) | [`packages/adapter-http/README.md`](packages/adapter-http/README.md) |
 | **`@j-tech-sa/taac-mcp`** | محوّل `@modelcontextprotocol/sdk` عبر `stdio` و`Streamable HTTP` مع حماية `Host`/`Origin` | `96 / 96` (`31` مجموعة) | [`packages/adapter-mcp/README.md`](packages/adapter-mcp/README.md) |
-| **`@j-tech-sa/taac-ui`** | نواة حيادية للإطار + وضع `stylingMode: 'classes'` لـ `CSP` الصارم + مداخل `/react` و`/solid` و`/headless` | `80 / 80` (`17` مجموعة) | [`packages/adapter-ui/README.md`](packages/adapter-ui/README.md) |
+| **`@j-tech-sa/taac-ui`** | نواة حيادية للإطار + وضع `stylingMode: 'classes'` لـ `CSP` الصارم + مداخل `/react` و`/solid` و`/headless` | `86 / 86` (`18` مجموعة) | [`packages/adapter-ui/README.md`](packages/adapter-ui/README.md) |
 | **`@j-tech-sa/taac-j-agent`** | جسر `Mode 0660 UDS` الموقّع (`RFC 8785 JCS` + `HMAC-SHA256`) وتوجيه `128D MRL + BM25` | `225 / 225` (`53` مجموعة) | [`packages/adapter-j-agent/README.md`](packages/adapter-j-agent/README.md) |
-| **`examples/zatca-invoice-slice`** | تطبيق مرجعي متكامل لفوترة `ZATCA Phase-2 Tags 1..9` و**PDPL Article 29** | `118 / 118` (`30` مجموعة) | [`examples/zatca-invoice-slice/README.md`](examples/zatca-invoice-slice/README.md) |
+| **`examples/zatca-invoice-slice`** | تطبيق مرجعي متكامل لفوترة `ZATCA Phase-2 Tags 1..9` و**PDPL Article 29** | `119 / 119` (`30` مجموعة) | [`examples/zatca-invoice-slice/README.md`](examples/zatca-invoice-slice/README.md) |
 
 **الأدلة المعمارية والتشغيلية والمعايير:** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) · [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md) · [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) · [`benchmarks/README.md`](benchmarks/README.md) · [`AGENTS.md`](AGENTS.md)
 

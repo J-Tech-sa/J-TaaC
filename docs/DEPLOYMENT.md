@@ -1,6 +1,6 @@
 # `J-TaaC` Production Deployment, Scaling & Hardening Guide
 
-Operational guide for deploying **`J-TaaC` (`v0.5.0`)** across Node.js `>= 22`, Next.js, Hono, MCP, and on-premises `J-Agent` Unix Domain Socket topologies with `0.0 B` raw PII leakage and `0.0 B` unintended WAN egress. See also [`docs/ARCHITECTURE.md`](./ARCHITECTURE.md), [`docs/TROUBLESHOOTING.md`](./TROUBLESHOOTING.md), [`docs/BENCHMARKS.md`](./BENCHMARKS.md), [`README.md`](../README.md), [`SECURITY.md`](../SECURITY.md), [`AGENTS.md`](../AGENTS.md), and [`CHANGELOG.md`](../CHANGELOG.md).
+Operational guide for deploying **`J-TaaC` (`v0.6.0`)** across Node.js `>= 22`, Next.js, Hono, MCP, and on-premises `J-Agent` Unix Domain Socket topologies with `0.0 B` raw PII leakage and `0.0 B` unintended WAN egress. See also [`docs/ARCHITECTURE.md`](./ARCHITECTURE.md), [`docs/TROUBLESHOOTING.md`](./TROUBLESHOOTING.md), [`docs/BENCHMARKS.md`](./BENCHMARKS.md), [`README.md`](../README.md), [`SECURITY.md`](../SECURITY.md), [`AGENTS.md`](../AGENTS.md), and [`CHANGELOG.md`](../CHANGELOG.md).
 
 ---
 
@@ -213,7 +213,7 @@ export function createClusterRuntime<TTools>(
 
 ## 4. Offline Tarball Consumption (`pnpm-workspace.yaml` `overrides`)
 
-- **Air-Gapped `.tarballs/` Bundles:** Run `pnpm pack:release` to emit self-contained `dist/`-only archives into `.tarballs/` (`5 / 5` tarballs totaling `375,550 B` with `0` `.map` files + `manifest.json`, with all `workspace:*` specifiers resolved and strict `files: ["dist", "README.md", "LICENSE", "NOTICE"]` allowlists excluding `src/`, `test/`, and internal docs).
+- **Air-Gapped `.tarballs/` Bundles:** Run `pnpm pack:release` to emit self-contained `dist/`-only archives into `.tarballs/` (`5 / 5` tarballs totaling `379,490 B` with `0` `.map` files + `manifest.json`, with all `workspace:*` specifiers resolved and strict `files: ["dist", "README.md", "LICENSE", "NOTICE"]` allowlists excluding `src/`, `test/`, and internal docs).
 - **Downstream `pnpm` Pinning:** Downstream `pnpm` workspaces (`nodeLinker: isolated`, `blockExoticSubdeps: true`) can copy the `externalPnpmConfig` snippets from `.tarballs/manifest.json` to pin `@j-tech-sa/taac*` cleanly via top-level `overrides` in `pnpm-workspace.yaml` (required on pnpm v10/v11+; `pnpm.overrides` in `package.json` is ignored by pnpm v11) pointing to `file:../J-TaaC/.tarballs/*.tgz` without external npm registry calls.
 
 ---

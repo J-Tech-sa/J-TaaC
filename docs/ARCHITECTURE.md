@@ -1,6 +1,6 @@
 # `J-TaaC` System Architecture & Trust Boundaries
 
-> **Release Baseline:** **`v0.5.0`** · `5` Packages · `12` Export Subpaths · `0` `node:*` Imports in Browser Entrypoints · `0.0 B` Raw PII & Default WAN Egress · See also [`README.md`](../README.md), [`docs/DEPLOYMENT.md`](./DEPLOYMENT.md), [`docs/TROUBLESHOOTING.md`](./TROUBLESHOOTING.md), [`docs/BENCHMARKS.md`](./BENCHMARKS.md), [`SECURITY.md`](../SECURITY.md), and [`AGENTS.md`](../AGENTS.md).
+> **Release Baseline:** **`v0.6.0`** · `5` Packages · `12` Export Subpaths · `0` `node:*` Imports in Browser Entrypoints · `0.0 B` Raw PII & Default WAN Egress · See also [`README.md`](../README.md), [`docs/DEPLOYMENT.md`](./DEPLOYMENT.md), [`docs/TROUBLESHOOTING.md`](./TROUBLESHOOTING.md), [`docs/BENCHMARKS.md`](./BENCHMARKS.md), [`SECURITY.md`](../SECURITY.md), and [`AGENTS.md`](../AGENTS.md).
 
 ---
 

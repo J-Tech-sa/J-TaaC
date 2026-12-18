@@ -52,7 +52,7 @@ npm install @j-tech-sa/taac
 #   @j-tech-sa/taac-j-agent  — Private local UDS bridge for on-premises J-Agent
 ```
 
-> **Release Baseline:** **`v0.5.0`** · **`949` Passing Tests (`307` Suites · `924/924` workspace + `25/26` benchmark, `1` optional sibling skip, `0` failures)** · **`12 / 12` Release Gates `PASS`** (`0` pending) · **Zero Runtime Dependency on `J-Agent`** · **`0.0 B` Default WAN Egress** · **`https://github.com/J-Tech-sa/J-TaaC`**
+> **Release Baseline:** **`v0.6.0`** · **`956` Passing Tests (`308` Suites · `931/931` workspace + `25/26` benchmark, `1` optional sibling skip, `0` failures)** · **`12 / 12` Release Gates `PASS`** (`0` pending) · **Zero Runtime Dependency on `J-Agent`** · **`0.0 B` Default WAN Egress** · **`https://github.com/J-Tech-sa/J-TaaC`**
 
 ---
 
@@ -74,7 +74,7 @@ Starts an ephemeral local ZATCA Phase-2 Tags `1..9` invoice server exposing `/ui
 
 ## Why Developers Adopt @j-tech-sa/taac
 
-| What breaks without `J-TaaC` | What `1` `defineTool()` contract gives you | Verified Metric (`v0.5.0`) |
+| What breaks without `J-TaaC` | What `1` `defineTool()` contract gives you | Verified Metric (`v0.6.0`) |
 | :--- | :--- | :--- |
 | **Bloated MCP & OpenAPI prompts** burn tokens on every turn | **~90% Smaller AI Tool Payloads (`2-Tier Progressive Catalog` + `500+` AR/EN Ranker):** Send a `<= 15`-token index upfront (`< 250` tokens filtered at `500+` tools) and hydrate full schemas only when invoked | **`607` tokens** (`~chars/4 est.`) for `50` tools; **`-87.18%`** vs MCP, **`-93.29%`** vs OpenAPI over `10` turns |
 | **Multi-file glue & schema drift** across API, UI, and AI | **1 Source -> 5 Synchronized Surfaces + End-to-End Inference:** Zero-byte `InferToolMap<TTools>` generics across REST + OpenAPI 3.1.0 + Streamable HTTP/stdio MCP + React/Solid/Headless UI + `Mode 0660` UDS | **`-68.71%` fewer lines of code** (`83.3` vs `266.1` LoC); **`7/7 (100%)`** 5-surface `Pass@1` vs `0/7` DIY |
@@ -283,9 +283,9 @@ await resident.start();
 | **`@j-tech-sa/taac`** | Isomorphic core (`defineTool`, `definePort`, `InferToolMap`, `withTransaction`, `PiiSessionVault`, bilingual BM25, compact/strict schemas) + `/node` (`SqliteWalUndoLedger`) | `301 / 301` (`119` suites) | [`packages/core/README.md`](packages/core/README.md) |
 | **`@j-tech-sa/taac-http`** | Hono REST + offline OpenAPI 3.1.0 + `?stream=sse\|ndjson` + SSRF-guarded `RestProxyPort` + browser `/client` | `104 / 104` (`48` suites) | [`packages/adapter-http/README.md`](packages/adapter-http/README.md) |
 | **`@j-tech-sa/taac-mcp`** | `@modelcontextprotocol/sdk` `stdio` + Streamable HTTP gateway (`progressive` / `direct` / `both`, `taac://` resources, elicitation) | `96 / 96` (`31` suites) | [`packages/adapter-mcp/README.md`](packages/adapter-mcp/README.md) |
-| **`@j-tech-sa/taac-ui`** | Framework-neutral root (`types`, `theme`, `mask`, `headless`, strict-CSP `stylingMode: 'classes'`) + isolated `/react`, `/solid` (SSR), and `/headless` | `80 / 80` (`17` suites) | [`packages/adapter-ui/README.md`](packages/adapter-ui/README.md) |
+| **`@j-tech-sa/taac-ui`** | Framework-neutral root (`types`, `theme`, `mask`, `headless`, strict-CSP `stylingMode: 'classes'`) + isolated `/react`, `/solid` (SSR), and `/headless` | `86 / 86` (`18` suites) | [`packages/adapter-ui/README.md`](packages/adapter-ui/README.md) |
 | **`@j-tech-sa/taac-j-agent`** | Mode `0660` UDS `ResidentServer` / `ResidentClient`, `RFC 8785` JCS + `HMAC-SHA256`, `ToolRouterPort`, Clean Eject | `225 / 225` (`53` suites) | [`packages/adapter-j-agent/README.md`](packages/adapter-j-agent/README.md) |
-| **`examples/zatca-invoice-slice`** | Complete Saudi ZATCA Phase-2 Tags `1..9` TLV + PDPL Article 29 reference app across REST, MCP, `/ui`, & UDS | `118 / 118` (`30` suites) | [`examples/zatca-invoice-slice/README.md`](examples/zatca-invoice-slice/README.md) |
+| **`examples/zatca-invoice-slice`** | Complete Saudi ZATCA Phase-2 Tags `1..9` TLV + PDPL Article 29 reference app across REST, MCP, `/ui`, & UDS | `119 / 119` (`30` suites) | [`examples/zatca-invoice-slice/README.md`](examples/zatca-invoice-slice/README.md) |
 
 **Operational, Architecture & Verification Guides:** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) (5-surface compiler pipeline, browser/Node boundary, `PiiSessionVault`, `SqliteWalUndoLedger` CAS, Mode `0660` UDS & trust boundaries) · [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) (Hono CORS/rate limits, Redis cluster `PiiVaultStorePort` & `UndoLedger`, offline `.tarballs/`, SemVer) · [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md) (all `23` core `TAAC_ERROR_CODES`, transport/proxy/MCP/UDS diagnostics, strict-CSP UI, `--jt-*` / `--jd-*` CSS & RTL, `pnpm` overrides) · [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) · [`benchmarks/README.md`](benchmarks/README.md) · [`AGENTS.md`](AGENTS.md)
 
