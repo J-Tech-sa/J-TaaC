@@ -487,13 +487,13 @@ describe('ZATCA Invoice Slice — End-to-End Tri-Surface Parity Suite', () => {
     assert.ok(uiRes.headers.get('content-type')?.includes('text/html'));
     const html = await uiRes.text();
 
-    // 4.2 Visual Token Contract: Brand-Neutral 70/20/10 CSS Variables & J-Design Inheritance Tokens
-    assert.ok(html.includes('--taac-bg: var(--jd-bg, #F8FAFC)'), '70% background token missing');
-    assert.ok(html.includes('--taac-bg-subtle: var(--jd-bg-subtle, #F1F5F9)'));
-    assert.ok(html.includes('--taac-surface: var(--jd-surface, #FFFFFF)'), '20% structural token missing');
-    assert.ok(html.includes('--taac-border: var(--jd-border, #64748B)'));
-    assert.ok(html.includes('--taac-accent: var(--jd-accent, #2563EB)'), '10% accent token missing');
-    assert.ok(html.includes('--taac-secondary: var(--jd-secondary, #1D4ED8)'));
+    // 4.2 Visual Token Contract: Brand-Neutral 70/20/10 CSS Variables & --jt-*/--jd-* Inheritance Tokens
+    assert.ok(html.includes('--taac-bg: var(--jt-bg, var(--jd-bg, #F8FAFC))'), '70% background token missing');
+    assert.ok(html.includes('--taac-bg-subtle: var(--jt-surface-2, var(--jd-bg-subtle, #F1F5F9))'));
+    assert.ok(html.includes('--taac-surface: var(--jt-surface, var(--jd-surface, #FFFFFF))'), '20% structural token missing');
+    assert.ok(html.includes('--taac-border: var(--jt-border, var(--jd-border, #64748B))'));
+    assert.ok(html.includes('--taac-accent: var(--jt-brand, var(--jd-accent, #2563EB))'), '10% accent token missing');
+    assert.ok(html.includes('--taac-secondary: var(--jt-brand, var(--jd-secondary, #1D4ED8))'));
     assert.strictEqual(html.includes('#05070D'), false, 'Default dashboard must not force Void Dark');
     assert.strictEqual(html.includes('#09C4FD'), false, 'Default dashboard must not force Quantum Cyan');
 

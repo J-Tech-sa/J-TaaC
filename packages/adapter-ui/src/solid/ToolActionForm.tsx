@@ -225,7 +225,7 @@ export function ToolActionForm<
   const inputBaseStyle = (hasError: boolean, isMono = false): JSX.CSSProperties => {
     const k = tok();
     return {
-      background: k.bgSubtle,
+      background: k.inputBg,
       border: `1px solid ${hasError ? k.statusError : k.border}`,
       color: k.textPrimary,
       'border-radius': '6px',
@@ -233,7 +233,7 @@ export function ToolActionForm<
       'font-size': '14px',
       'font-family': isMono ? k.fontMono : k.fontUi,
       width: '100%',
-      'min-height': k.targetMin,
+      'min-height': k.inputH,
       'box-sizing': 'border-box',
       ...(isMono ? { direction: 'ltr', 'unicode-bidi': 'isolate' } : {}),
     };
@@ -242,12 +242,12 @@ export function ToolActionForm<
   const primaryBtnStyle = (): JSX.CSSProperties => {
     const k = tok();
     return {
-      background: k.accent,
-      color: k.accentFg,
+      background: k.ctaBg,
+      color: k.ctaInk,
       border: 'none',
       'border-radius': '6px',
       padding: '12px 20px',
-      'min-height': 'var(--taac-target-min, 44px)',
+      'min-height': k.ctlH,
       'font-size': '14px',
       'font-weight': '700',
       cursor: isPending() ? 'not-allowed' : 'pointer',
@@ -264,7 +264,7 @@ export function ToolActionForm<
     const k = tok();
     return {
       padding: '8px 14px',
-      'min-height': 'var(--taac-target-min, 44px)',
+      'min-height': k.ctlH,
       background: k.bgSubtle,
       color: danger ? k.statusError : k.textPrimary,
       border: `1px solid ${k.border}`,
@@ -726,7 +726,7 @@ export function ToolActionForm<
                     'align-items': 'center',
                     cursor: 'pointer',
                     gap: '8px',
-                    'min-height': 'var(--taac-target-min, 44px)',
+                    'min-height': tok().targetMin,
                   }
             }
           >

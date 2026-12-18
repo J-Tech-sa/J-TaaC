@@ -79,6 +79,7 @@ const {
   uploadFieldBlob,
   PRESET_THEMES,
   DEFAULT_TAAC_CSS_VARS,
+  JTECH_CSS_VARS,
   toTaacThemeCssVars,
 } = await import('../dist/index.js');
 const {
@@ -776,7 +777,7 @@ describe('@j-tech-sa/taac-ui v0.3.0 Structured Forms, Lookup, BlobUpload, Output
     assert.strictEqual(container.querySelector('[data-jd-solid-slot="card"]') !== null, true);
   });
 
-  it('renders 3-level nested array-of-objects-of-arrays-of-objects in Arabic RTL with custom J-Design slots, nested PDPL badges, and nested validation errors across React & SolidJS', async () => {
+  it('renders 3-level nested array-of-objects-of-arrays-of-objects in Arabic RTL with custom host component slots, nested PDPL badges, and nested validation errors across React & SolidJS', async () => {
     const deepRtlTool = defineTool({
       id: 'boq.createBillOfQuantities',
       version: '1.0.0',
@@ -1035,6 +1036,7 @@ describe('@j-tech-sa/taac-ui v0.3.0 Structured Forms, Lookup, BlobUpload, Output
     assert.ok(DEFAULT_TAAC_CSS_VARS.includes(':focus-visible'));
     assert.ok(DEFAULT_TAAC_CSS_VARS.includes('[dir="rtl"] pre'));
     assert.ok(toTaacThemeCssVars(jtechLight).includes(':focus-visible'));
+    assert.ok(JTECH_CSS_VARS.includes('--jt-border: #EAEAEA;'));
 
     // 2. P1-UI-05: uploadFieldBlob enforces field.accept (MIME, wildcard, and extension)
     const blobPort = createInMemoryBlobUploadPort();

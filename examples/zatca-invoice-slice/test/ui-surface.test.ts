@@ -74,49 +74,53 @@ describe('ZATCA Invoice Slice — 70/20/10 Human Auto-UI Surface', () => {
     const defaultHtml = generateDashboardHtml(runtime);
     const jtechHtml = generateDashboardHtml(runtime, { theme: JTECH_THEME, dir: 'rtl' });
 
-    // 1.1 Default dashboard HTML uses NEUTRAL_THEME + --jd-* inheritance with 0 Void Dark or Quantum Cyan
+    // 1.1 Default dashboard HTML uses NEUTRAL_THEME + --jt-*/--jd-* inheritance with 0 Void Dark or Quantum Cyan
     assert.strictEqual(DEFAULT_TAAC_THEME, NEUTRAL_THEME);
     assert.strictEqual(NEUTRAL_THEME.colors.neutralVoidDark, '#F8FAFC');
     assert.strictEqual(NEUTRAL_THEME.colors.slateSurface, '#FFFFFF');
     assert.strictEqual(NEUTRAL_THEME.colors.signalCyan, '#2563EB');
     assert.ok(defaultHtml.includes('<html lang="en" dir="ltr">'));
-    assert.ok(defaultHtml.includes('--taac-bg: var(--jd-bg, #F8FAFC)'));
-    assert.ok(defaultHtml.includes('--taac-surface: var(--jd-surface, #FFFFFF)'));
-    assert.ok(defaultHtml.includes('--taac-accent: var(--jd-accent, #2563EB)'));
-    assert.ok(defaultHtml.includes('--taac-font-ui: var(--jd-font-sans,'));
-    assert.ok(defaultHtml.includes('--taac-font-mono: var(--jd-font-mono,'));
+    assert.ok(defaultHtml.includes('--taac-bg: var(--jt-bg, var(--jd-bg, #F8FAFC))'));
+    assert.ok(defaultHtml.includes('--taac-surface: var(--jt-surface, var(--jd-surface, #FFFFFF))'));
+    assert.ok(defaultHtml.includes('--taac-accent: var(--jt-brand, var(--jd-accent, #2563EB))'));
+    assert.ok(defaultHtml.includes('--taac-font-ui: var(--jt-font-sans, var(--jd-font-sans,'));
+    assert.ok(defaultHtml.includes('--taac-font-mono: var(--jt-font-mono, var(--jd-font-mono,'));
     assert.strictEqual(defaultHtml.includes('#05070D'), false);
     assert.strictEqual(defaultHtml.includes('#09C4FD'), false);
     assert.strictEqual(defaultHtml.includes('rgba(9, 196, 253'), false);
-    assert.ok(DEFAULT_TAAC_CSS_VARS.includes('--taac-bg: var(--jd-bg, #F8FAFC)'));
+    assert.ok(DEFAULT_TAAC_CSS_VARS.includes('--taac-bg: var(--jt-bg, var(--jd-bg, #F8FAFC))'));
 
-    // 1.2 Opt-in JTECH_THEME + JTECH_CSS_VARS match Alexandria Dark Glass (09-J-TECH-THEME-AND-DESIGN-SYSTEM.md) & RTL support
-    assert.strictEqual(JTECH_THEME.colors.neutralVoidDark, '#05070D');
-    assert.strictEqual(JTECH_THEME.colors.neutralDeepVoid, '#070B14');
-    assert.strictEqual(JTECH_THEME.colors.slateSurface, '#0B1017');
-    assert.strictEqual(JTECH_THEME.colors.slateBorder, '#64748B');
-    assert.strictEqual(JTECH_THEME.colors.slateBorderHover, '#7E90A4');
-    assert.strictEqual(JTECH_THEME.colors.slateTextMuted, '#94A3B8');
-    assert.strictEqual(JTECH_THEME.colors.slateTextSecondary, '#BDCBD6');
-    assert.strictEqual(JTECH_THEME.colors.slateTextPrimary, '#EAF2F7');
+    // 1.2 Opt-in JTECH_THEME + JTECH_CSS_VARS match Carbon Black J-Tech UI Foundation & RTL support
+    assert.strictEqual(JTECH_THEME.colors.neutralVoidDark, '#000000');
+    assert.strictEqual(JTECH_THEME.colors.neutralDeepVoid, '#111111');
+    assert.strictEqual(JTECH_THEME.colors.slateSurface, '#0A0A0A');
+    assert.strictEqual(JTECH_THEME.colors.slateBorder, '#737373');
+    assert.strictEqual(JTECH_THEME.colors.slateBorderHover, '#8A8A8A');
+    assert.strictEqual(JTECH_THEME.colors.slateTextMuted, '#9A9A9A');
+    assert.strictEqual(JTECH_THEME.colors.slateTextSecondary, '#9A9A9A');
+    assert.strictEqual(JTECH_THEME.colors.slateTextPrimary, '#EDEDED');
     assert.strictEqual(JTECH_THEME.colors.signalCyan, '#09C4FD');
-    assert.strictEqual(JTECH_THEME.colors.signalBlue, '#38BDF8');
-    assert.strictEqual(JTECH_THEME.colors.statusSuccess, '#46B890');
-    assert.strictEqual(JTECH_THEME.colors.statusWarning, '#E8B84A');
-    assert.strictEqual(JTECH_THEME.colors.statusError, '#F47070');
-    assert.strictEqual(JTECH_THEME.colors.statusInfo, '#22A7E0');
+    assert.strictEqual(JTECH_THEME.colors.signalBlue, '#09C4FD');
+    assert.strictEqual(JTECH_THEME.colors.statusSuccess, '#30A46C');
+    assert.strictEqual(JTECH_THEME.colors.statusWarning, '#F5A623');
+    assert.strictEqual(JTECH_THEME.colors.statusError, '#E5484D');
+    assert.strictEqual(JTECH_THEME.colors.statusInfo, '#09C4FD');
 
     assert.ok(jtechHtml.includes('<html lang="ar" dir="rtl">'));
-    assert.ok(jtechHtml.includes('--taac-bg: var(--jd-bg, #05070D)'));
-    assert.ok(jtechHtml.includes('--taac-bg-subtle: var(--jd-bg-subtle, #070B14)'));
-    assert.ok(jtechHtml.includes('--taac-surface: var(--jd-surface, #0B1017)'));
-    assert.ok(jtechHtml.includes('--taac-border: var(--jd-border, #64748B)'));
-    assert.ok(jtechHtml.includes('--taac-accent: var(--jd-accent, #09C4FD)'));
-    assert.ok(jtechHtml.includes('--taac-accent-fg: var(--jd-accent-fg, #04222E)'));
-    assert.ok(jtechHtml.includes('--taac-target-min: var(--jd-target-min, 44px)'));
-    assert.ok(jtechHtml.includes('--taac-surface-card: var(--jd-surface-elevated, #131B2E)'));
-    assert.ok(jtechHtml.includes('--taac-glass-primary: var(--jd-glass, rgba(11, 16, 23, 0.75))'));
+    assert.ok(jtechHtml.includes('--taac-bg: var(--jt-bg, var(--jd-bg, #000000))'));
+    assert.ok(jtechHtml.includes('--taac-bg-subtle: var(--jt-surface-2, var(--jd-bg-subtle, #111111))'));
+    assert.ok(jtechHtml.includes('--taac-surface: var(--jt-surface, var(--jd-surface, #0A0A0A))'));
+    assert.ok(jtechHtml.includes('--taac-border: var(--jt-border, var(--jd-border, #737373))'));
+    assert.ok(jtechHtml.includes('--taac-accent: var(--jt-brand, var(--jd-accent, #09C4FD))'));
+    assert.ok(jtechHtml.includes('--taac-cta-bg: var(--jt-cta-bg, var(--jd-cta-bg, #FAFAFA))'));
+    assert.ok(jtechHtml.includes('--taac-cta-ink: var(--jt-cta-ink, var(--jd-cta-ink, #000000))'));
+    assert.ok(jtechHtml.includes('--taac-accent-fg: var(--jd-accent-fg, #000000)'));
+    assert.ok(jtechHtml.includes('--taac-target-min: var(--jt-ctl-h, var(--jd-target-min, 44px))'));
+    assert.ok(jtechHtml.includes('--taac-surface-card: var(--jt-surface, var(--jd-surface-elevated, #111111))'));
+    assert.ok(jtechHtml.includes('--taac-backdrop-filter: var(--jd-backdrop, none)'));
+    assert.ok(jtechHtml.includes("'Inter'"));
     assert.ok(jtechHtml.includes("'Alexandria'"));
+    assert.strictEqual(jtechHtml.includes('Noto Sans Arabic'), false);
     assert.strictEqual(jtechHtml.includes('DM Sans'), false);
     assert.ok(jtechHtml.includes('JetBrains Mono'));
     assert.ok(jtechHtml.includes('[dir="rtl"] .taac-brand-badge'));
@@ -125,15 +129,18 @@ describe('ZATCA Invoice Slice — 70/20/10 Human Auto-UI Surface', () => {
     assert.strictEqual(jtechHtml.includes('outline: none'), false);
     assert.ok(jtechHtml.includes('overflow-x: hidden'));
     assert.ok(jtechHtml.includes('margin-inline-start: 2px'));
-    assert.ok(jtechHtml.includes('border-inline-start: 4px solid'));
+    assert.strictEqual(jtechHtml.includes('border-inline-start: 4px solid'), false);
+    assert.ok(jtechHtml.includes('.taac-dot'));
+    assert.ok(jtechHtml.includes('[hidden]'));
+    assert.strictEqual(defaultHtml.includes('style="display: none;"'), false);
     assert.ok(jtechHtml.includes('minmax(min(100%, 260px), 1fr)'));
     assert.strictEqual(jtechHtml.includes('rgba(16, 185, 129'), false);
     assert.strictEqual(jtechHtml.includes('rgba(245, 158, 11'), false);
     assert.strictEqual(jtechHtml.includes('rgba(239, 68, 68'), false);
     assert.ok(jtechHtml.includes('color-mix(in srgb, var(--taac-status-success)'));
     assert.ok(jtechHtml.includes('data-pii="true"'));
-    assert.ok(JTECH_CSS_VARS.includes('--taac-bg-void-dark: #05070D'));
-    assert.ok(JTECH_CSS_VARS.includes('--brand-ink-on-cyan: #04222E'));
+    assert.ok(JTECH_CSS_VARS.includes('--taac-bg-void-dark: #000000'));
+    assert.ok(JTECH_CSS_VARS.includes('--jt-cta-ink: #000000'));
 
     // 1.3 Absolute Zero External CDN Calls (0.0 B WAN egress)
     const cdnRegex = /https?:\/\/(fonts\.googleapis\.com|cdn\.|cdnjs\.|unpkg\.com|ajax\.googleapis\.com)/i;
@@ -616,15 +623,15 @@ describe('ZATCA Invoice Slice — 70/20/10 Human Auto-UI Surface', () => {
       // Wait for async fetch('/taac/tools/customer.register/dry-run') to resolve
       for (let i = 0; i < 40; i++) {
         const previewCard = browserWin.document.getElementById('diff-customer.register') as any;
-        if (previewCard?.style?.display === 'block') break;
+        if (previewCard && !previewCard.hasAttribute('hidden')) break;
         await new Promise((r) => setTimeout(r, 15));
       }
 
       const previewCard = browserWin.document.getElementById('diff-customer.register') as any;
       const errText = browserWin.document.getElementById('error-content-customer.register')?.textContent;
       assert.strictEqual(
-        previewCard.style.display,
-        'block',
+        previewCard.hasAttribute('hidden'),
+        false,
         `Preview card must open after dry-run (error: ${errText ?? 'none'})`
       );
 
@@ -633,7 +640,7 @@ describe('ZATCA Invoice Slice — 70/20/10 Human Auto-UI Surface', () => {
       assert.strictEqual(cancelBtn !== null, true);
       assert.strictEqual(cancelBtn.textContent?.trim(), 'Back to Edit');
       cancelBtn.click();
-      assert.strictEqual(previewCard.style.display, 'none');
+      assert.strictEqual(previewCard.hasAttribute('hidden'), true);
       assert.strictEqual(
         (regForm.querySelector('[name="name"]') as any)?.value,
         'Customer Beta'
@@ -642,10 +649,10 @@ describe('ZATCA Invoice Slice — 70/20/10 Human Auto-UI Surface', () => {
       // Re-submit preview so operator can confirm with preserved values
       regForm.dispatchEvent(new browserWin.Event('submit', { bubbles: true, cancelable: true }));
       for (let i = 0; i < 40; i++) {
-        if (previewCard?.style?.display === 'block') break;
+        if (!previewCard?.hasAttribute('hidden')) break;
         await new Promise((r) => setTimeout(r, 15));
       }
-      assert.strictEqual(previewCard.style.display, 'block');
+      assert.strictEqual(previewCard.hasAttribute('hidden'), false);
 
       // Click Confirm & Apply -> Receipt card opens
       const confirmBtn = browserWin.document.getElementById('btn-confirm-customer.register') as any;
@@ -654,12 +661,12 @@ describe('ZATCA Invoice Slice — 70/20/10 Human Auto-UI Surface', () => {
 
       for (let i = 0; i < 40; i++) {
         const receiptCard = browserWin.document.getElementById('receipt-customer.register') as any;
-        if (receiptCard?.style?.display === 'block') break;
+        if (receiptCard && !receiptCard.hasAttribute('hidden')) break;
         await new Promise((r) => setTimeout(r, 15));
       }
 
       const receiptCard = browserWin.document.getElementById('receipt-customer.register') as any;
-      assert.strictEqual(receiptCard.style.display, 'block', 'Receipt card must open after execute');
+      assert.strictEqual(receiptCard.hasAttribute('hidden'), false, 'Receipt card must open after execute');
 
       // Click Undo Action -> Customer reversed cleanly
       const undoBtn = browserWin.document.getElementById('btn-undo-customer.register') as any;
@@ -667,10 +674,10 @@ describe('ZATCA Invoice Slice — 70/20/10 Human Auto-UI Surface', () => {
       undoBtn.click();
 
       for (let i = 0; i < 40; i++) {
-        if (undoBtn.style.display === 'none') break;
+        if (undoBtn.hasAttribute('hidden')) break;
         await new Promise((r) => setTimeout(r, 15));
       }
-      assert.strictEqual(undoBtn.style.display, 'none', 'Undo button hides after successful reversal');
+      assert.strictEqual(undoBtn.hasAttribute('hidden'), true, 'Undo button hides after successful reversal');
       assert.strictEqual(
         browserWin.document.getElementById('receipt-status-customer.register')?.textContent?.trim(),
         'Action Reverted'
@@ -693,11 +700,11 @@ describe('ZATCA Invoice Slice — 70/20/10 Human Auto-UI Surface', () => {
 
       for (let i = 0; i < 40; i++) {
         const auditReceipt = browserWin.document.getElementById('receipt-ledger.exportAuditSummary') as any;
-        if (auditReceipt?.style?.display === 'block') break;
+        if (auditReceipt && !auditReceipt.hasAttribute('hidden')) break;
         await new Promise((r) => setTimeout(r, 15));
       }
       const auditReceipt = browserWin.document.getElementById('receipt-ledger.exportAuditSummary') as any;
-      assert.strictEqual(auditReceipt.style.display, 'block', 'Read-only receipt must open');
+      assert.strictEqual(auditReceipt.hasAttribute('hidden'), false, 'Read-only receipt must open');
     } finally {
       browserWin.Element.prototype.addEventListener = origElemAdd;
       await browserWin.happyDOM.close();
@@ -874,13 +881,13 @@ describe('ZATCA Invoice Slice — 70/20/10 Human Auto-UI Surface', () => {
 
       const diffCard = browserWin.document.getElementById('diff-invoice.issueZatca') as any;
       for (let i = 0; i < 40; i++) {
-        if (diffCard?.style?.display === 'block') break;
+        if (diffCard && !diffCard.hasAttribute('hidden')) break;
         await new Promise((r) => setTimeout(r, 15));
       }
       const errMsg = browserWin.document.getElementById('error-content-invoice.issueZatca')?.textContent;
       assert.strictEqual(
-        diffCard?.style?.display,
-        'block',
+        diffCard?.hasAttribute('hidden'),
+        false,
         `Expected invoice preview with structured lineItems (err: ${errMsg ?? 'none'})`
       );
 
@@ -888,10 +895,10 @@ describe('ZATCA Invoice Slice — 70/20/10 Human Auto-UI Surface', () => {
       confirmBtn.click();
       const receiptCard = browserWin.document.getElementById('receipt-invoice.issueZatca') as any;
       for (let i = 0; i < 40; i++) {
-        if (receiptCard?.style?.display === 'block') break;
+        if (receiptCard && !receiptCard.hasAttribute('hidden')) break;
         await new Promise((r) => setTimeout(r, 15));
       }
-      assert.strictEqual(receiptCard?.style?.display, 'block');
+      assert.strictEqual(receiptCard?.hasAttribute('hidden'), false);
       assert.strictEqual(
         String(receiptCard?.textContent ?? '').includes('Sovereign Gateway') ||
           String(receiptCard?.textContent ?? '').includes('blob:sha256:'),
@@ -902,10 +909,10 @@ describe('ZATCA Invoice Slice — 70/20/10 Human Auto-UI Surface', () => {
       const undoBtn = browserWin.document.getElementById('btn-undo-invoice.issueZatca') as any;
       undoBtn.click();
       for (let i = 0; i < 40; i++) {
-        if (undoBtn?.style?.display === 'none') break;
+        if (undoBtn?.hasAttribute('hidden')) break;
         await new Promise((r) => setTimeout(r, 15));
       }
-      assert.strictEqual(undoBtn?.style?.display, 'none');
+      assert.strictEqual(undoBtn?.hasAttribute('hidden'), true);
 
       // Also verify JSON array fallback when 0 structured rows are present and [name="lineItems"] is non-empty
       (rows[0].querySelector('[data-array-remove]') as any).click();
@@ -915,10 +922,10 @@ describe('ZATCA Invoice Slice — 70/20/10 Human Auto-UI Surface', () => {
       ]);
       issueForm.dispatchEvent(new browserWin.Event('submit', { bubbles: true, cancelable: true }));
       for (let i = 0; i < 40; i++) {
-        if (diffCard?.style?.display === 'block') break;
+        if (diffCard && !diffCard.hasAttribute('hidden')) break;
         await new Promise((r) => setTimeout(r, 15));
       }
-      assert.strictEqual(diffCard?.style?.display, 'block');
+      assert.strictEqual(diffCard?.hasAttribute('hidden'), false);
     } finally {
       await browserWin.happyDOM.close();
       await unified.close();
@@ -1100,6 +1107,94 @@ describe('ZATCA Invoice Slice — 70/20/10 Human Auto-UI Surface', () => {
       assert.strictEqual((domWin as any).__unclosedXss, undefined);
     } finally {
       await domWin.happyDOM.close();
+    }
+  });
+
+  it('14. verifies Wave 1 UI Foundation parity in demo HTML/DOM (0 inline style=, [hidden] toggles, 6px dots, monochrome CTA, #FFFFFF inputs, adaptive @media, --jt-* -> --jd-* -> --taac-*)', async () => {
+    const unified = await startZatcaUnifiedServer({
+      port: 0,
+      host: '127.0.0.1',
+      dbPath: ':memory:',
+      defaultTenantId: 'tenant-sa-w1',
+      defaultCallerRole: 'team',
+      systemSecret: crypto.randomBytes(32).toString('hex'),
+    });
+
+    const browserWin = new Window({
+      url: `${unified.url}/ui`,
+      settings: {
+        enableJavaScriptEvaluation: true,
+        suppressInsecureJavaScriptEnvironmentWarning: true,
+      },
+    });
+    (browserWin as any).fetch = (input: string | URL | Request, init?: RequestInit) => {
+      const target = typeof input === 'string' && input.startsWith('/') ? `${unified.url}${input}` : input;
+      return fetch(target as any, init);
+    };
+
+    try {
+      const res = await fetch(unified.uiUrl);
+      assert.strictEqual(res.status, 200);
+      const html = await res.text();
+
+      // 1. Zero inline style= attributes anywhere in demo HTML or DOM
+      assert.strictEqual(/\bstyle\s*=/i.test(html), false, 'Demo HTML must emit 0 inline style= attributes');
+      assert.strictEqual(html.includes('style="display: none;"'), false);
+      assert.strictEqual(html.includes('.style.display'), false, 'Demo script must toggle [hidden], not .style.display');
+
+      // 2. [hidden] CSS rule + 6px .taac-dot + 1px hairlines (0 4px stripes)
+      assert.ok(html.includes('[hidden]'));
+      assert.ok(html.includes('.taac-diff-card[hidden]'));
+      assert.ok(html.includes('.taac-receipt-card[hidden]'));
+      assert.ok(html.includes('.taac-error-card[hidden]'));
+      assert.strictEqual(html.includes('border-inline-start: 4px solid'), false);
+      assert.ok(html.includes('.taac-dot {'));
+      assert.ok(html.includes('width: 6px;'));
+      assert.ok(html.includes('height: 6px;'));
+      assert.ok(html.includes('border: 1px solid var(--jt-border, var(--jd-border, var(--taac-border-slate)));'));
+
+      // 3. Monochrome CTA, #FFFFFF light inputs, adaptive @media, and --jt-* -> --jd-* -> --taac-* chain
+      assert.ok(html.includes('var(--jt-cta-bg, var(--jd-cta-bg, var(--taac-cta-bg, var(--taac-accent))))'));
+      assert.ok(html.includes('var(--jt-cta-ink, var(--jd-cta-ink, var(--taac-cta-ink, var(--taac-accent-fg))))'));
+      assert.ok(html.includes('var(--jt-input-bg, var(--jd-surface-inset, var(--taac-input-bg, #FFFFFF)))'));
+      assert.ok(html.includes('var(--jt-ctl-h, var(--jd-target-min, var(--taac-ctl-h, 30px)))'));
+      assert.ok(html.includes('var(--jt-input-h, var(--jd-target-min, var(--taac-input-h, 32px)))'));
+      assert.ok(html.includes('@media (max-width: 1023px), (pointer: coarse)'));
+      assert.ok(html.includes('--taac-bg: var(--jt-bg, var(--jd-bg, #F8FAFC))'));
+
+      browserWin.document.write(html);
+      browserWin.document.close();
+
+      assert.strictEqual(browserWin.document.querySelectorAll('[style]').length, 0);
+      assert.strictEqual(browserWin.document.querySelectorAll('.taac-dot').length >= 12, true);
+      assert.ok(browserWin.document.querySelector('#diff-customer\\.register .taac-dot-brand'));
+      assert.ok(browserWin.document.querySelector('#receipt-customer\\.register .taac-dot-ok'));
+      assert.ok(browserWin.document.querySelector('#error-customer\\.register .taac-dot-crit'));
+
+      // Feedback cards start hidden via boolean [hidden] attribute and open on validation/error or dry-run
+      const diffEl = browserWin.document.getElementById('diff-customer.register')!;
+      const errEl = browserWin.document.getElementById('error-customer.register')!;
+      assert.strictEqual(diffEl.hasAttribute('hidden'), true);
+      assert.strictEqual(errEl.hasAttribute('hidden'), true);
+
+      // Submit invalid customer.register form -> server rejects 400 and client removes [hidden] on error card
+      const regForm = browserWin.document.getElementById('form-customer.register') as any;
+      (regForm.querySelector('[name="name"]') as any).value = 'X';
+      (regForm.querySelector('[name="nationalId"]') as any).value = '1088776655';
+      (regForm.querySelector('[name="iban"]') as any).value = 'SA0380000000608010167519';
+      (regForm.querySelector('[name="phone"]') as any).value = '0508877665';
+      (regForm.querySelector('[name="email"]') as any).value = 'x@example.sa';
+      regForm.dispatchEvent(new browserWin.Event('submit', { bubbles: true, cancelable: true }));
+
+      for (let i = 0; i < 40; i++) {
+        if (!errEl.hasAttribute('hidden')) break;
+        await new Promise((r) => setTimeout(r, 15));
+      }
+      assert.strictEqual(errEl.hasAttribute('hidden'), false, 'Error card must open by removing [hidden]');
+      assert.strictEqual(browserWin.document.querySelectorAll('[style]').length, 0);
+    } finally {
+      await browserWin.happyDOM.close();
+      await unified.close();
     }
   });
 });

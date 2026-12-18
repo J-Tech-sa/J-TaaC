@@ -258,10 +258,11 @@ describe('Goal 1 Bridge, Slot Parity, Sanitization & SolidJS SSR', () => {
     assert.ok(cssVarsOut.includes('--taac-accent-fg: var(--jd-accent-fg, #0F172A);'));
 
     const darkCss = resolveComponentStyleTokens(undefined);
-    assert.ok(darkCss.surfaceCard.startsWith('var(--jd-surface-elevated, var(--taac-surface-card,'));
-    assert.ok(darkCss.targetMin.startsWith('var(--jd-target-min, var(--taac-target-min,'));
-    assert.ok(darkCss.badgeErrorBg.startsWith('var(--jd-surface-elevated, var(--taac-badge-error-bg,'));
+    assert.ok(darkCss.surfaceCard.startsWith('var(--jt-surface, var(--jd-surface-elevated, var(--taac-surface-card,'));
+    assert.ok(darkCss.targetMin.startsWith('var(--jt-ctl-h, var(--jd-target-min, var(--taac-target-min,'));
+    assert.ok(darkCss.badgeErrorBg.startsWith('var(--jt-crit-soft, var(--jd-surface-elevated, var(--taac-badge-error-bg,'));
 
+    // Backwards-compatible --jd-* fallback when --jt-* is unset
     const liveBridgeTheme: TaacUiTheme = {
       ...JTECH_THEME,
       cssVars: `:root {
@@ -276,6 +277,28 @@ describe('Goal 1 Bridge, Slot Parity, Sanitization & SolidJS SSR', () => {
     assert.strictEqual(liveTokens.rootCssVarOverrides['--taac-bg'], 'var(--jd-bg, #05070D)');
     assert.strictEqual(liveTokens.rootCssVarOverrides['--taac-accent-fg'], 'var(--jd-accent-fg, #04222E)');
     assert.strictEqual(liveTokens.rootCssVarOverrides['--taac-target-min'], 'var(--jd-target-min, 44px)');
+
+    // Canonical --jt-* -> --jd-* bridge override in liveBridgeTheme
+    const liveJtBridgeTheme: TaacUiTheme = {
+      ...JTECH_THEME,
+      cssVars: `:root {
+  --taac-bg: var(--jt-bg, var(--jd-bg, #000000));
+  --taac-surface: var(--jt-surface, var(--jd-surface, #0A0A0A));
+  --taac-accent: var(--jt-brand, var(--jd-accent, #09C4FD));
+  --taac-accent-fg: var(--jd-accent-fg, #000000);
+  --taac-cta-bg: var(--jt-cta-bg, var(--jd-cta-bg, #FAFAFA));
+  --taac-cta-ink: var(--jt-cta-ink, var(--jd-cta-ink, #000000));
+  --taac-target-min: var(--jt-ctl-h, var(--jd-target-min, 44px));
+}`,
+    };
+    const liveJtTokens = resolveComponentStyleTokens(liveJtBridgeTheme);
+    assert.strictEqual(liveJtTokens.rootCssVarOverrides['--taac-bg'], 'var(--jt-bg, var(--jd-bg, #000000))');
+    assert.strictEqual(liveJtTokens.rootCssVarOverrides['--taac-surface'], 'var(--jt-surface, var(--jd-surface, #0A0A0A))');
+    assert.strictEqual(liveJtTokens.rootCssVarOverrides['--taac-accent'], 'var(--jt-brand, var(--jd-accent, #09C4FD))');
+    assert.strictEqual(liveJtTokens.rootCssVarOverrides['--taac-accent-fg'], 'var(--jd-accent-fg, #000000)');
+    assert.strictEqual(liveJtTokens.rootCssVarOverrides['--taac-cta-bg'], 'var(--jt-cta-bg, var(--jd-cta-bg, #FAFAFA))');
+    assert.strictEqual(liveJtTokens.rootCssVarOverrides['--taac-cta-ink'], 'var(--jt-cta-ink, var(--jd-cta-ink, #000000))');
+    assert.strictEqual(liveJtTokens.rootCssVarOverrides['--taac-target-min'], 'var(--jt-ctl-h, var(--jd-target-min, 44px))');
   });
 
   it('scrubs Saudi PII and strips stack traces in single-line controller & UI error banners across React & Solid', async () => {

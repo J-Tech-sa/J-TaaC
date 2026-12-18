@@ -667,6 +667,34 @@ async function runPartBExternalConsumerSmoke(): Promise<ExternalConsumerSmokeRes
     fs.mkdirSync(coreDir, { recursive: true });
     fs.mkdirSync(hostDir, { recursive: true });
 
+    const manifestPath = path.join(TARBALLS_DIR, 'manifest.json');
+    const manifestData = fs.existsSync(manifestPath)
+      ? (JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as {
+          externalPnpmConfig?: {
+            pnpmWorkspaceYaml?: {
+              offlineLockfileOverrides?: Record<string, string>;
+            };
+          };
+        })
+      : {};
+    const offlineLockfileOverrides =
+      manifestData.externalPnpmConfig?.pnpmWorkspaceYaml?.offlineLockfileOverrides ?? {};
+    const mergedConsumerOverrides: Record<string, string> = {
+      ...offlineLockfileOverrides,
+      '@j-tech-sa/taac': 'file:../J-TaaC/.tarballs/j-tech-sa-taac.tgz',
+      '@j-tech-sa/taac-http': 'file:../J-TaaC/.tarballs/j-tech-sa-taac-http.tgz',
+      '@j-tech-sa/taac-mcp': 'file:../J-TaaC/.tarballs/j-tech-sa-taac-mcp.tgz',
+      '@j-tech-sa/taac-ui': 'file:../J-TaaC/.tarballs/j-tech-sa-taac-ui.tgz',
+      '@j-tech-sa/taac-j-agent': 'file:../J-TaaC/.tarballs/j-tech-sa-taac-j-agent.tgz',
+      '@hono/node-server': '2.1.6',
+      '@standard-schema/spec': '1.1.0',
+      '@tanstack/form-core': '1.33.6',
+      '@tanstack/store': '0.11.3',
+      hono: '4.13.23',
+      'pkce-challenge': '5.0.1',
+      zod: '4.6.7',
+    };
+
     const workspaceYaml = [
       'packages:',
       "  - 'packages/*'",
@@ -678,18 +706,7 @@ async function runPartBExternalConsumerSmoke(): Promise<ExternalConsumerSmokeRes
       'minimumReleaseAge: 0',
       '',
       'overrides:',
-      "  '@j-tech-sa/taac': 'file:../J-TaaC/.tarballs/j-tech-sa-taac.tgz'",
-      "  '@j-tech-sa/taac-http': 'file:../J-TaaC/.tarballs/j-tech-sa-taac-http.tgz'",
-      "  '@j-tech-sa/taac-mcp': 'file:../J-TaaC/.tarballs/j-tech-sa-taac-mcp.tgz'",
-      "  '@j-tech-sa/taac-ui': 'file:../J-TaaC/.tarballs/j-tech-sa-taac-ui.tgz'",
-      "  '@j-tech-sa/taac-j-agent': 'file:../J-TaaC/.tarballs/j-tech-sa-taac-j-agent.tgz'",
-      "  '@hono/node-server': '2.1.6'",
-      "  '@standard-schema/spec': '1.1.0'",
-      "  '@tanstack/form-core': '1.33.6'",
-      "  '@tanstack/store': '0.11.3'",
-      "  'hono': '4.13.23'",
-      "  'pkce-challenge': '5.0.1'",
-      "  'zod': '4.6.7'",
+      ...Object.entries(mergedConsumerOverrides).map(([k, v]) => `  '${k}': '${v}'`),
       '',
     ].join('\n');
     fs.writeFileSync(path.join(consumerRepo, 'pnpm-workspace.yaml'), workspaceYaml, 'utf8');
@@ -825,8 +842,8 @@ export function verifyBrowserSafeExports() {
     PRESET_THEMES.neutral === NEUTRAL_THEME &&
     PRESET_THEMES.jtech === JTECH_THEME &&
     NEUTRAL_THEME.colors.neutralVoidDark === '#F8FAFC' &&
-    toTaacThemeCssVars().includes('var(--jd-bg, #F8FAFC)') &&
-    JTECH_THEME.colors.neutralVoidDark === '#05070D';
+    toTaacThemeCssVars().includes('var(--jt-bg, var(--jd-bg, #F8FAFC))') &&
+    JTECH_THEME.colors.neutralVoidDark === '#000000';
   return {
     formFieldsCount: formDesc.fields.length,
     compactEntry: compact,

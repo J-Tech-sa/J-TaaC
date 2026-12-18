@@ -252,6 +252,52 @@ const workspaceSubpackageDependencies = Object.fromEntries(
 );
 const totalSizeBytes = manifestPackages.reduce((sum, p) => sum + p.sizeBytes, 0);
 
+function readLockfileOfflineOverrides(lockfilePath) {
+  if (!fs.existsSync(lockfilePath)) {
+    fail(`Missing lockfile for offline override generation: ${lockfilePath}`);
+  }
+  const raw = fs.readFileSync(lockfilePath, 'utf8').replace(/\r\n/g, '\n');
+  const startMarker = '\npackages:\n';
+  const endMarker = '\nsnapshots:\n';
+  const start = raw.indexOf(startMarker);
+  const end = start === -1 ? -1 : raw.indexOf(endMarker, start + startMarker.length);
+  if (start === -1 || end === -1) {
+    fail(`Unable to locate packages:/snapshots: sections in ${lockfilePath}`);
+  }
+  const block = raw.slice(start + startMarker.length, end);
+  const byName = new Map();
+  const lineRe = /^  ('?)(@?[^@'\s][^@\s]*)@([^':\s]+)\1:\s*$/;
+  for (const line of block.split('\n')) {
+    const match = lineRe.exec(line);
+    if (!match) continue;
+    const [, , name, ver] = match;
+    if (name.startsWith('@j-tech-sa/taac')) continue;
+    let versions = byName.get(name);
+    if (!versions) {
+      versions = [];
+      byName.set(name, versions);
+    }
+    if (!versions.includes(ver)) {
+      versions.push(ver);
+    }
+  }
+  const overrides = {};
+  for (const [name, versions] of byName.entries()) {
+    if (versions.length === 1) {
+      overrides[name] = versions[0];
+      continue;
+    }
+    for (const ver of versions) {
+      const [major = '0', minor = '0'] = ver.split('.');
+      const key = major === '0' ? `${name}@^0.${minor}.0` : `${name}@${major}`;
+      overrides[key] = ver;
+    }
+  }
+  return overrides;
+}
+
+const offlineLockfileOverrides = readLockfileOfflineOverrides(path.join(ROOT, 'pnpm-lock.yaml'));
+
 const EXTERNAL_OFFLINE_THIRD_PARTY_OVERRIDES = {
   '@hono/node-server': '2.1.6',
   '@standard-schema/spec': '1.1.0',
@@ -278,6 +324,7 @@ const manifest = {
         ...siblingRootDependencies,
         ...EXTERNAL_OFFLINE_THIRD_PARTY_OVERRIDES,
       },
+      offlineLockfileOverrides,
     },
     rootPackageJson: {
       dependencies: siblingRootDependencies,
@@ -318,8 +365,9 @@ function runCleanRoomConsumerTypecheck() {
       'minimumReleaseAge: 0',
       'overrides:',
       ...Object.entries({
-        ...tarballOverrides,
+        ...offlineLockfileOverrides,
         ...EXTERNAL_OFFLINE_THIRD_PARTY_OVERRIDES,
+        ...tarballOverrides,
       }).map(([k, v]) => `  "${k}": "${v}"`),
       '',
     ].join('\n');
@@ -347,11 +395,24 @@ function runCleanRoomConsumerTypecheck() {
     );
 
     const storeDir = execFileSync('pnpm', ['store', 'path'], { cwd: ROOT, encoding: 'utf8' }).trim();
-    execFileSync(
-      'pnpm',
-      ['--dir', tmpDir, 'install', '--offline', '--ignore-scripts', '--store-dir', storeDir],
-      { stdio: 'pipe' }
-    );
+    try {
+      execFileSync(
+        'pnpm',
+        ['--dir', tmpDir, 'install', '--offline', '--ignore-scripts', '--store-dir', storeDir],
+        { encoding: 'utf8', stdio: 'pipe' }
+      );
+    } catch (err) {
+      const stdoutText = Buffer.isBuffer(err?.stdout)
+        ? err.stdout.toString('utf8')
+        : String(err?.stdout ?? '');
+      const stderrText = Buffer.isBuffer(err?.stderr)
+        ? err.stderr.toString('utf8')
+        : String(err?.stderr ?? '');
+      console.error('❌ [pack-release] Clean-room consumer pnpm install --offline failed.');
+      if (stdoutText.trim()) console.error(`[pack-release] stdout:\n${stdoutText}`);
+      if (stderrText.trim()) console.error(`[pack-release] stderr:\n${stderrText}`);
+      throw err;
+    }
 
     fs.writeFileSync(
       path.join(tmpDir, 'tsconfig.json'),

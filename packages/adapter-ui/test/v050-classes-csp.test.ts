@@ -443,6 +443,7 @@ describe('@j-tech-sa/taac-ui v0.5.0 Class-Based / data-* CSP Styling Mode', () =
       '[data-taac-reversible="false"]',
       '.taac-diff-changes',
       '.taac-diff-change-row',
+      '.taac-diff-change-dot',
       '[data-taac-change="added"]',
       '[data-taac-change="modified"]',
       '[data-taac-change="removed"]',
@@ -490,8 +491,8 @@ describe('@j-tech-sa/taac-ui v0.5.0 Class-Based / data-* CSP Styling Mode', () =
     assert.ok(cssVarsIncluded.includes('--taac-bg:'));
     assert.ok(cssVarsIncluded.includes('--taac-badge-low-bg:'));
     assert.ok(cssVarsIncluded.includes('--taac-badge-critical-border:'));
-    assert.ok(cssJtech.includes('--taac-bg: var(--jd-bg, #05070D)'));
-    assert.ok(cssJtech.includes('rgba(70, 184, 144, 0.12)'));
+    assert.ok(cssJtech.includes('--taac-bg: var(--jt-bg, var(--jd-bg, #000000))'));
+    assert.ok(cssJtech.includes('#0C1C14'));
 
     for (const sheet of [TAAC_UI_COMPONENT_CSS, cssVarsIncluded, cssJtech]) {
       assert.equal(EXTERNAL_CDN_RE.test(sheet), false);
@@ -572,6 +573,7 @@ describe('@j-tech-sa/taac-ui v0.5.0 Class-Based / data-* CSP Styling Mode', () =
 
     const validTokens = [
       'var(--jd-bg, #F8FAFC)',
+      'var(--jt-bg, var(--jd-bg, #000000))',
       'rgba(74, 222, 128, 0.14)',
       'color-mix(in srgb, #2563EB 80%, transparent)',
       "'IBM Plex Sans', sans-serif",

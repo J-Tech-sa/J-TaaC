@@ -175,12 +175,12 @@ export function ToolActionFlow<
       'font-size': '12px',
       'font-weight': '700',
       background: active
-        ? k.accent
+        ? k.ctaBg
         : completed
         ? k.accentSubtle
         : k.bgSubtle,
       color: active
-        ? k.accentFg
+        ? k.ctaInk
         : completed
         ? k.textPrimary
         : k.textMuted,
@@ -447,7 +447,7 @@ export function ToolActionFlow<
                       ? undefined
                       : {
                           padding: '8px 16px',
-                          'min-height': tok().targetMin,
+                          'min-height': tok().ctlH,
                           background: 'transparent',
                           border: `1px solid ${tok().border}`,
                           color: tok().textSecondary,

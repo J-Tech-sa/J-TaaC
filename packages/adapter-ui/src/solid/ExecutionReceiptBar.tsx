@@ -235,7 +235,7 @@ export function ExecutionReceiptBar<
     const errorBg = props.theme === undefined ? k.badgeErrorBg : k.theme.riskBadges.critical.background;
     return {
       padding: '8px 16px',
-      'min-height': k.targetMin,
+      'min-height': k.ctlH,
       background: isUndone() ? 'transparent' : errorBg,
       color: isUndone() ? k.textMuted : k.statusError,
       border: `1px solid ${isUndone() ? k.border : k.statusError}`,
@@ -583,7 +583,7 @@ export function ExecutionReceiptBar<
                             ? undefined
                             : {
                                 padding: '8px 16px',
-                                'min-height': tok().targetMin,
+                                'min-height': tok().ctlH,
                                 background: 'transparent',
                                 color: tok().textSecondary,
                                 border: `1px solid ${tok().border}`,

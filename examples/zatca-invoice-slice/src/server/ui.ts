@@ -500,9 +500,12 @@ function renderToolForm(descriptor: UiFormDescriptor, index: number): string {
 
       <div class="taac-feedback-container" id="feedback-${toolId}">
         <!-- Dynamic Preview Card (Mutating tools) -->
-        <div class="taac-diff-card" id="diff-${toolId}" style="display: none;">
+        <div class="taac-diff-card" id="diff-${toolId}" hidden>
           <div class="taac-card-header">
-            <h3 class="taac-card-title">Review Proposed Changes</h3>
+            <div class="taac-card-title-group">
+              <span class="taac-dot taac-dot-brand" aria-hidden="true"></span>
+              <h3 class="taac-card-title">Review Proposed Changes</h3>
+            </div>
             <span class="taac-badge taac-badge-preview">Preview Verified</span>
           </div>
           <div class="taac-card-body" id="diff-content-${toolId}"></div>
@@ -517,9 +520,12 @@ function renderToolForm(descriptor: UiFormDescriptor, index: number): string {
         </div>
 
         <!-- Verified Receipt -->
-        <div class="taac-receipt-card" id="receipt-${toolId}" style="display: none;">
+        <div class="taac-receipt-card" id="receipt-${toolId}" hidden>
           <div class="taac-card-header">
-            <h3 class="taac-card-title">Verified Receipt</h3>
+            <div class="taac-card-title-group">
+              <span class="taac-dot taac-dot-ok" aria-hidden="true"></span>
+              <h3 class="taac-card-title">Verified Receipt</h3>
+            </div>
             <span class="taac-badge taac-badge-success" id="receipt-status-${toolId}">Completed</span>
           </div>
           <div class="taac-card-body" id="receipt-content-${toolId}"></div>
@@ -535,9 +541,12 @@ function renderToolForm(descriptor: UiFormDescriptor, index: number): string {
         </div>
 
         <!-- Error Card -->
-        <div class="taac-error-card" id="error-${toolId}" style="display: none;">
+        <div class="taac-error-card" id="error-${toolId}" hidden>
           <div class="taac-card-header">
-            <h3 class="taac-card-title">Action Unsuccessful</h3>
+            <div class="taac-card-title-group">
+              <span class="taac-dot taac-dot-crit" aria-hidden="true"></span>
+              <h3 class="taac-card-title">Action Unsuccessful</h3>
+            </div>
             <span class="taac-badge taac-badge-error">Error</span>
           </div>
           <div class="taac-card-body" id="error-content-${toolId}"></div>
@@ -607,14 +616,27 @@ export function generateDashboardHtml(
     }
 
     body {
-      background-color: var(--taac-bg-void-dark);
-      color: var(--taac-text-primary);
-      font-family: var(--taac-font-ui);
+      background-color: var(--jt-bg, var(--jd-bg, var(--taac-bg-void-dark)));
+      color: var(--jt-ink, var(--jd-text, var(--taac-text-primary)));
+      font-family: var(--jt-font-sans, var(--jd-font-sans, var(--taac-font-ui)));
       font-size: 15px;
       line-height: 1.5;
       min-height: 100vh;
       display: flex;
       flex-direction: column;
+    }
+
+    [dir="rtl"] body {
+      font-family: var(--jt-font-ar, var(--jd-font-ar, var(--taac-font-arabic, var(--taac-font-ui))));
+    }
+
+    [hidden],
+    .taac-btn[hidden],
+    .taac-tab-pane[hidden],
+    .taac-diff-card[hidden],
+    .taac-receipt-card[hidden],
+    .taac-error-card[hidden] {
+      display: none;
     }
 
     /* Container */
@@ -627,7 +649,7 @@ export function generateDashboardHtml(
 
     /* Header */
     .taac-header {
-      border-bottom: 1px solid var(--taac-border-slate);
+      border-bottom: 1px solid var(--jt-border, var(--jd-border, var(--taac-border-slate)));
       padding-bottom: 24px;
       margin-bottom: 32px;
     }
@@ -638,9 +660,9 @@ export function generateDashboardHtml(
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: var(--taac-accent);
-      background: var(--taac-bg-subtle);
-      border: 1px solid var(--taac-border);
+      color: var(--jt-brand, var(--jd-accent, var(--taac-accent)));
+      background: var(--jt-brand-tint, var(--jd-accent-subtle, var(--taac-bg-subtle)));
+      border: 1px solid var(--jt-border, var(--jd-border, var(--taac-border)));
       border-radius: 4px;
       padding: 3px 8px;
       margin-bottom: 12px;
@@ -649,13 +671,13 @@ export function generateDashboardHtml(
     .taac-main-title {
       font-size: 26px;
       font-weight: 700;
-      color: var(--taac-text-primary);
+      color: var(--jt-ink, var(--jd-text, var(--taac-text-primary)));
       letter-spacing: -0.02em;
       margin-bottom: 8px;
     }
 
     .taac-main-subtitle {
-      color: var(--taac-text-secondary);
+      color: var(--jt-ink-2, var(--jd-text-secondary, var(--taac-text-secondary)));
       font-size: 14px;
       max-width: 760px;
     }
@@ -674,7 +696,7 @@ export function generateDashboardHtml(
     }
 
     :focus-visible {
-      outline: 2px solid var(--taac-accent);
+      outline: 2px solid var(--jt-brand, var(--jd-accent, var(--taac-accent)));
       outline-offset: 2px;
     }
 
@@ -682,7 +704,7 @@ export function generateDashboardHtml(
     .taac-tabs-bar {
       display: flex;
       gap: 8px;
-      border-bottom: 1px solid var(--taac-border-slate);
+      border-bottom: 1px solid var(--jt-border, var(--jd-border, var(--taac-border-slate)));
       padding-bottom: 8px;
       margin-bottom: 24px;
       overflow-x: auto;
@@ -691,12 +713,12 @@ export function generateDashboardHtml(
     .taac-tab-btn {
       background: transparent;
       border: 1px solid transparent;
-      color: var(--taac-text-secondary);
+      color: var(--jt-ink-2, var(--jd-text-secondary, var(--taac-text-secondary)));
       font-family: inherit;
       font-size: 13px;
       font-weight: 600;
-      padding: 8px 16px;
-      min-height: var(--taac-target-min, 44px);
+      padding: 6px 14px;
+      min-height: var(--jt-tab-h, var(--jd-target-min, 36px));
       border-radius: 6px;
       cursor: pointer;
       display: flex;
@@ -707,39 +729,39 @@ export function generateDashboardHtml(
     }
 
     .taac-tab-btn:hover {
-      background: var(--taac-surface-slate);
-      color: var(--taac-text-primary);
+      background: var(--jt-surface-2, var(--jd-bg-subtle, var(--taac-surface-slate)));
+      color: var(--jt-ink, var(--jd-text, var(--taac-text-primary)));
     }
 
     .taac-tab-btn-active {
-      background: var(--taac-surface-slate);
-      border-color: var(--taac-signal-cyan);
-      color: var(--taac-signal-cyan);
+      background: var(--jt-active, var(--jd-surface-elevated, var(--taac-surface-slate)));
+      border-color: var(--jt-brand, var(--jd-accent, var(--taac-signal-cyan)));
+      color: var(--jt-ink, var(--jd-text, var(--taac-signal-cyan)));
     }
 
     .taac-tab-pill {
-      font-family: var(--taac-font-mono);
+      font-family: var(--jt-font-mono, var(--jd-font-mono, var(--taac-font-mono)));
       font-size: 11px;
       padding: 1px 6px;
       border-radius: 3px;
     }
 
     .taac-tab-pill-mut {
-      background: color-mix(in srgb, var(--taac-status-warning) 15%, transparent);
-      color: var(--taac-status-warning);
+      background: var(--jt-warn-soft, color-mix(in srgb, var(--taac-status-warning) 15%, transparent));
+      color: var(--jt-warn, var(--jd-warning, var(--taac-status-warning)));
     }
 
     .taac-tab-pill-view {
-      background: var(--taac-bg-subtle);
-      color: var(--taac-accent);
-      border: 1px solid var(--taac-border);
+      background: var(--jt-brand-tint, var(--jd-accent-subtle, var(--taac-bg-subtle)));
+      color: var(--jt-brand, var(--jd-accent, var(--taac-accent)));
+      border: 1px solid var(--jt-border, var(--jd-border, var(--taac-border)));
     }
 
     /* Tab Panes */
     .taac-tab-pane {
       display: none;
-      background: var(--taac-bg-deep-void);
-      border: 1px solid var(--taac-border-slate);
+      background: var(--jt-surface, var(--jd-surface, var(--taac-surface, var(--taac-bg-deep-void))));
+      border: 1px solid var(--jt-border, var(--jd-border, var(--taac-border-slate)));
       border-radius: 8px;
       padding: 28px;
     }
@@ -749,7 +771,7 @@ export function generateDashboardHtml(
     }
 
     .taac-pane-header {
-      border-bottom: 1px solid var(--taac-border-slate);
+      border-bottom: 1px solid var(--jt-border, var(--jd-border, var(--taac-border-slate)));
       padding-bottom: 20px;
       margin-bottom: 24px;
     }
@@ -766,12 +788,12 @@ export function generateDashboardHtml(
     .taac-pane-title {
       font-size: 20px;
       font-weight: 700;
-      color: var(--taac-text-primary);
+      color: var(--jt-ink, var(--jd-text, var(--taac-text-primary)));
     }
 
     .taac-pane-summary {
       font-size: 14px;
-      color: var(--taac-text-secondary);
+      color: var(--jt-ink-2, var(--jd-text-secondary, var(--taac-text-secondary)));
     }
 
     /* Badges */
@@ -791,53 +813,53 @@ export function generateDashboardHtml(
     }
 
     .taac-risk-low {
-      background: color-mix(in srgb, var(--taac-status-success) 12%, transparent);
-      color: var(--taac-status-success);
+      background: var(--jt-ok-soft, color-mix(in srgb, var(--taac-status-success) 12%, transparent));
+      color: var(--jt-ok, var(--jd-success, var(--taac-status-success)));
       border: 1px solid color-mix(in srgb, var(--taac-status-success) 28%, transparent);
     }
 
     .taac-risk-medium {
-      background: color-mix(in srgb, var(--taac-status-warning) 12%, transparent);
-      color: var(--taac-status-warning);
+      background: var(--jt-warn-soft, color-mix(in srgb, var(--taac-status-warning) 12%, transparent));
+      color: var(--jt-warn, var(--jd-warning, var(--taac-status-warning)));
       border: 1px solid color-mix(in srgb, var(--taac-status-warning) 28%, transparent);
     }
 
     .taac-risk-high, .taac-risk-critical {
-      background: color-mix(in srgb, var(--taac-status-error) 12%, transparent);
-      color: var(--taac-status-error);
+      background: var(--jt-crit-soft, color-mix(in srgb, var(--taac-status-error) 12%, transparent));
+      color: var(--jt-crit, var(--jd-danger, var(--taac-status-error)));
       border: 1px solid color-mix(in srgb, var(--taac-status-error) 28%, transparent);
     }
 
     .taac-role-badge {
-      background: var(--taac-surface-slate);
-      color: var(--taac-text-secondary);
-      border: 1px solid var(--taac-border-slate);
+      background: var(--jt-surface-2, var(--jd-bg-subtle, var(--taac-surface-slate)));
+      color: var(--jt-ink-2, var(--jd-text-secondary, var(--taac-text-secondary)));
+      border: 1px solid var(--jt-border, var(--jd-border, var(--taac-border-slate)));
     }
 
     .taac-mutate-badge {
-      background: color-mix(in srgb, var(--taac-status-warning) 12%, transparent);
-      color: var(--taac-status-warning);
+      background: var(--jt-warn-soft, color-mix(in srgb, var(--taac-status-warning) 12%, transparent));
+      color: var(--jt-warn, var(--jd-warning, var(--taac-status-warning)));
       border: 1px solid color-mix(in srgb, var(--taac-status-warning) 28%, transparent);
     }
 
     .taac-readonly-badge {
-      background: var(--taac-bg-subtle);
-      color: var(--taac-accent);
-      border: 1px solid var(--taac-border);
+      background: var(--jt-brand-tint, var(--jd-accent-subtle, var(--taac-bg-subtle)));
+      color: var(--jt-brand, var(--jd-accent, var(--taac-accent)));
+      border: 1px solid var(--jt-border, var(--jd-border, var(--taac-border)));
     }
 
     .taac-pii-badge {
       font-size: 10px;
       font-weight: 600;
-      background: var(--taac-bg-subtle);
-      color: var(--taac-accent);
-      border: 1px solid var(--taac-border);
+      background: var(--jt-brand-tint, var(--jd-accent-subtle, var(--taac-bg-subtle)));
+      color: var(--jt-brand, var(--jd-accent, var(--taac-accent)));
+      border: 1px solid var(--jt-border, var(--jd-border, var(--taac-border)));
       border-radius: 3px;
       padding: 1px 6px;
     }
 
     .taac-required-marker {
-      color: var(--taac-status-error);
+      color: var(--jt-crit, var(--jd-danger, var(--taac-status-error)));
       margin-inline-start: 2px;
     }
 
@@ -864,8 +886,8 @@ export function generateDashboardHtml(
       display: flex;
       flex-direction: column;
       gap: 10px;
-      background: var(--taac-bg-subtle);
-      border: 1px solid var(--taac-border-slate);
+      background: var(--jt-surface-2, var(--jd-bg-subtle, var(--taac-bg-subtle)));
+      border: 1px solid var(--jt-border, var(--jd-border, var(--taac-border-slate)));
       border-radius: 6px;
       padding: 12px;
     }
@@ -881,8 +903,8 @@ export function generateDashboardHtml(
       grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)) auto;
       gap: 10px;
       align-items: end;
-      background: var(--taac-surface-slate);
-      border: 1px solid var(--taac-border-slate);
+      background: var(--jt-surface, var(--jd-surface, var(--taac-surface-slate)));
+      border: 1px solid var(--jt-border, var(--jd-border, var(--taac-border-slate)));
       border-radius: 6px;
       padding: 10px;
     }
@@ -897,7 +919,7 @@ export function generateDashboardHtml(
     .taac-sub-label {
       font-size: 12px;
       font-weight: 600;
-      color: var(--taac-text-secondary);
+      color: var(--jt-ink-2, var(--jd-text-secondary, var(--taac-text-secondary)));
     }
 
     .taac-array-row-actions,
@@ -916,38 +938,38 @@ export function generateDashboardHtml(
     .taac-label {
       font-size: 13px;
       font-weight: 600;
-      color: var(--taac-text-primary);
+      color: var(--jt-ink, var(--jd-text, var(--taac-text-primary)));
     }
 
     .taac-field-desc {
       font-size: 12px;
-      color: var(--taac-text-muted);
+      color: var(--jt-ink-3, var(--jd-text-muted, var(--taac-text-muted)));
     }
 
     /* Inputs */
     .taac-input, .taac-select {
-      background: var(--taac-surface-slate);
-      border: 1px solid var(--taac-border-slate);
+      background: var(--jt-input-bg, var(--jd-surface-inset, var(--taac-input-bg, #FFFFFF)));
+      border: 1px solid var(--jt-border-strong, var(--jd-border-strong, var(--taac-border-slate)));
       border-radius: 6px;
-      color: var(--taac-text-primary);
+      color: var(--jt-ink, var(--jd-text, var(--taac-text-primary)));
       font-family: inherit;
-      font-size: 14px;
-      padding: 10px 14px;
-      min-height: var(--taac-target-min, 44px);
+      font-size: 13px;
+      padding: 0 12px;
+      min-height: var(--jt-input-h, var(--jd-target-min, var(--taac-input-h, 32px)));
       width: 100%;
       transition: border-color 0.15s ease;
     }
 
     .taac-input:focus, .taac-select:focus {
-      border-color: var(--taac-signal-cyan);
+      border-color: var(--jt-brand, var(--jd-accent, var(--taac-signal-cyan)));
     }
 
     .taac-input[type="number"], .taac-input[data-pii="true"] {
-      font-family: var(--taac-font-mono);
+      font-family: var(--jt-font-mono, var(--jd-font-mono, var(--taac-font-mono)));
     }
 
     .taac-input::placeholder {
-      color: var(--taac-text-muted);
+      color: var(--jt-ink-3, var(--jd-text-muted, var(--taac-text-muted)));
     }
 
     .taac-checkbox-label {
@@ -955,19 +977,19 @@ export function generateDashboardHtml(
       align-items: center;
       gap: 8px;
       cursor: pointer;
-      padding: 8px 0;
-      min-height: var(--taac-target-min, 44px);
+      padding: 4px 0;
+      min-height: var(--jt-input-h, var(--jd-target-min, var(--taac-input-h, 32px)));
     }
 
     .taac-checkbox {
-      accent-color: var(--taac-signal-cyan);
+      accent-color: var(--jt-brand, var(--jd-accent, var(--taac-signal-cyan)));
       width: 16px;
       height: 16px;
     }
 
     .taac-checkbox-text {
-      font-size: 14px;
-      color: var(--taac-text-primary);
+      font-size: 13px;
+      color: var(--jt-ink, var(--jd-text, var(--taac-text-primary)));
     }
 
     /* Buttons */
@@ -979,10 +1001,10 @@ export function generateDashboardHtml(
 
     .taac-btn {
       font-family: inherit;
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 600;
-      padding: 10px 20px;
-      min-height: var(--taac-target-min, 44px);
+      padding: 6px 14px;
+      min-height: var(--jt-ctl-h, var(--jd-target-min, var(--taac-ctl-h, 30px)));
       border-radius: 6px;
       cursor: pointer;
       border: 1px solid transparent;
@@ -993,24 +1015,23 @@ export function generateDashboardHtml(
     }
 
     .taac-btn-primary {
-      background: var(--taac-accent);
-      color: var(--taac-accent-fg);
+      background: var(--jt-cta-bg, var(--jd-cta-bg, var(--taac-cta-bg, var(--taac-accent))));
+      color: var(--jt-cta-ink, var(--jd-cta-ink, var(--taac-cta-ink, var(--taac-accent-fg))));
     }
 
     .taac-btn-primary:hover {
-      background: var(--taac-signal-blue);
-      color: var(--taac-accent-fg);
+      opacity: 0.9;
     }
 
     .taac-btn-secondary {
-      background: transparent;
-      color: var(--taac-text-secondary);
-      border-color: var(--taac-border-slate);
+      background: var(--jt-surface, var(--jd-surface, transparent));
+      color: var(--jt-ink, var(--jd-text-secondary, var(--taac-text-secondary)));
+      border-color: var(--jt-border-strong, var(--jd-border-strong, var(--taac-border-slate)));
     }
 
     .taac-btn-secondary:hover {
-      background: var(--taac-surface-slate);
-      color: var(--taac-text-primary);
+      background: var(--jt-surface-2, var(--jd-bg-subtle, var(--taac-surface-slate)));
+      color: var(--jt-ink, var(--jd-text, var(--taac-text-primary)));
     }
 
     .taac-btn:disabled {
@@ -1019,13 +1040,13 @@ export function generateDashboardHtml(
     }
 
     .taac-btn-undo {
-      background: transparent;
-      color: var(--taac-status-warning);
-      border-color: var(--taac-status-warning);
+      background: var(--jt-warn-soft, transparent);
+      color: var(--jt-warn, var(--jd-warning, var(--taac-status-warning)));
+      border-color: var(--jt-border-strong, var(--jd-warning, var(--taac-status-warning)));
     }
 
     .taac-btn-undo:hover {
-      background: color-mix(in srgb, var(--taac-status-warning) 15%, transparent);
+      border-color: var(--jt-warn, var(--jd-warning, var(--taac-status-warning)));
     }
 
     /* Feedback Cards */
@@ -1037,58 +1058,75 @@ export function generateDashboardHtml(
     }
 
     .taac-diff-card, .taac-receipt-card, .taac-error-card {
-      background: var(--taac-surface-card, var(--taac-surface-slate));
-      border: 1px solid var(--taac-border-slate);
+      background: var(--jt-surface, var(--jd-surface-elevated, var(--taac-surface-card, var(--taac-surface-slate))));
+      border: 1px solid var(--jt-border, var(--jd-border, var(--taac-border-slate)));
       border-radius: 6px;
       padding: 20px;
-    }
-
-    .taac-diff-card {
-      border-inline-start: 4px solid var(--taac-signal-cyan);
-    }
-
-    .taac-receipt-card {
-      border-inline-start: 4px solid var(--taac-status-success);
-    }
-
-    .taac-error-card {
-      border-inline-start: 4px solid var(--taac-status-error);
     }
 
     .taac-card-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 12px;
       margin-bottom: 12px;
+    }
+
+    .taac-card-title-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .taac-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      flex-shrink: 0;
+    }
+
+    .taac-dot-brand {
+      background-color: var(--jt-brand, var(--jd-accent, var(--taac-signal-cyan)));
+    }
+
+    .taac-dot-ok {
+      background-color: var(--jt-ok, var(--jd-success, var(--taac-status-success)));
+    }
+
+    .taac-dot-crit {
+      background-color: var(--jt-crit, var(--jd-danger, var(--taac-status-error)));
     }
 
     .taac-card-title {
       font-size: 15px;
       font-weight: 700;
-      color: var(--taac-text-primary);
+      color: var(--jt-ink, var(--jd-text, var(--taac-text-primary)));
     }
 
     .taac-badge-preview {
-      background: var(--taac-bg-subtle);
-      color: var(--taac-accent);
-      border: 1px solid var(--taac-border);
+      background: var(--jt-brand-tint, var(--jd-accent-subtle, var(--taac-bg-subtle)));
+      color: var(--jt-brand, var(--jd-accent, var(--taac-accent)));
+      border: 1px solid var(--jt-border, var(--jd-border, var(--taac-border)));
     }
 
     .taac-badge-success {
-      background: color-mix(in srgb, var(--taac-status-success) 15%, transparent);
-      color: var(--taac-status-success);
+      background: var(--jt-ok-soft, color-mix(in srgb, var(--taac-status-success) 15%, transparent));
+      color: var(--jt-ok, var(--jd-success, var(--taac-status-success)));
     }
 
     .taac-badge-error {
-      background: color-mix(in srgb, var(--taac-status-error) 15%, transparent);
-      color: var(--taac-status-error);
+      background: var(--jt-crit-soft, color-mix(in srgb, var(--taac-status-error) 15%, transparent));
+      color: var(--jt-crit, var(--jd-danger, var(--taac-status-error)));
     }
 
     .taac-card-body {
-      font-family: var(--taac-font-mono);
+      font-family: var(--jt-font-mono, var(--jd-font-mono, var(--taac-font-mono)));
       font-size: 13px;
-      color: var(--taac-text-secondary);
-      background: var(--taac-bg-void-dark);
+      color: var(--jt-ink-2, var(--jd-text-secondary, var(--taac-text-secondary)));
+      background: var(--jt-bg, var(--jd-bg, var(--taac-bg-void-dark)));
+      border: 1px solid var(--jt-border, var(--jd-border, var(--taac-border-slate)));
       border-radius: 4px;
       padding: 12px;
       white-space: pre-wrap;
@@ -1102,6 +1140,16 @@ export function generateDashboardHtml(
       display: flex;
       justify-content: flex-end;
       gap: 10px;
+    }
+
+    @media (max-width: 1023px), (pointer: coarse) {
+      .taac-btn,
+      .taac-input,
+      .taac-select,
+      .taac-tab-btn,
+      .taac-checkbox-label {
+        min-height: 44px;
+      }
     }
   </style>
 </head>
@@ -1202,9 +1250,9 @@ export function generateDashboardHtml(
           const diffCard = document.getElementById('diff-' + toolId);
           const receiptCard = document.getElementById('receipt-' + toolId);
           const errorCard = document.getElementById('error-' + toolId);
-          if (diffCard) diffCard.style.display = 'none';
-          if (receiptCard) receiptCard.style.display = 'none';
-          if (errorCard) errorCard.style.display = 'none';
+          if (diffCard) diffCard.setAttribute('hidden', '');
+          if (receiptCard) receiptCard.setAttribute('hidden', '');
+          if (errorCard) errorCard.setAttribute('hidden', '');
 
           // Collect repeating array field names so FormData loop skips their hidden fallback inputs
           const arrayContainers = form.querySelectorAll('[data-array-field]');
@@ -1349,7 +1397,7 @@ export function generateDashboardHtml(
                 if (diffContent) {
                   diffContent.textContent = JSON.stringify(data.diff || data.previewDiff || data, null, 2);
                 }
-                if (diffCard) diffCard.style.display = 'block';
+                if (diffCard) diffCard.removeAttribute('hidden');
               } catch (err) {
                 showError(toolId, err.message);
               }
@@ -1372,7 +1420,7 @@ export function generateDashboardHtml(
                 if (receiptContent) {
                   receiptContent.textContent = JSON.stringify(data.data || data.output || data, null, 2);
                 }
-                if (receiptCard) receiptCard.style.display = 'block';
+                if (receiptCard) receiptCard.removeAttribute('hidden');
               } catch (err) {
                 showError(toolId, err.message);
               }
@@ -1392,7 +1440,7 @@ export function generateDashboardHtml(
             toolState[toolId].approvalToken = null;
           }
           const diffCard = document.getElementById('diff-' + toolId);
-          if (diffCard) diffCard.style.display = 'none';
+          if (diffCard) diffCard.setAttribute('hidden', '');
         });
       });
 
@@ -1426,7 +1474,7 @@ export function generateDashboardHtml(
             // Hide preview, show verified receipt
             const diffCard = document.getElementById('diff-' + toolId);
             const receiptCard = document.getElementById('receipt-' + toolId);
-            if (diffCard) diffCard.style.display = 'none';
+            if (diffCard) diffCard.setAttribute('hidden', '');
 
             const receiptStatus = document.getElementById('receipt-status-' + toolId);
             if (receiptStatus) {
@@ -1438,7 +1486,9 @@ export function generateDashboardHtml(
             if (receiptContent) {
               receiptContent.textContent = JSON.stringify(data.data || data.output || data, null, 2);
             }
-            if (receiptCard) receiptCard.style.display = 'block';
+            const undoBtn = document.getElementById('btn-undo-' + toolId);
+            if (undoBtn) undoBtn.removeAttribute('hidden');
+            if (receiptCard) receiptCard.removeAttribute('hidden');
           } catch (err) {
             showError(toolId, err.message);
           } finally {
@@ -1480,7 +1530,7 @@ export function generateDashboardHtml(
             if (receiptContent) {
               receiptContent.textContent = JSON.stringify(data, null, 2);
             }
-            btn.style.display = 'none';
+            btn.setAttribute('hidden', '');
           } catch (err) {
             showError(toolId, err.message);
           } finally {
@@ -1493,7 +1543,7 @@ export function generateDashboardHtml(
         const errorCard = document.getElementById('error-' + toolId);
         const errorContent = document.getElementById('error-content-' + toolId);
         if (errorContent) errorContent.textContent = message;
-        if (errorCard) errorCard.style.display = 'block';
+        if (errorCard) errorCard.removeAttribute('hidden');
       }
     })();
   </script>

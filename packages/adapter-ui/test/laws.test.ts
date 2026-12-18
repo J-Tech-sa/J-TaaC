@@ -282,8 +282,8 @@ describe('UI Surface Guardrails Behavioral Verification Suite', () => {
   // --------------------------------------------------------------------------
   // 1. Visual Token Contract (Tokens, Rendered Styles & Zero WAN)
   // --------------------------------------------------------------------------
-  describe('Visual Token Contract (Brand-Neutral Default, 70/20/10, Zero CDN & J-Design CSS Bridge)', () => {
-    test('default theme is brand-neutral NEUTRAL_THEME with --jd-* CSS bridge, 0 CDN URLs, and opt-in JTECH_THEME preserved', () => {
+  describe('Visual Token Contract (Brand-Neutral Default, 70/20/10, Zero CDN & --jt-*/--jd-* CSS Bridge)', () => {
+    test('default theme is brand-neutral NEUTRAL_THEME with --jt-*/--jd-* CSS bridge, 0 CDN URLs, and opt-in JTECH_THEME preserved', () => {
       assert.equal(DEFAULT_TAAC_THEME, NEUTRAL_THEME);
       assert.equal(PRESET_THEMES.neutral, NEUTRAL_THEME);
       assert.equal(PRESET_THEMES['neutral-dark'], NEUTRAL_DARK_THEME);
@@ -296,13 +296,13 @@ describe('UI Surface Guardrails Behavioral Verification Suite', () => {
       assert.equal(JSON.stringify(NEUTRAL_THEME).includes('#05070D'), false);
       assert.equal(JSON.stringify(NEUTRAL_THEME).includes('#09C4FD'), false);
 
-      // DEFAULT_TAAC_CSS_VARS & toTaacThemeCssVars() emit --jd-* inheritance hooks
-      assert.ok(DEFAULT_TAAC_CSS_VARS.includes('--taac-bg: var(--jd-bg, #F8FAFC)'));
-      assert.ok(DEFAULT_TAAC_CSS_VARS.includes('--taac-surface: var(--jd-surface, #FFFFFF)'));
-      assert.ok(DEFAULT_TAAC_CSS_VARS.includes('--taac-accent: var(--jd-accent, #2563EB)'));
+      // DEFAULT_TAAC_CSS_VARS & toTaacThemeCssVars() emit --jt-* -> --jd-* inheritance hooks
+      assert.ok(DEFAULT_TAAC_CSS_VARS.includes('--taac-bg: var(--jt-bg, var(--jd-bg, #F8FAFC))'));
+      assert.ok(DEFAULT_TAAC_CSS_VARS.includes('--taac-surface: var(--jt-surface, var(--jd-surface, #FFFFFF))'));
+      assert.ok(DEFAULT_TAAC_CSS_VARS.includes('--taac-accent: var(--jt-brand, var(--jd-accent, #2563EB))'));
       assert.ok(DEFAULT_TAAC_CSS_VARS.includes('--taac-radius: var(--jd-radius, 8px)'));
-      assert.ok(DEFAULT_TAAC_CSS_VARS.includes('--taac-font-ui: var(--jd-font-sans,'));
-      assert.ok(DEFAULT_TAAC_CSS_VARS.includes('--taac-font-mono: var(--jd-font-mono,'));
+      assert.ok(DEFAULT_TAAC_CSS_VARS.includes('--taac-font-ui: var(--jt-font-sans, var(--jd-font-sans,'));
+      assert.ok(DEFAULT_TAAC_CSS_VARS.includes('--taac-font-mono: var(--jt-font-mono, var(--jd-font-mono,'));
       assert.ok(DEFAULT_TAAC_CSS_VARS.includes('--taac-bg-void-dark: var(--taac-bg)'));
       assert.equal(DEFAULT_TAAC_CSS_VARS.includes('#05070D'), false);
       assert.equal(DEFAULT_TAAC_CSS_VARS.includes('#09C4FD'), false);
@@ -311,42 +311,59 @@ describe('UI Surface Guardrails Behavioral Verification Suite', () => {
       assert.equal(/url\(\s*['"]?https?:/i.test(DEFAULT_TAAC_CSS_VARS), false);
       assert.equal(PURPLE_OR_RAINBOW_REGEX.test(DEFAULT_TAAC_CSS_VARS), false);
 
-      // Opt-in JTECH_THEME & JTECH_CSS_VARS align with Alexandria Dark Glass (09-J-TECH-THEME-AND-DESIGN-SYSTEM.md)
+      // Opt-in JTECH_THEME & JTECH_CSS_VARS align with Carbon Black / Paper White J-Tech UI Foundation
       assert.equal(PRESET_THEMES['jtech-light'], JTECH_LIGHT_THEME);
-      assert.equal(JTECH_THEME.colors.neutralVoidDark, '#05070D');
-      assert.equal(JTECH_THEME.colors.neutralDeepVoid, '#070B14');
-      assert.equal(JTECH_THEME.colors.slateSurface, '#0B1017');
-      assert.equal(JTECH_THEME.colors.slateBorder, '#64748B');
-      assert.equal(JTECH_THEME.colors.slateBorderHover, '#7E90A4');
-      assert.equal(JTECH_THEME.colors.slateTextMuted, '#94A3B8');
-      assert.equal(JTECH_THEME.colors.slateTextSecondary, '#BDCBD6');
-      assert.equal(JTECH_THEME.colors.slateTextPrimary, '#EAF2F7');
+      assert.equal(JTECH_THEME.colors.neutralVoidDark, '#000000');
+      assert.equal(JTECH_THEME.colors.neutralDeepVoid, '#111111');
+      assert.equal(JTECH_THEME.colors.slateSurface, '#0A0A0A');
+      assert.equal(JTECH_THEME.colors.slateBorder, '#737373');
+      assert.equal(JTECH_THEME.colors.slateBorderHover, '#8A8A8A');
+      assert.equal(JTECH_THEME.colors.slateTextMuted, '#9A9A9A');
+      assert.equal(JTECH_THEME.colors.slateTextSecondary, '#9A9A9A');
+      assert.equal(JTECH_THEME.colors.slateTextPrimary, '#EDEDED');
       assert.equal(JTECH_THEME.colors.signalCyan, '#09C4FD');
-      assert.equal(JTECH_THEME.colors.signalBlue, '#38BDF8');
-      assert.equal(JTECH_THEME.colors.statusSuccess, '#46B890');
-      assert.equal(JTECH_THEME.colors.statusWarning, '#E8B84A');
-      assert.equal(JTECH_THEME.colors.statusError, '#F47070');
-      assert.equal(JTECH_THEME.colors.statusInfo, '#22A7E0');
-      assert.ok(JTECH_THEME.fonts.ui.includes("'Alexandria'"));
+      assert.equal(JTECH_THEME.colors.signalBlue, '#09C4FD');
+      assert.equal(JTECH_THEME.colors.statusSuccess, '#30A46C');
+      assert.equal(JTECH_THEME.colors.statusWarning, '#F5A623');
+      assert.equal(JTECH_THEME.colors.statusError, '#E5484D');
+      assert.equal(JTECH_THEME.colors.statusInfo, '#09C4FD');
+      assert.ok(JTECH_THEME.fonts.ui.includes("'Inter'"));
+      assert.equal(JTECH_THEME.fonts.ui.includes('Noto Sans Arabic'), false);
       assert.equal(JTECH_THEME.fonts.ui.includes('DM Sans'), false);
       assert.ok(JTECH_THEME.fonts.mono.includes('JetBrains Mono'));
-      assert.ok(JTECH_THEME.fonts.mono.includes("'Alexandria'"));
+      assert.equal(JTECH_THEME.fonts.mono.includes('Noto Sans Arabic'), false);
       assert.equal(JTECH_LIGHT_THEME.colors.neutralVoidDark, '#FFFFFF');
-      assert.equal(JTECH_LIGHT_THEME.colors.neutralDeepVoid, '#F8FAFC');
+      assert.equal(JTECH_LIGHT_THEME.colors.neutralDeepVoid, '#F4F4F5');
+      assert.equal(JTECH_LIGHT_THEME.colors.slateSurface, '#FAFAFA');
       assert.equal(JTECH_LIGHT_THEME.colors.signalCyan, '#0369A1');
       assert.equal(JTECH_LIGHT_THEME.colors.signalBlue, '#0369A1');
+      assert.ok(JTECH_LIGHT_THEME.fonts.ui.includes("'Inter'"));
+      assert.equal(JTECH_LIGHT_THEME.fonts.ui.includes('Noto Sans Arabic'), false);
+      assert.ok(JTECH_LIGHT_THEME.fonts.mono.includes('JetBrains Mono'));
+      assert.equal(JTECH_LIGHT_THEME.fonts.mono.includes('Noto Sans Arabic'), false);
       assert.ok(JTECH_CSS_VARS.includes('--taac-font-ui'));
       assert.ok(JTECH_CSS_VARS.includes('--taac-font-mono'));
+      assert.ok(JTECH_CSS_VARS.includes("'Inter'"));
+      assert.ok(JTECH_CSS_VARS.includes("'JetBrains Mono'"));
       assert.ok(JTECH_CSS_VARS.includes("'Alexandria'"));
+      assert.equal(JTECH_CSS_VARS.includes('Noto Sans Arabic'), false);
       assert.equal(JTECH_CSS_VARS.includes('DM Sans'), false);
-      assert.ok(JTECH_CSS_VARS.includes('--brand-void: #05070D'));
-      assert.ok(JTECH_CSS_VARS.includes('--brand-panel: #0B1017'));
-      assert.ok(JTECH_CSS_VARS.includes('--brand-ink-on-cyan: #04222E'));
-      assert.ok(JTECH_CSS_VARS.includes('--surface-glass-primary: rgba(11, 16, 23, 0.75)'));
-      assert.ok(JTECH_CSS_VARS.includes('--glass-backdrop-filter: blur(16px) saturate(180%)'));
-      assert.ok(JTECH_CSS_VARS.includes('--shadow-cyan-glow: 0 0 24px -4px rgba(9, 196, 253, 0.35)'));
-      assert.ok(JTECH_CSS_VARS.includes('--target-min: 44px'));
-      assert.ok(JTECH_CSS_VARS.includes(':root[data-theme="light"], .light'));
+      assert.equal(JTECH_CSS_VARS.includes('#05070D'), false);
+      assert.equal(JTECH_CSS_VARS.includes('#131B2E'), false);
+      assert.equal(JTECH_CSS_VARS.includes('blur('), false);
+      assert.equal(JTECH_CSS_VARS.includes('--shadow-cyan-glow'), false);
+      assert.equal(JTECH_CSS_VARS.includes('0 0 24px'), false);
+      assert.equal(JTECH_CSS_VARS.includes('0 0 20px'), false);
+      assert.ok(JTECH_CSS_VARS.includes('--jt-bg: #000000'));
+      assert.ok(JTECH_CSS_VARS.includes('--jt-surface: #0A0A0A'));
+      assert.ok(JTECH_CSS_VARS.includes('--jt-cta-bg: #FAFAFA'));
+      assert.ok(JTECH_CSS_VARS.includes('--jt-cta-ink: #000000'));
+      assert.ok(JTECH_CSS_VARS.includes('--taac-backdrop-filter: none'));
+      assert.ok(JTECH_CSS_VARS.includes('--taac-glow-cyan: none'));
+      assert.ok(JTECH_CSS_VARS.includes('[data-theme="light"]'));
+      assert.ok(JTECH_CSS_VARS.includes('[data-theme-mode="light"]'));
+      assert.ok(JTECH_CSS_VARS.includes(':host([data-theme="light"])'));
+      assert.ok(JTECH_CSS_VARS.includes('@media (max-width: 1023px), (pointer: coarse)'));
       assert.ok(JTECH_CSS_VARS.includes(':focus-visible'));
       assert.ok(JTECH_CSS_VARS.includes('[dir="rtl"] pre'));
       assert.equal(EXTERNAL_CDN_REGEX.test(JTECH_CSS_VARS), false);
@@ -354,32 +371,38 @@ describe('UI Surface Guardrails Behavioral Verification Suite', () => {
       assert.equal(/url\(\s*['"]?https?:/i.test(JTECH_CSS_VARS), false);
       assert.equal(PURPLE_OR_RAINBOW_REGEX.test(JTECH_CSS_VARS), false);
       const jtechVars = toTaacThemeCssVars(JTECH_THEME);
-      assert.ok(jtechVars.includes('var(--jd-bg, #05070D)'));
-      assert.ok(jtechVars.includes('var(--jd-bg-subtle, #070B14)'));
-      assert.ok(jtechVars.includes('var(--jd-surface, #0B1017)'));
-      assert.ok(jtechVars.includes('var(--jd-accent-fg, #04222E)'));
-      assert.ok(jtechVars.includes('var(--jd-target-min, 44px)'));
-      assert.ok(jtechVars.includes('--taac-surface-card: var(--jd-surface-elevated, #131B2E)'));
-      assert.ok(jtechVars.includes('--taac-glass-primary: var(--jd-glass, rgba(11, 16, 23, 0.75))'));
+      assert.ok(jtechVars.includes('var(--jt-bg, var(--jd-bg, #000000))'));
+      assert.ok(jtechVars.includes('var(--jt-surface-2, var(--jd-bg-subtle, #111111))'));
+      assert.ok(jtechVars.includes('var(--jt-surface, var(--jd-surface, #0A0A0A))'));
+      assert.ok(jtechVars.includes('var(--jd-accent-fg, #000000)'));
+      assert.ok(jtechVars.includes('--taac-cta-bg: var(--jt-cta-bg, var(--jd-cta-bg, #FAFAFA))'));
+      assert.ok(jtechVars.includes('--taac-cta-ink: var(--jt-cta-ink, var(--jd-cta-ink, #000000))'));
+      assert.ok(jtechVars.includes('var(--jt-ctl-h, var(--jd-target-min, 44px))'));
+      assert.ok(jtechVars.includes('--taac-surface-card: var(--jt-surface, var(--jd-surface-elevated, #111111))'));
+      assert.ok(jtechVars.includes('--taac-backdrop-filter: var(--jd-backdrop, none)'));
 
-      // Light mode parity (Ink-on-Cyan #FFFFFF + light glass/card overrides)
+      // Light mode parity (Paper White: monochrome #111111/#FFFFFF CTA, #FFFFFF inputs, #FFFFFF Ink-on-Cyan)
       const jtechLightTokens = resolveComponentStyleTokens(JTECH_LIGHT_THEME);
       assert.equal(jtechLightTokens.accentFg, 'var(--taac-accent-fg, #FFFFFF)');
       assert.equal(jtechLightTokens.rootCssVarOverrides['--taac-accent-fg'], '#FFFFFF');
       const jtechLightVars = toTaacThemeCssVars(JTECH_LIGHT_THEME);
       assert.ok(jtechLightVars.includes('var(--jd-accent-fg, #FFFFFF)'));
-      assert.ok(jtechLightVars.includes('--taac-surface-card: var(--jd-surface-elevated, #FFFFFF)'));
-      assert.ok(jtechLightVars.includes('--taac-glass-primary: var(--jd-glass, rgba(255, 255, 255, 0.85))'));
-      const lightCssBlock = JTECH_CSS_VARS.slice(JTECH_CSS_VARS.indexOf(':root[data-theme="light"], .light'));
-      assert.ok(lightCssBlock.includes('--brand-ink-on-cyan: #FFFFFF'));
+      assert.ok(jtechLightVars.includes('--taac-surface-card: var(--jt-surface, var(--jd-surface-elevated, #FFFFFF))'));
+      assert.ok(jtechLightVars.includes('--taac-cta-bg: var(--jt-cta-bg, var(--jd-cta-bg, #111111))'));
+      assert.ok(jtechLightVars.includes('--taac-cta-ink: var(--jt-cta-ink, var(--jd-cta-ink, #FFFFFF))'));
+      assert.ok(jtechLightVars.includes('--taac-input-bg: var(--jt-input-bg, var(--jd-surface-inset, var(--jd-surface, #FFFFFF)))'));
+      const lightCssBlock = JTECH_CSS_VARS.slice(JTECH_CSS_VARS.indexOf(':root[data-theme="light"]'));
+      assert.ok(lightCssBlock.includes('--jt-input-bg: #FFFFFF'));
+      assert.ok(lightCssBlock.includes('--jt-cta-bg: #111111'));
+      assert.ok(lightCssBlock.includes('--jt-cta-ink: #FFFFFF'));
       assert.ok(lightCssBlock.includes('--taac-accent-fg: #FFFFFF'));
       assert.equal(lightCssBlock.includes('--taac-accent-fg: #0F172A'), false);
-      assert.ok(lightCssBlock.includes('--color-bg-canvas: #FFFFFF'));
-      assert.ok(lightCssBlock.includes('--surface-glass-primary: rgba(255, 255, 255, 0.85)'));
-      assert.ok(lightCssBlock.includes('--taac-glass-primary: rgba(255, 255, 255, 0.85)'));
+      assert.ok(lightCssBlock.includes('--jt-bg: #FFFFFF'));
+      assert.ok(lightCssBlock.includes('--taac-backdrop-filter: none'));
+      assert.ok(lightCssBlock.includes('--taac-glow-cyan: none'));
     });
 
-    test('rendered SolidJS and React components default to NEUTRAL_THEME, support opt-in JTECH_THEME & J-Design CSS/theme bridge, make 0 fetches, and preserve English Latin brands in Arabic RTL', async () => {
+    test('rendered SolidJS and React components default to NEUTRAL_THEME, support opt-in JTECH_THEME & --jt-*/--jd-* CSS/theme bridge, make 0 fetches, and preserve English Latin brands in Arabic RTL', async () => {
       let networkCalls = 0;
       const origFetch = globalThis.fetch;
       (globalThis as Record<string, unknown>).fetch = async () => {
@@ -464,7 +487,7 @@ describe('UI Surface Guardrails Behavioral Verification Suite', () => {
         assert.ok(container.textContent?.includes('J-Agent'));
         assertDomObeysConstitutionalLaws(container, 'React-AR-Step1');
 
-        // 3. Opt-in JTECH_THEME applies Void Dark + Slate Surface + Quantum Cyan on React & Solid
+        // 3. Opt-in JTECH_THEME applies Carbon Black (#000000 / #0A0A0A) + monochrome CTA (#FAFAFA / #000000) on React & Solid
         await act(async () => {
           reactRoot!.render(
             React.createElement(ReactToolActionFlow, {
@@ -480,24 +503,22 @@ describe('UI Surface Guardrails Behavioral Verification Suite', () => {
         const jtechBtn = container.querySelector('[data-testid="form-submit-btn"]') as HTMLElement;
         assert.equal(jtechFlow.getAttribute('dir'), 'ltr');
         assert.ok(
-          jtechFlow.style.background.includes('#05070d') ||
-            jtechFlow.style.background.includes('#05070D') ||
-            jtechFlow.style.background.includes('rgb(5, 7, 13)')
+          jtechFlow.style.background.includes('#000000') ||
+            jtechFlow.style.background.includes('rgb(0, 0, 0)')
         );
         assert.ok(
-          jtechForm.style.background.includes('#0b1017') ||
-            jtechForm.style.background.includes('#0B1017') ||
-            jtechForm.style.background.includes('rgb(11, 16, 23)')
+          jtechForm.style.background.includes('#0a0a0a') ||
+            jtechForm.style.background.includes('#0A0A0A') ||
+            jtechForm.style.background.includes('rgb(10, 10, 10)')
         );
         assert.ok(
-          jtechBtn.style.background.includes('#09c4fd') ||
-            jtechBtn.style.background.includes('#09C4FD') ||
-            jtechBtn.style.background.includes('rgb(9, 196, 253)')
+          jtechBtn.style.background.includes('#fafafa') ||
+            jtechBtn.style.background.includes('#FAFAFA') ||
+            jtechBtn.style.background.includes('rgb(250, 250, 250)')
         );
         assert.ok(
-          jtechBtn.style.color.includes('#04222e') ||
-            jtechBtn.style.color.includes('#04222E') ||
-            jtechBtn.style.color.includes('rgb(4, 34, 46)')
+          jtechBtn.style.color.includes('#000000') ||
+            jtechBtn.style.color.includes('rgb(0, 0, 0)')
         );
         assert.ok(jtechBtn.style.minHeight.includes('44px'));
         const jtechInput = container.querySelector('input') as HTMLInputElement | null;
@@ -512,7 +533,7 @@ describe('UI Surface Guardrails Behavioral Verification Suite', () => {
         reactRoot = null;
         container.innerHTML = '';
 
-        // 4. Zero-coupling J-Design compatibility: ancestor --jd-* CSS vars & toTaacUiTheme-shaped object + dir override
+        // 4. Zero-coupling host CSS bridge compatibility: ancestor --jt-* / --jd-* CSS vars & toTaacUiTheme-shaped object + dir override
         const designHostTheme = {
           colors: {
             neutralVoidDark: '#F0FDFA',
