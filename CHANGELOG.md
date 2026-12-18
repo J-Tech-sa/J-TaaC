@@ -6,6 +6,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
+## [0.6.0] - 2026-12-18 — UI Foundation Alignment, `--jt-*` CSS Bridge, Optional `@layer` Stylesheets & Strict-CSP Demo
+
+### Summary
+- **@j-tech-sa/taac-ui (`packages/adapter-ui`, `90` root/`/headless` & `100` `/react`/`/solid` curated exports):**
+  - **First-Class `--jt-* -> --jd-* -> --taac-*` CSS Variable Bridge:** Updated `toTaacThemeCssVars()`, `resolveComponentStyleTokens()`, `TAAC_UI_COMPONENT_CSS`, and `toTaacUiStylesheet()` so host portals and desktop shells defining `--jt-*` CSS custom properties (falling back cleanly to legacy `--jd-*` and `--taac-*` tokens) automatically inherit surfaces, monochrome CTAs (`--jt-cta-bg`, `--jt-cta-ink`), `#FFFFFF` light editable inputs (`--jt-input-bg`), `1px` neutral hairlines, typography (`--jt-font-sans`, `--jt-font-ar`, `--jt-font-mono`), and RTL direction with `0` external design-system dependency while preserving `NEUTRAL_THEME` (`DEFAULT_TAAC_THEME`) out of the box.
+  - **Carbon Black & Paper White Opt-In Presets + Component Contract Alignment:** Refined `JTECH_THEME` (*Carbon Black*) and `JTECH_LIGHT_THEME` (*Paper White*) alongside `DEFAULT_TAAC_CSS_VARS` / `JTECH_CSS_VARS` (monochrome primary CTAs, `#FFFFFF` light input surfaces, dual `[data-theme]` / `[data-theme-mode]` / `:host(...)` selectors, `0` purple/blur/glow), and updated all `10` React & Solid components (`DryRunDiffCard`, `ExecutionReceiptBar`, `ToolActionFlow`, `ToolActionForm`) with `6px` semantic dots (`.taac-diff-change-dot`), adaptive `--jt-ctl-h: 30px` / `--jt-input-h: 32px` / `--jt-row-h: 38px` controls expanding to `>= 44x44 px` touch targets under `@media (max-width: 1023px), (pointer: coarse)`, and linear-time `parseBridgeCssVarDeclarations()` / `sanitizeCssTokenValue()` validation.
+  - **Optional `@layer` Cascade Wrapping (`TaacUiStylesheetOptions`):** Exported `TaacUiStylesheetOptions` across root, `/headless`, `/react`, and `/solid`, adding `layer?: string | boolean` to `toTaacUiStylesheet(theme, options)` (unlayered by default when omitted/`false`, or wrapping variables in `@layer jt.tokens` and component rules in sanitized `@layer <layer>` when enabled).
+- **examples/zatca-invoice-slice & Build / Clean-Room CI Hardening:**
+  - Updated the ZATCA Phase-2 Tags `1..9` `/ui` demo (`examples/zatca-invoice-slice/src/server/ui.ts`) to inherit `--jt-* -> --jd-* -> --taac-*` tokens, `hidden` state toggles, semantic dot headers, and strict CSP compatibility (`0` inline `style=` attributes, `0` external CDNs, `0` keyboard shortcuts).
+  - Hardened `.github/workflows/ci.yml`, `scripts/pack-release.mjs`, and `benchmarks/scale-and-link-bench/index.ts` clean-room offline tarball checks (`minimumReleaseAge: 0` in temporary smoke config and lockfile-pinned transitive `@types/*` / `react` / `solid-js` versions with `0` `minimumReleaseAge` or peer-dependency warnings) and added `hono` `version-update:semver-major` ignore rules in `.github/dependabot.yml`.
+
+### Verified Metrics (`v0.6.0`)
+- **Tests:** `956 / 957` (`956` passing, `1` optional sibling skip, `0` failures) across `308` suites (`931 / 931` across `299` workspace suites — `301` `@j-tech-sa/taac`, `104` `@j-tech-sa/taac-http`, `96` `@j-tech-sa/taac-mcp`, `86` `@j-tech-sa/taac-ui`, `225` `@j-tech-sa/taac-j-agent`, `119` ZATCA invoice slice — plus `25 / 26` across `9` benchmark suites), `12 / 12` release gates `PASS`, `allInvariantsPassed: true`, `pnpm verify:gates` clean (`0` violations).
+- **Release Tarballs (`Apache-2.0`):** `5 / 5` tarballs totaling `379,490 B` (`0` `.map` files, canonical `11,357 B` Apache-2.0 `LICENSE`), passing clean-room 12-subpath TypeScript checks (`--skipLibCheck false`).
+
+---
+
 ## [0.5.0] — 2026-12-12 — PDPL Re-Entrancy Fix, Credential & Network-Indicator PII, Blast-Radius Contracts, Non-Mutating Step-Up & CSP Class-Based UI Mode
 
 ### Summary

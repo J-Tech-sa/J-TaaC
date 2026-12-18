@@ -1,6 +1,6 @@
 # `J-TaaC` Troubleshooting & Error Diagnostic Reference
 
-> **Release Baseline:** **`v0.5.0`** · Complete diagnostic reference for core `TAAC_ERROR_CODES`, HTTP/Proxy/MCP/UDS wire errors, strict-CSP class mode, `--jt-*` / `--jd-*` CSS variable inheritance, RTL styling, `pnpm` isolated overrides, and Node.js `>= 22` `node:sqlite`. See also [`docs/ARCHITECTURE.md`](./ARCHITECTURE.md), [`docs/DEPLOYMENT.md`](./DEPLOYMENT.md), [`docs/BENCHMARKS.md`](./BENCHMARKS.md), [`SECURITY.md`](../SECURITY.md), and [`README.md`](../README.md).
+> **Release Baseline:** **`v0.6.0`** · Complete diagnostic reference for core `TAAC_ERROR_CODES`, HTTP/Proxy/MCP/UDS wire errors, strict-CSP class mode, `--jt-*` / `--jd-*` CSS variable inheritance, RTL styling, `pnpm` isolated overrides, and Node.js `>= 22` `node:sqlite`. See also [`docs/ARCHITECTURE.md`](./ARCHITECTURE.md), [`docs/DEPLOYMENT.md`](./DEPLOYMENT.md), [`docs/BENCHMARKS.md`](./BENCHMARKS.md), [`SECURITY.md`](../SECURITY.md), and [`README.md`](../README.md).
 
 ---
 
