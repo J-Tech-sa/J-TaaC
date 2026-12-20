@@ -19,7 +19,7 @@
   <a href="tsconfig.base.json"><img alt="TypeScript Strict ESM" src="brand/assets/badge-typescript.svg" height="20"></a>
   <a href="SECURITY.md"><img alt="WAN Egress: 0.0 B" src="brand/assets/badge-wan.svg" height="20"></a>
   <br>
-  <strong>English</strong> · <a href="README.ar.md">العربية</a> · <a href="https://starify.thej.sa/">Website</a>
+  <strong>English</strong> · <a href="README.ar.md">العربية</a> · <a href="https://github.com/J-Tech-sa/J-TaaC">GitHub</a> · <a href="https://github.com/J-Tech-sa/J-TaaC/discussions">Discussions</a> · <a href="https://starify.thej.sa/">Website</a>
 </p>
 
 ---
@@ -32,7 +32,7 @@
 - [Quickstart: Write 1 Tool, Ship All 5 Surfaces](#quickstart-write-1-tool-ship-all-5-surfaces)
 - [Packages & Documentation](#packages--documentation)
 - [Benchmarks at a Glance](#benchmarks-at-a-glance)
-- [The J-Tech Open-Source Ecosystem](#the-j-tech-open-source-ecosystem)
+- [The J-Tech Ecosystem](#the-j-tech-ecosystem)
 - [Security, Governance & License](#security-governance--license)
 
 ---
@@ -300,18 +300,23 @@ Reproduced from [`benchmarks/world-sdk-shootout/index.ts`](benchmarks/world-sdk-
 
 ---
 
-## The J-Tech Open-Source Ecosystem
+## The J-Tech Ecosystem
+
+Built and maintained in Riyadh, Saudi Arabia under **`J-Tech`** ([starify.thej.sa](https://starify.thej.sa/)) — **`4` `Apache-2.0` open-source foundations** plus **`2` private sovereign commercial flagships** (`$0.00` recurring vendor rent, `0.0 B` default WAN egress, **Saudi PDPL Article 29**). `J-TaaC` is **100% standalone** with zero runtime coupling to sibling or commercial projects; **`J-Airlock`** optionally composes **`J-TaaC`** (**Act**) + **`J-Decision`** (**Decide**) + **`J-Sigma`** (**Sense**). Protected marks per [`TRADEMARKS.md`](TRADEMARKS.md): **`J-Tech`**, **`J-TaaC`**, **`J-Decision`**, **`J-Sigma`**, **`J-Airlock`**, **`J-Agent`**, **`J-Star`**, and **`J-Cyber`**.
 
 | Project | Role & License | Repository |
 | :--- | :--- | :--- |
 | **`J-TaaC`** (`@j-tech-sa/taac*`) | Sovereign AI-ready application SDK & reversible 5-surface tool runtime (`Apache-2.0`) | [`https://github.com/J-Tech-sa/J-TaaC`](https://github.com/J-Tech-sa/J-TaaC) |
-| **`J-Decision`** (`@j-tech-sa/decision*`) | Calibrated bilingual EN/AR decision control plane; pairs optionally with `J-TaaC` via `@j-tech-sa/decision-taac` for deterministic PDPL/ZATCA/NCA risk gating (`Apache-2.0`) | [`https://github.com/J-Tech-sa/J-Decision`](https://github.com/J-Tech-sa/J-Decision) |
-| **`J-Agent`** *(Optional On-Premises Organism)* | Sovereign local agent runtime connecting directly to `J-TaaC` over Mode `0660` UDS for `0.0 B` WAN & `$0.00` token COGS | [`J-Tech` (Saudi Arabia) — starify.thej.sa](https://starify.thej.sa/) |
+| **`J-Decision`** (`@j-tech-sa/decision*`, `j-decision`) | Calibrated bilingual EN/AR decision control plane & conformal/OOD abstention; pairs optionally with `J-TaaC` via `@j-tech-sa/decision-taac` (`Apache-2.0`) | [`https://github.com/J-Tech-sa/J-Decision`](https://github.com/J-Tech-sa/J-Decision) |
+| **`J-Sigma`** (`@j-tech-sa/sigma`) | `6`-dialect Sigma-to-OCSF compiler and local SQLite/DuckDB/OpenSearch evaluators (`Apache-2.0`) | [`https://github.com/J-Tech-sa/J-Sigma`](https://github.com/J-Tech-sa/J-Sigma) |
+| **`J-Airlock`** (`@j-tech-sa/airlock*`) | Two-door AI operations airlock optionally composing `J-TaaC` + `J-Decision` + `J-Sigma` with `.jflight` PQ custody (`Apache-2.0`) | [`https://github.com/J-Tech-sa/J-Airlock`](https://github.com/J-Tech-sa/J-Airlock) |
+| **`J-Agent`** *(Commercial / Private)* | Private sovereign engineering organism (`الكائن التقني`, powered by `J-Star`), connecting optionally to `J-TaaC` over Mode `0660` UDS | [`J-Tech` (Saudi Arabia) — starify.thej.sa](https://starify.thej.sa/) |
+| **`J-Cyber`** *(Commercial / Private)* | Private standalone Blue/Purple/RoE-Red SecOps control plane | [`J-Tech` (Saudi Arabia) — starify.thej.sa](https://starify.thej.sa/) |
 
 ---
 
 ## Security, Governance & License
 
-- **Security & Compliance:** Enforces fail-closed `contextFactory` identity binding, Saudi PDPL Article 29 PII masking/tokenization (`0.0 B` raw PII leaked), NCA ECC-2:2024 4-tier RBAC, optimistic TOCTOU locks, and Gate J permissive non-PRC supply-chain hygiene (`0.0 B` unintended WAN egress). Report vulnerabilities privately via [`SECURITY.md`](SECURITY.md).
-- **Governance & Attribution:** Governed by [`CONTRIBUTING.md`](CONTRIBUTING.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md), [`TRADEMARKS.md`](TRADEMARKS.md), and [`CHANGELOG.md`](CHANGELOG.md). Licensed under **`Apache-2.0`** ([`LICENSE`](LICENSE) · [`NOTICE`](NOTICE)).
+- **Security & Compliance:** Enforces fail-closed `contextFactory` identity binding, Saudi PDPL Article 29 PII masking/tokenization (`0.0 B` raw PII leaked), NCA ECC-2:2024 4-tier RBAC, optimistic TOCTOU locks, and permissive non-PRC supply-chain hygiene (`0.0 B` unintended WAN egress). Report vulnerabilities privately via [`SECURITY.md`](SECURITY.md) or [GitHub Security Advisories](https://github.com/J-Tech-sa/J-TaaC/security/advisories/new).
+- **Community & Governance:** Ask questions and share builds in [GitHub Discussions](https://github.com/J-Tech-sa/J-TaaC/discussions). Governed by [`CONTRIBUTING.md`](CONTRIBUTING.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md), [`TRADEMARKS.md`](TRADEMARKS.md), and [`CHANGELOG.md`](CHANGELOG.md). Licensed under **`Apache-2.0`** ([`LICENSE`](LICENSE) · [`NOTICE`](NOTICE)).
 - **Origin & Website:** Built by [**`J-Tech`**](https://starify.thej.sa/) in Riyadh, Saudi Arabia — [`https://starify.thej.sa/`](https://starify.thej.sa/).

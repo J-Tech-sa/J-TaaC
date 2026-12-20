@@ -213,7 +213,7 @@ export function createClusterRuntime<TTools>(
 
 ## 4. Offline Tarball Consumption (`pnpm-workspace.yaml` `overrides`)
 
-- **Air-Gapped `.tarballs/` Bundles:** Run `pnpm pack:release` to emit self-contained `dist/`-only archives into `.tarballs/` (`5 / 5` tarballs totaling `379,490 B` with `0` `.map` files + `manifest.json`, with all `workspace:*` specifiers resolved and strict `files: ["dist", "README.md", "LICENSE", "NOTICE"]` allowlists excluding `src/`, `test/`, and internal docs).
+- **Air-Gapped `.tarballs/` Bundles:** Run `pnpm pack:release` to emit self-contained `dist/`-only archives into `.tarballs/` (`5 / 5` tarballs totaling `379,723 B` with `0` `.map` files + `manifest.json`, with all `workspace:*` specifiers resolved and strict `files: ["dist", "README.md", "LICENSE", "NOTICE"]` allowlists excluding `src/`, `test/`, and internal docs).
 - **Downstream `pnpm` Pinning:** Downstream `pnpm` workspaces (`nodeLinker: isolated`, `blockExoticSubdeps: true`) can copy the `externalPnpmConfig` snippets from `.tarballs/manifest.json` to pin `@j-tech-sa/taac*` cleanly via top-level `overrides` in `pnpm-workspace.yaml` (required on pnpm v10/v11+; `pnpm.overrides` in `package.json` is ignored by pnpm v11) pointing to `file:../J-TaaC/.tarballs/*.tgz` without external npm registry calls.
 
 ---

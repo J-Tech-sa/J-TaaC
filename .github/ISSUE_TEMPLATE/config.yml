@@ -1,8 +1,11 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Security Vulnerability (Private Advisory)
+  - name: Security Vulnerability (Private Report)
     url: https://github.com/J-Tech-sa/J-TaaC/security/advisories/new
-    about: Report suspected security vulnerabilities privately (never open a public issue). See SECURITY.md or email security@j-tech.sa.
-  - name: Security Policy & Threat Model
-    url: https://github.com/J-Tech-sa/J-TaaC/blob/main/SECURITY.md
-    about: Review J-TaaC fail-closed trust boundaries, supported versions, and coordinated disclosure policy.
+    about: Report suspected security vulnerabilities privately (never open a public issue or discussion). See SECURITY.md or email security@j-tech.sa.
+  - name: Questions & Community (Discussions)
+    url: https://github.com/J-Tech-sa/J-TaaC/discussions
+    about: Ask Q&A questions, share builds, and discuss ideas with the J-TaaC community (100% synthetic data per Saudi PDPL Article 29).
+  - name: J-Tech Engineering Portal
+    url: https://starify.thej.sa/
+    about: Official J-Tech portal, documentation overview, and ecosystem information.

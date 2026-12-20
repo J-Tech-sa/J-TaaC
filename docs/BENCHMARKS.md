@@ -95,7 +95,7 @@ Measured across `N = 4` prompts (`16` paired runs, `FS-01..FS-04`; exact Gemini 
 Run every command sequentially from the repository root (`Node.js >= 22.0.0`, `pnpm >= 9.0.0`):
 
 ```bash
-# 1. Constitutional, supply-chain, non-PRC, brand & doc-link gates
+# 1. Permissive licensing, supply-chain, non-PRC, brand & doc-link gates
 pnpm verify:gates
 
 # 2. Strict TypeScript check & production build across all 5 packages & reference slice

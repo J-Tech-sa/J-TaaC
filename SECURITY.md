@@ -17,7 +17,7 @@
 
 ## Private Vulnerability Reporting (`0` Pre-Patch Public Disclosure)
 
-**Do NOT open public GitHub issues, pull requests, or forum posts for suspected security vulnerabilities before a coordinated patch is released.**
+**Do NOT open public GitHub issues, pull requests, discussions, or forum posts for suspected security vulnerabilities before a coordinated patch is released.**
 
 Report suspected vulnerabilities privately using one of the following channels:
 1. **GitHub Security Advisories:** Submit a private report at [github.com/J-Tech-sa/J-TaaC/security/advisories/new](https://github.com/J-Tech-sa/J-TaaC/security/advisories/new).

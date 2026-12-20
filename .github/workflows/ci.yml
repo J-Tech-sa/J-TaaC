@@ -8,8 +8,7 @@ on:
     branches:
       - main
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -17,7 +16,9 @@ concurrency:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -43,7 +44,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts
 
-      - name: Run Gate J & constitutional hygiene checks
+      - name: Verify OSS repository gates
         run: pnpm verify:gates
 
       - name: Build all workspaces
@@ -238,6 +239,6 @@ jobs:
 
       - name: Run standalone CPU & SDK benchmark checks
         run: |
-          node --test --test-concurrency=1 'benchmarks/test/*.test.ts'
+          node --test --test-concurrency=1 'benchmarks/test/**/*.test.ts'
           node benchmarks/run-cpu-gates.ts
           node benchmarks/world-sdk-shootout/index.ts
