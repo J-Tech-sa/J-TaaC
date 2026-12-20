@@ -51,3 +51,15 @@ body:
       description: Note any breaking changes, migration considerations, reversibility (`dryRun`/`undo`) impacts, RBAC defaults, Saudi PDPL Article 29 masking impacts, or browser-bundle boundaries.
     validations:
       required: true
+
+  - type: checkboxes
+    id: scope_confirm
+    attributes:
+      label: Scope, License & Privacy Checks
+      options:
+        - label: Compatible with Apache-2.0 and permissive transitive dependencies (no GPL/LGPL/AGPL/SSPL/BSL/ELv2/RPL-1.5/MPL-2.0)
+          required: true
+        - label: Preserves 0.0 B default WAN egress and zero telemetry
+          required: true
+        - label: All included samples and identifiers are 100% synthetic and anonymized with zero real personal data or secrets (Saudi PDPL Article 29)
+          required: true

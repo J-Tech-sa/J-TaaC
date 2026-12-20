@@ -24,7 +24,7 @@ import {
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TARBALLS_DIR = path.join(ROOT, '.tarballs');
 const skipBuild = process.argv.slice(2).includes('--skip-build');
-const FORBIDDEN_WORKSPACE_PATH_RE = new RegExp('/work' + 'space/');
+const FORBIDDEN_WORKSPACE_PATH_RE = new RegExp('/work' + 'space/|/ho' + 'me/', 'i');
 
 const PACKAGES = [
   {
@@ -154,7 +154,10 @@ for (const spec of PACKAGES) {
           `[LEAKED-WORKSPACE-PATH] ${spec.stableFilename} entry "${entry}" contains machine-local workspace path`
         );
       }
-    } else if (!entry.endsWith('/') && (entry === 'package/README.md' || entry.startsWith('package/dist/'))) {
+    } else if (
+      !entry.endsWith('/') &&
+      (entry === 'package/README.md' || entry === 'package/NOTICE' || entry.startsWith('package/dist/'))
+    ) {
       const rawBuf = execFileSync('tar', ['-xzOf', stableTgzPath, entry]);
       if (!rawBuf.subarray(0, 8192).includes(0)) {
         const text = rawBuf.toString('utf8');

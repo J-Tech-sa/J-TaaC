@@ -1,18 +1,19 @@
 #!/usr/bin/env node
 /**
- * J-TaaC Automated Constitutional Gate Verifier (Gate J + Supply Chain + Brand + Hygiene)
+ * J-TaaC Automated Repository Gate Verifier (Permissive License + Supply Chain + Brand + Hygiene)
  *
  * Enforces:
- * 1. Gate J Permissive License Compliance (MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC,
+ * 1. Permissive License Compliance (MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC,
  *    0BSD, BlueOak-1.0.0, CC0-1.0, Unlicense) on all third-party dependencies while
  *    requiring Apache-2.0 on all public @j-tech-sa/* packages (UNLICENSED forbidden on public packages).
  * 2. Zero-Trust Non-PRC Supply-Chain Package & Lockfile Denylist (pnpm-lock.yaml audited
  *    directly without requiring node_modules/: sha512- integrity, npmjs-only tarballs,
  *    no exotic URLs, no workspace escapes, expanded PRC domain/package checks).
- * 3. English Latin Brand Policy (forbids Arabic phonetic transliterations of J-Agent, J-Tech, J-Star, J-TaaC, J-Decision).
+ * 3. English Latin Brand Policy (requires all 8 canonical marks in governance docs and forbids Arabic
+ *    phonetic transliterations of J-Tech, J-TaaC, J-Decision, J-Sigma, J-Airlock, J-Agent, J-Star, J-Cyber).
  * 4. Take-1 Anti-Pattern Guard (forbids .form.json code-dump files and .atom.ts stub files).
- * 5. Publishable Package & Repo Hygiene (LICENSE in pkg.files & on disk; 0 /workspace/, internal blueprint ref, or PRC domain leaks across tracked files).
- * 6. Markdown Link, Heading Anchor & Zero-WAN Badge Audit (no broken relative links/anchors/assets; no img.shields.io or badgen.net).
+ * 5. Publishable Package & Repo Hygiene (LICENSE in pkg.files & on disk; 0 /workspace/, /home/, internal process jargon, or PRC domain leaks).
+ * 6. Markdown Link, Heading Anchor, <kbd>, Zero-WAN Badge & SVG Asset Audit (no broken relative links/anchors/assets; no external badge/font CDNs).
  */
 
 import fs from 'node:fs';
@@ -234,7 +235,33 @@ const FORBIDDEN_PRC_PACKAGE_PATTERNS = [
   /^stepfun/i,
 ];
 
-// Forbidden Arabic phonetic transliterations of J-Agent, J-Tech, J-Star, J-TaaC, J-Decision, J-Voice, J-Design
+const CANONICAL_BRAND_MARKS = [
+  'J-Tech',
+  'J-TaaC',
+  'J-Decision',
+  'J-Sigma',
+  'J-Airlock',
+  'J-Agent',
+  'J-Star',
+  'J-Cyber',
+];
+
+const REQUIRED_BRAND_MARK_DOCS = [
+  'TRADEMARKS.md',
+  'NOTICE',
+  'AGENTS.md',
+  'CONTRIBUTING.md',
+  'README.md',
+  'README.ar.md',
+  '.github/PULL_REQUEST_TEMPLATE.md',
+  'packages/core/NOTICE',
+  'packages/adapter-http/NOTICE',
+  'packages/adapter-mcp/NOTICE',
+  'packages/adapter-ui/NOTICE',
+  'packages/adapter-j-agent/NOTICE',
+];
+
+// Forbidden Arabic phonetic transliterations of J-Tech, J-TaaC, J-Decision, J-Sigma, J-Airlock, J-Agent, J-Star, J-Cyber (plus legacy J-Voice, J-Design)
 const FORBIDDEN_ARABIC_BRAND_SPELLINGS = (() => {
   const prefixes = ['جاي', 'جي', 'جيه'];
   const separators = [' ', '-', ''];
@@ -251,6 +278,12 @@ const FORBIDDEN_ARABIC_BRAND_SPELLINGS = (() => {
     'ديسيشن',
     'ديسجن',
     'فويس',
+    'سيجما',
+    'سيغما',
+    'سايبر',
+    'ايرلوك',
+    'إيرلوك',
+    'أيرلوك',
   ];
   const variants = [];
   for (const prefix of prefixes) {
@@ -276,7 +309,7 @@ function auditArabicBrandSpellings(content, relPath = '') {
   for (const forbidden of FORBIDDEN_ARABIC_BRAND_SPELLINGS) {
     if (content.includes(forbidden)) {
       outViolations.push(
-        `[BRAND-SPELLING] Forbidden Arabic phonetic brand spelling "${forbidden}" in ${normRelPath || '<inline>'} (use English Latin letters: J-Agent, J-Tech, J-Star, J-TaaC, J-Decision)`
+        `[BRAND-SPELLING] Forbidden Arabic phonetic brand spelling "${forbidden}" in ${normRelPath || '<inline>'} (use English Latin letters: ${CANONICAL_BRAND_MARKS.join(', ')})`
       );
     }
   }
@@ -800,6 +833,11 @@ function auditUiRuleD(content, relPath) {
 }
 
 const FORBIDDEN_PDPL_WRONG_ARTICLE_REGEX = new RegExp('\\bArt(?:\\.|icle)\\s*3' + '3\\b', 'i');
+const FORBIDDEN_HOME_PATH_REGEX = new RegExp('/ho' + 'me/', 'i');
+const FORBIDDEN_INTERNAL_DIR_REGEX = /\b(?:Phases|Business|Marketing)\//;
+const FORBIDDEN_INTERNAL_PROCESS_REGEX = /(?:^|\s)\/swarm\b|\bCentral Control\b|\bRule\s+(?:R18|[RDW])\b/i;
+const FORBIDDEN_GATE_J_REGEX = /\bGate[- ]J\b/i;
+const FORBIDDEN_WAVE_NUM_REGEX = /\bWave\s+\d/i;
 
 function auditPublishableContent(content, relPath) {
   const normRelPath = relPath.replace(/\\/g, '/');
@@ -813,6 +851,27 @@ function auditPublishableContent(content, relPath) {
   }
   if (/\/workspace\//.test(content)) {
     outViolations.push(`${tag} ${normRelPath} must contain 0 /workspace/ machine-local paths`);
+  }
+  if (FORBIDDEN_HOME_PATH_REGEX.test(content)) {
+    outViolations.push(`${tag} ${normRelPath} must contain 0 machine-local home directory paths`);
+  }
+  if (FORBIDDEN_INTERNAL_DIR_REGEX.test(content)) {
+    outViolations.push(`${tag} ${normRelPath} must contain 0 internal directory references (Phases/, Business/, Marketing/)`);
+  }
+  if (FORBIDDEN_INTERNAL_PROCESS_REGEX.test(content)) {
+    outViolations.push(`${tag} ${normRelPath} must contain 0 internal process jargon`);
+  }
+  if (
+    (normRelPath.endsWith('.md') || normRelPath.startsWith('.github/')) &&
+    FORBIDDEN_GATE_J_REGEX.test(content)
+  ) {
+    outViolations.push(`${tag} ${normRelPath} must contain 0 internal Gate-J/Gate J labels`);
+  }
+  if (
+    (normRelPath === 'AGENTS.md' || normRelPath === 'README.md' || normRelPath === 'README.ar.md') &&
+    FORBIDDEN_WAVE_NUM_REGEX.test(content)
+  ) {
+    outViolations.push(`${tag} ${normRelPath} must contain 0 internal Wave numbering references`);
   }
   if (FORBIDDEN_PDPL_WRONG_ARTICLE_REGEX.test(content)) {
     outViolations.push(
@@ -849,7 +908,7 @@ function auditBenchmarkIsolation(content, relPath) {
 }
 
 const FORBIDDEN_BADGE_CDN_REGEX =
-  /https?:\/\/(?:img\.)?shields\.io\/[^\s)"'<>`]*|https?:\/\/badgen\.net\/[^\s)"'<>`]*/gi;
+  /https?:\/\/(?:(?:img\.)?shields\.io|badgen\.net|codecov\.io|unpkg\.com|cdn\.jsdelivr\.net|fonts\.googleapis\.com)\/[^\s)"'<>`]*/gi;
 
 function stripHtmlTagsLinear(input) {
   const lastGt = input.lastIndexOf('>');
@@ -1013,6 +1072,9 @@ function auditMarkdownLinksAndAssets(rootDir = ROOT) {
     }
 
     const stripped = stripMarkdownCode(raw);
+    if (/<kbd\b/i.test(stripped)) {
+      violations.push(`[DOC-NO-KBD] Forbidden <kbd> keyboard shortcut badge in ${file.relPath}`);
+    }
     const checkTarget = (rawTarget, kind) => {
       let tgt = rawTarget.trim().replace(/\s+(?:"[^"]*"|'[^']*')\s*$/, '').trim();
       if (tgt.startsWith('<') && tgt.endsWith('>')) tgt = tgt.slice(1, -1).trim();
@@ -1055,6 +1117,25 @@ function auditMarkdownLinksAndAssets(rootDir = ROOT) {
       for (const candidate of m[1].split(',')) {
         const assetUrl = candidate.trim().split(/\s+/)[0];
         if (assetUrl) checkTarget(assetUrl, 'HTML srcset');
+      }
+    }
+  }
+
+  const brandAssetsDir = path.join(rootDir, 'brand', 'assets');
+  if (fs.existsSync(brandAssetsDir) && fs.statSync(brandAssetsDir).isDirectory()) {
+    const allowedSvgNs = new Set(['http://www.w3.org/2000/svg', 'http://www.w3.org/1999/xlink']);
+    for (const entry of fs.readdirSync(brandAssetsDir, { withFileTypes: true })) {
+      if (!entry.isFile() || !entry.name.endsWith('.svg')) continue;
+      const svgRel = path.posix.join('brand/assets', entry.name);
+      const svgRaw = fs.readFileSync(path.join(brandAssetsDir, entry.name), 'utf8');
+      if (/<kbd\b/i.test(svgRaw)) {
+        violations.push(`[DOC-NO-KBD] Forbidden <kbd> keyboard shortcut badge in ${svgRel}`);
+      }
+      for (const m of svgRaw.matchAll(/https?:\/\/[^\s"'<>)]+/gi)) {
+        const url = m[0];
+        if (!allowedSvgNs.has(url)) {
+          violations.push(`[ZERO-WAN-BADGE] Forbidden external URL "${url}" in ${svgRel}`);
+        }
       }
     }
   }
@@ -1204,11 +1285,24 @@ function runCliVerification(rootDir = ROOT) {
     }
   }
 
-  // 6. Enforce relative markdown links, heading anchors, asset paths, and Zero-WAN SVG badges
+  // 6. Enforce relative markdown links, heading anchors, asset paths, <kbd>, and Zero-WAN SVG badges
   violations.push(...auditMarkdownLinksAndAssets(rootDir).violations);
 
+  // 7. Enforce positive 8-mark Latin presence across canonical governance docs & NOTICE files
+  for (const rel of REQUIRED_BRAND_MARK_DOCS) {
+    const full = path.join(rootDir, rel);
+    if (!fs.existsSync(full)) continue;
+    const text = fs.readFileSync(full, 'utf8');
+    const missing = CANONICAL_BRAND_MARKS.filter((mark) => !text.includes(mark));
+    if (missing.length > 0) {
+      violations.push(
+        `[BRAND-MARKS-MISSING] ${rel} is missing canonical Latin brand mark(s): ${missing.join(', ')}`
+      );
+    }
+  }
+
   if (violations.length > 0) {
-    console.error('❌ J-TaaC Constitutional Gate Verification FAILED:');
+    console.error('❌ J-TaaC Repository Gate Verification FAILED:');
     for (const v of violations) {
       console.error(`  - ${v}`);
     }
@@ -1216,7 +1310,7 @@ function runCliVerification(rootDir = ROOT) {
   }
 
   console.log(
-    '✅ J-TaaC Gates PASSED (0 Internal SOT/ · Gate J Permissive · Lockfile & Tarball Hygiene · Non-PRC · Brand Naming · Docs & Assets · Anti-Stub Hygiene)'
+    '✅ J-TaaC Gates PASSED (0 Internal SOT/ · Permissive Licenses · Lockfile & Tarball Hygiene · Non-PRC · 8-Mark Brand Naming · Docs & Assets · Anti-Stub Hygiene)'
   );
 }
 

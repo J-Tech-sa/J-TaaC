@@ -175,6 +175,34 @@ describe('Hardened Constitutional Supply-Chain & Gate J Verifier (P1-OSS-05)', (
     assert.equal(leakedPath.ok, false);
     assert.ok(leakedPath.violations.some((v: string) => v.includes('[PUBLISH-HYGIENE]')));
 
+    const leakedHomePath = auditPublishableContent(
+      '// Built from /ho' + 'me/dev/J-TaaC\n',
+      'packages/core/src/index.ts'
+    );
+    assert.equal(leakedHomePath.ok, false);
+    assert.ok(leakedHomePath.violations.some((v: string) => v.includes('[PUBLISH-HYGIENE]')));
+
+    const leakedSwarm = auditPublishableContent(
+      'Run /sw' + 'arm audit before merge.\n',
+      'README.md'
+    );
+    assert.equal(leakedSwarm.ok, false);
+    assert.ok(leakedSwarm.violations.some((v: string) => v.includes('[README-SELF-CONTAINED]')));
+
+    const leakedControl = auditPublishableContent(
+      'Synced with Cent' + 'ral Con' + 'trol docs.\n',
+      'README.md'
+    );
+    assert.equal(leakedControl.ok, false);
+    assert.ok(leakedControl.violations.some((v: string) => v.includes('[README-SELF-CONTAINED]')));
+
+    const leakedGateJ = auditPublishableContent(
+      'Checked by Ga' + 'te J rules.\n',
+      'README.md'
+    );
+    assert.equal(leakedGateJ.ok, false);
+    assert.ok(leakedGateJ.violations.some((v: string) => v.includes('[README-SELF-CONTAINED]')));
+
     const leakedSot = auditPublishableContent(
       'See SOT/FINAL-PHASE.md for internal notes.\n',
       'packages/core/README.md'
@@ -394,14 +422,27 @@ snapshots:
       'جي' + ' ' + 'فويس',
       'جيه' + '-فويس',
       'جاي' + 'فويس',
+      'جي' + 'سيجما',
+      'جاي' + '-سيغما',
+      'جي' + 'إيرلوك',
+      'جاي' + 'ايرلوك',
+      'جي' + ' ' + 'أيرلوك',
+      'جي' + 'سايبر',
+      'جاي' + '-سايبر',
     ];
     for (const v of variants) {
       const check = auditArabicBrandSpellings(`// ${v}`, 'examples/demo.ts');
       assert.equal(check.ok, false, `Expected variant to fail`);
     }
 
+    const legitimateArabic = auditArabicBrandSpellings(
+      'نظام خارجي سيبراني مستقل وموثوق',
+      'examples/demo.ts'
+    );
+    assert.equal(legitimateArabic.ok, true);
+
     const cleanLatin = auditArabicBrandSpellings(
-      'شركة أنظمة J-Tech للتقنية · J-TaaC · J-Decision · J-Agent · J-Star',
+      'شركة أنظمة J-Tech للتقنية · J-TaaC · J-Decision · J-Sigma · J-Airlock · J-Agent · J-Star · J-Cyber',
       'examples/demo.ts'
     );
     assert.equal(cleanLatin.ok, true);
@@ -472,6 +513,9 @@ snapshots:
           'Missing img: <img src="../brand/assets/nope.svg">',
           'CDN badge 1: <img src="https://img.shields.io/badge/License-Apache--2.0-09C4FD.svg">',
           'CDN badge 2: ![WAN](https://badgen.net/badge/WAN/0.0B/green)',
+          'CDN badge 3: ![Coverage](https://codecov.io/gh/x/y/badge.svg)',
+          'Font CDN: https://fonts.googleapis.com/css2?family=Inter',
+          'Keyboard tag: Press <kbd>Cmd+K</kbd> now.',
           '',
         ].join('\n'),
         'utf8'
@@ -484,6 +528,9 @@ snapshots:
       assert.ok(broken.violations.some((v: string) => v.includes('[DOC-LINK-404]') && v.includes('nope.svg')));
       assert.ok(broken.violations.some((v: string) => v.includes('[ZERO-WAN-BADGE]') && v.includes('img.shields.io')));
       assert.ok(broken.violations.some((v: string) => v.includes('[ZERO-WAN-BADGE]') && v.includes('badgen.net')));
+      assert.ok(broken.violations.some((v: string) => v.includes('[ZERO-WAN-BADGE]') && v.includes('codecov.io')));
+      assert.ok(broken.violations.some((v: string) => v.includes('[ZERO-WAN-BADGE]') && v.includes('fonts.googleapis.com')));
+      assert.ok(broken.violations.some((v: string) => v.includes('[DOC-NO-KBD]')));
     } finally {
       fs.rmSync(tmpRoot, { recursive: true, force: true });
     }

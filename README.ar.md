@@ -19,16 +19,12 @@
   <a href="tsconfig.base.json"><img alt="TypeScript Strict ESM" src="brand/assets/badge-typescript.svg" height="20"></a>
   <a href="SECURITY.md"><img alt="WAN Egress: 0.0 B" src="brand/assets/badge-wan.svg" height="20"></a>
   <br>
-  <a href="README.md">English</a> · <strong>العربية</strong> · <a href="https://starify.thej.sa/">الموقع الرسمي</a>
+  <a href="README.md">English</a> · <strong>العربية</strong> · <a href="https://github.com/J-Tech-sa/J-TaaC">GitHub</a> · <a href="https://github.com/J-Tech-sa/J-TaaC/discussions">المناقشات</a> · <a href="https://starify.thej.sa/">الموقع الرسمي</a>
 </p>
 
 ---
 
 <div dir="rtl">
-
-> **خط الأساس المعتمد:** **`v0.6.0`** · اجتياز **`956`** اختباراً (`931 / 931` للحزم + `25 / 26` للمعايير مع تخطٍ اختياري واحد وصفر إخفاقات عبر **`308`** مجموعة) · اجتياز **`12 / 12`** بوابة إطلاق (`0` معلّق) · اعتماد وقت تشغيل صفري على `J-Agent` · خروج شبكي افتراضي **`0.0 B`** · [`https://github.com/J-Tech-sa/J-TaaC`](https://github.com/J-Tech-sa/J-TaaC)
-
----
 
 ## المحتويات
 
@@ -41,8 +37,12 @@
   - [2. التشغيل عبر جميع الواجهات الخمس دون تكرار](#2-التشغيل-عبر-جميع-الواجهات-الخمس-دون-تكرار)
 - [الحزم والوثائق](#الحزم-والوثائق)
 - [ملخص النتائج المعيارية](#ملخص-النتائج-المعيارية)
-- [منظومة J-Tech مفتوحة المصدر](#منظومة-j-tech-مفتوحة-المصدر)
+- [منظومة J-Tech](#منظومة-j-tech)
 - [الأمن والحوكمة والترخيص](#الأمن-والحوكمة-والترخيص)
+
+---
+
+> **خط الأساس المعتمد:** **`v0.6.0`** · اجتياز **`956`** اختباراً (`931 / 931` للحزم + `25 / 26` للمعايير مع تخطٍ اختياري واحد وصفر إخفاقات عبر **`308`** مجموعة) · اجتياز **`12 / 12`** بوابة إطلاق (`0` معلّق) · اعتماد وقت تشغيل صفري على `J-Agent` · خروج شبكي افتراضي **`0.0 B`** · [`https://github.com/J-Tech-sa/J-TaaC`](https://github.com/J-Tech-sa/J-TaaC)
 
 ---
 
@@ -80,6 +80,25 @@ npm install @j-tech-sa/taac
 | **تعديلات مدمّرة دون قابلية تراجع** | **دورة `dryRun -> execute -> undo` + قفل تزامن `TOCTOU`:** معاينة الفروقات ونطاق الأثر (`blastRadius`)، رفض الانحراف (`409`)، رمز تراجع `SQLite WAL` أحادي الاستخدام، تراجع مجموعي بترتيب `LIFO`، والتحقق المتدرج (`requiresStepUp`) لأدوات التعديل والقراءة الحساسة | حماية `TOCTOU` والتراجع **`100%`** · **`5 / 5`** في سيناريوهات `τ-Bench` مقابل **`0 / 5`** للوضع الافتراضي |
 | **تسرب البيانات الشخصية إلى النماذج والسجلات** | **خزنة `pii_ref` ثنائية الاتجاه وآمنة ضد إعادة الدخول (`0.0 B` تسرب):** تحويل الحقول الموسومة بـ `pii()` والنصوص الحرة (بما يشمل مفاتيح `AWS` ورموز `JWT` افتراضياً ومؤشرات الشبكة اختيارياً) وفق **نظام حماية البيانات الشخصية (المادة 29 - PDPL Article 29)** إلى رموز `pii_ref:<16hex>` | **`0.0 B`** بيانات خام متسربة (مقابل `40–513 B`) · إتمام سلاسل متعددة الخطوات بنسبة **`100%`** |
 | **مرور الدوال الوهمية وترويسات الهوية المزيفة** | **اختبارات إقلاع حتمية (`goldenTests`) والتحقق الصارم:** رفض الأدوات الوهمية عند التشغيل (`400`) ورفض الترويسات غير الموثقة والصلاحيات المتجاوزة (`403`) | كشف الدوال الوهمية عند الإقلاع **`100%`** · قبول **`0`** ترويسات مزيفة |
+
+<div dir="ltr">
+
+```mermaid
+flowchart LR
+    Contract["1 defineTool() Contract"] --> REST["REST + OpenAPI 3.1"]
+    Contract --> MCP["Progressive / Streamable HTTP MCP"]
+    Contract --> Schemas["Strict Function Schemas"]
+    Contract --> UI["React 19 / SolidJS 1.9 / Headless Auto-UI"]
+    Contract --> UDS["Mode 0660 UDS J-Agent Bridge"]
+
+    REST --> Guards["PiiSessionVault · UndoLedger · goldenTests"]
+    MCP --> Guards
+    Schemas --> Guards
+    UI --> Guards
+    UDS --> Guards
+```
+
+</div>
 
 ---
 
@@ -264,20 +283,25 @@ export const runtime = createRuntime({
 
 ---
 
-## منظومة J-Tech مفتوحة المصدر
+## منظومة J-Tech
+
+طُوّرت المنظومة وتُدار في الرياض، المملكة العربية السعودية تحت علامة **`J-Tech`** ([starify.thej.sa](https://starify.thej.sa/)) — **`4` أُسس مفتوحة المصدر بترخيص `Apache-2.0`** إلى جانب **ركيزتَين تجاريّتَين سياديّتَين خاصّتَين** (كلفة اشتراك متكررة `$0.00`، خروج شبكي افتراضي `0.0 B`، والالتزام بـ **المادة 29 من نظام حماية البيانات الشخصية السعودي (Saudi PDPL Article 29)**). يعمل **`J-TaaC`** بصورة **مستقلة بنسبة `100%`** دون أي اعتماد تشغيلي على المشاريع الشقيقة أو التجارية، ويمكن لمنظومة **`J-Airlock`** تركيب **`J-TaaC`** (**التنفيذ**) + **`J-Decision`** (**القرار**) + **`J-Sigma`** (**الرصد**) اختيارياً. العلامات المحمية وفق [`TRADEMARKS.md`](TRADEMARKS.md) هي **`J-Tech`** و**`J-TaaC`** و**`J-Decision`** و**`J-Sigma`** و**`J-Airlock`** و**`J-Agent`** و**`J-Star`** و**`J-Cyber`**:
 
 | المشروع | الدور والترخيص | المستودع |
 | :--- | :--- | :--- |
 | **`J-TaaC`** (`@j-tech-sa/taac*`) | حزمة تطوير تطبيقات سيادية وعقد أدوات قابل للتراجع عبر 5 واجهات (`Apache-2.0`) | [`https://github.com/J-Tech-sa/J-TaaC`](https://github.com/J-Tech-sa/J-TaaC) |
-| **`J-Decision`** (`@j-tech-sa/decision*`) | طبقة تحكم ومعايرة سيادية للقرارات باللغتين العربية والإنجليزية؛ تتكامل اختيارياً عبر `@j-tech-sa/decision-taac` لبوابات المخاطر والحوكمة (`Apache-2.0`) | [`https://github.com/J-Tech-sa/J-Decision`](https://github.com/J-Tech-sa/J-Decision) |
-| **`J-Agent`** *(منظومة محلية اختيارية)* | وكيل سيادي على الخوادم الخاصة يتصل مباشرةً بـ `J-TaaC` عبر مقابس `Mode 0660 UDS` بخروج شبكي `0.0 B` وتكلفة رموز `$0.00` | [`J-Tech` (المملكة العربية السعودية) — starify.thej.sa](https://starify.thej.sa/) |
+| **`J-Decision`** (`@j-tech-sa/decision*`, `j-decision`) | طبقة تحكم ومعايرة سيادية للقرارات باللغتين العربية والإنجليزية والامتناع عند الانحراف `OOD`؛ تتكامل اختيارياً مع `J-TaaC` عبر `@j-tech-sa/decision-taac` (`Apache-2.0`) | [`https://github.com/J-Tech-sa/J-Decision`](https://github.com/J-Tech-sa/J-Decision) |
+| **`J-Sigma`** (`@j-tech-sa/sigma`) | مصرّف قواعد `Sigma` إلى `OCSF` عبر `6` لهجات ومحركات `SQLite`/`DuckDB`/`OpenSearch` المحلية (`Apache-2.0`) | [`https://github.com/J-Tech-sa/J-Sigma`](https://github.com/J-Tech-sa/J-Sigma) |
+| **`J-Airlock`** (`@j-tech-sa/airlock*`) | بوابة عمليات الذكاء الاصطناعي ثنائية الأبواب التي تركّب اختيارياً `J-TaaC` + `J-Decision` + `J-Sigma` مع حفظ `.jflight` ما بعد الكمي (`Apache-2.0`) | [`https://github.com/J-Tech-sa/J-Airlock`](https://github.com/J-Tech-sa/J-Airlock) |
+| **`J-Agent`** *(تجاري / خاص)* | الكائن الهندسي السيادي الخاص (`الكائن التقني`، مدعوم بـ `J-Star`)، ويتصل اختيارياً بـ `J-TaaC` عبر مقابس `Mode 0660 UDS` | [`J-Tech` (المملكة العربية السعودية) — starify.thej.sa](https://starify.thej.sa/) |
+| **`J-Cyber`** *(تجاري / خاص)* | منصة العمليات الأمنية السيادية المستقلة (`Blue/Purple/RoE-Red`) | [`J-Tech` (المملكة العربية السعودية) — starify.thej.sa](https://starify.thej.sa/) |
 
 ---
 
 ## الأمن والحوكمة والترخيص
 
-- **الأمن والامتثال:** يلتزم `J-TaaC` بالتحقق الإلزامي للهوية عبر `contextFactory`، وحماية البيانات الشخصية وفق **نظام حماية البيانات الشخصية (المادة 29 - PDPL Article 29)**، والتحكم بالوصول (`NCA ECC-2:2024`)، وبوابات التوريد غير الصينية المرخصة (`Gate J`) بخروج شبكي افتراضي `0.0 B`. للإبلاغ السري عن الثغرات راجع [`SECURITY.md`](SECURITY.md).
-- **الحوكمة والعلامات والترخيص:** تحكمه أدلة [`CONTRIBUTING.md`](CONTRIBUTING.md) و[`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) و[`TRADEMARKS.md`](TRADEMARKS.md) و[`CHANGELOG.md`](CHANGELOG.md). مرخّص بالكامل بموجب **`Apache-2.0`** ([`LICENSE`](LICENSE) · [`NOTICE`](NOTICE)).
+- **الأمن والامتثال:** يلتزم `J-TaaC` بالتحقق الإلزامي للهوية عبر `contextFactory`، وحماية البيانات الشخصية وفق **نظام حماية البيانات الشخصية (المادة 29 - Saudi PDPL Article 29)**، والتحكم بالوصول (`NCA ECC-2:2024`)، وضوابط التوريد المتساهل غير الصيني بخروج شبكي افتراضي `0.0 B`. للإبلاغ السري عن الثغرات راجع [`SECURITY.md`](SECURITY.md) أو عبر [GitHub Security Advisories](https://github.com/J-Tech-sa/J-TaaC/security/advisories/new).
+- **المجتمع والحوكمة والعلامات والترخيص:** اطرح الأسئلة وشارك التجارب في [مناقشات GitHub (Discussions)](https://github.com/J-Tech-sa/J-TaaC/discussions). تحكمه أدلة [`CONTRIBUTING.md`](CONTRIBUTING.md) و[`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) و[`TRADEMARKS.md`](TRADEMARKS.md) و[`CHANGELOG.md`](CHANGELOG.md). مرخّص بالكامل بموجب **`Apache-2.0`** ([`LICENSE`](LICENSE) · [`NOTICE`](NOTICE)).
 - **المصدر والموقع الرسمي:** طُوّر بواسطة [**`J-Tech`**](https://starify.thej.sa/) في الرياض، المملكة العربية السعودية — [`https://starify.thej.sa/`](https://starify.thej.sa/).
 
 </div>
