@@ -99,6 +99,8 @@ export interface ClientRequestOptions {
   recipient?: 'ai' | 'human' | 'mcp' | 'uds' | undefined;
   /** Optional session identifier sent in `x-session-id`. */
   sessionId?: string | undefined;
+  /** Optional W3C `traceparent` header sent for distributed trace correlation. */
+  traceparent?: string | undefined;
   /** Additional custom request headers merged into the HTTP call. */
   headers?: Record<string, string> | undefined;
   /** Optional `AbortSignal` to cancel the HTTP request or active stream. */

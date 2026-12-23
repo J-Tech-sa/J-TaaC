@@ -154,17 +154,14 @@ export function createHttpAdapter(runtime: Runtime<any>, options?: HttpAdapterOp
     const { context, recipient } = await extractToolContext(c, options, body, undefined, runtime);
     (c as unknown as { set?: (key: string, val: unknown) => void }).set?.('taacRecipient', recipient);
 
-    if (context.callerRole === 'auditor') {
-      throw TaacError.forbidden('Auditors are strictly read-only and cannot invoke undo mutations');
-    }
-
     const undoToken =
       (typeof body?.undoToken === 'string' && body.undoToken) ||
       (typeof body?.groupUndoToken === 'string' && body.groupUndoToken) ||
       (typeof body?.token === 'string' && body.token) ||
-      c.req.header('x-undo-token');
+      c.req.header('x-undo-token') ||
+      '';
 
-    if (!undoToken) {
+    if (!undoToken && context.callerRole !== 'auditor') {
       throw new TaacError(
         TAAC_ERROR_CODES.ERR_UNDO_TOKEN_NOT_FOUND,
         'Missing undoToken in request body or header',

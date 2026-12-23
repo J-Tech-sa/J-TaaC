@@ -39,6 +39,10 @@ export type {
   UiOutputDescriptor,
   TelemetrySpan,
   TelemetryPort,
+  ParsedTraceparent,
+  ExecutionEventPhase,
+  ExecutionEvent,
+  ExecutionEventHandler,
   ToolContext,
   ToolResult,
   DryRunBlastRadius,
@@ -205,6 +209,23 @@ export type {
 } from './engine/transaction.ts';
 
 export {
+  isValidTraceId,
+  generateTraceId,
+  parseTraceparent,
+  resolveTraceContext,
+  createSafeTelemetryRecorder,
+  observeBlockedExecution,
+} from './engine/telemetry.ts';
+export type {
+  TraceContextSource,
+  ResolvedTraceContext,
+  SafeTelemetrySpan,
+  SafeTelemetryRecorder,
+  ObserveBlockedExecutionSource,
+  ObserveBlockedExecutionParams,
+} from './engine/telemetry.ts';
+
+export {
   AUTHORITATIVE_COMPUTE_STATE_HASH_SYMBOL,
   markAuthoritativeComputeStateHash,
   hasAuthoritativeComputeStateHash,
@@ -216,8 +237,6 @@ export {
   createRuntime,
 } from './engine/execution.ts';
 export type {
-  SafeTelemetrySpan,
-  SafeTelemetryRecorder,
   ExecutionOptions,
   DryRunOptions,
   UndoOptions,

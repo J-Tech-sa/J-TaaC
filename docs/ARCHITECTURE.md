@@ -1,6 +1,6 @@
 # `J-TaaC` System Architecture & Trust Boundaries
 
-> **Release Baseline:** **`v0.6.0`** · `5` Packages · `12` Export Subpaths · `0` `node:*` Imports in Browser Entrypoints · `0.0 B` Raw PII & Default WAN Egress · See also [`README.md`](../README.md), [`docs/DEPLOYMENT.md`](./DEPLOYMENT.md), [`docs/TROUBLESHOOTING.md`](./TROUBLESHOOTING.md), [`docs/BENCHMARKS.md`](./BENCHMARKS.md), [`SECURITY.md`](../SECURITY.md), and [`AGENTS.md`](../AGENTS.md).
+> **Release Baseline:** **`v0.7.0`** · `5` Packages · `12` Export Subpaths · `0` `node:*` Imports in Browser Entrypoints · `0.0 B` Raw PII & Default WAN Egress · See also [`README.md`](../README.md), [`docs/DEPLOYMENT.md`](./DEPLOYMENT.md), [`docs/TROUBLESHOOTING.md`](./TROUBLESHOOTING.md), [`docs/BENCHMARKS.md`](./BENCHMARKS.md), [`SECURITY.md`](../SECURITY.md), and [`AGENTS.md`](../AGENTS.md).
 
 ---
 
@@ -12,6 +12,7 @@
 - [4. Tri-Phase Execution, SqliteWalUndoLedger CAS & TransactionScope LIFO](#4-tri-phase-execution-sqlitewalundoledger-cas--transactionscope-lifo)
 - [5. Mode 0660 UDS ResidentServer & ResidentClient](#5-mode-0660-uds-residentserver--residentclient)
 - [6. HTTP, MCP & Outbound Proxy Trust Boundaries](#6-http-mcp--outbound-proxy-trust-boundaries)
+- [7. Observability, W3C Trace Context & Pre-Span Event Pipeline](#7-observability-w3c-trace-context--pre-span-event-pipeline)
 
 ---
 
@@ -189,3 +190,16 @@ flowchart LR
   - Runs `enforceDnsRebindingCheck()` (`node:dns` `lookup(..., { all: true })` or custom `dnsLookup`) rejecting private/loopback/CGNAT IPs (`127.0.0.0/8`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `100.64.0.0/10`) unless `allowPrivateResolvedIps: true`.
   - Enforces `forwardCallerCredentials: false` by default across HTTP, MCP, and UDS; when opted in, `RestProxyPort` attaches non-enumerable `CallerCredentialsPort` headers only when the upstream origin strictly matches `allowedCredentialOrigins`, strips hop-by-hop/`x-forwarded-*` headers, filters prototype keys, and caps streamed responses at `DEFAULT_MAX_PROXY_RESPONSE_BYTES = 5 * 1024 * 1024` (`5 MB`).
 - **Untrusted OpenAPI Ingestion (`parseOpenApiToToolDrafts`):** Enforces `maxSpecBytes = 2 * 1024 * 1024` (`2 MB`, checked prior to `JSON.parse`), `maxDepth = 32`, `maxExpandedNodes = 4_096`, `trustVendorExtensions: false` default, prototype-key sanitization, and `servers[0].url` SSRF validation against `allowedServerHosts`.
+
+---
+
+## 7. Observability, W3C Trace Context & Pre-Span Event Pipeline
+
+`J-TaaC` ships isomorphic, zero-dependency observability primitives built directly on `TelemetryPort` and `ExecutionEventHandler` (`packages/core/src/engine/telemetry.ts`, zero `node:*` imports, mirrored identically across `@j-tech-sa/taac` and `@j-tech-sa/taac/node`):
+
+- **`O(1)` ReDoS-Safe W3C `traceparent` Parsing & Precedence:** `parseTraceparent()` parses W3C Trace Context headers using constant-time character scans (max length `256`, rejects control chars, version `ff`, and all-zero `traceId`/`parentId`), silently returning `undefined` on malformed input. `resolveTraceContext()` selects valid `traceparent` -> valid `traceId` -> valid `fallbackTraceId` -> Web Crypto CSPRNG `generateTraceId()`. Each transport enforces strict precedence:
+  - **HTTP (`@j-tech-sa/taac-http`):** `contextFactory` (`custom.traceparent`) > inbound HTTP `traceparent` header; `ClientRequestOptions.traceparent` and `RestProxyRequest.traceparent` (plus `defineHttpProxyTool`) propagate valid headers upstream.
+  - **MCP (`@j-tech-sa/taac-mcp`):** `contextFactory` > HTTP `traceparent` header > `_meta.traceparent`.
+  - **Mode `0660` UDS (`@j-tech-sa/taac-j-agent`):** `contextOverrides.traceparent` > flat/nested frame `traceparent` > `verified.metadata.traceparent` (leaving HMAC-signed envelope payloads unchanged); `ResidentClient` sends `ResidentDispatchCallOptions.traceparent` in both `flat` and `j-agent` wire formats.
+- **Unified `TelemetrySpan` Enrichment & Frozen `ExecutionEvent`:** When `telemetry` or `onExecutionEvent` is configured, `startPhaseObservation()` creates one span (`taac.{dryRun|execute|undo|undo.group|transaction}`) with backward-compatible attributes (`toolId`, `tenantId`, `callerRole`, `durationMs`, `mutates`, `transactionId`, `stepCount`, `replay`) enriched with `traceId`, `phase`, allowlisted `role` (`'unknown'` fallback), optional `parentSpanId`, `latencyMs`, `statusCode`, `errorCode`, and `undoStatus`, and invokes `onExecutionEvent` once with a frozen `ExecutionEvent`. Sync throws and async rejections inside either sink are swallowed safely, and when neither sink is configured the pipeline returns immediately with zero allocation.
+- **Pre-Span Guard & Transaction Coverage:** `observeBlockedExecution()` emits exactly one PDPL-scrubbed error span / `ExecutionEvent` for rejections occurring before normal execution spans (`invalid tool`, RBAC/step-up/reversibility guards, `undo` pre-checks, `Runtime.*` missing-tool/missing-ledger/empty-transaction throws, HTTP `auditor` `403`, MCP RBAC/`auditor`/elicitation-declined `403`, and UDS `plane-1`/`plane-2`/`auditor`/`dryRun` RBAC `403` with same-tenant `undoStatus`). `TransactionScope` and `executeWithTransaction()` share one `traceId` / `traceparent` across `autoDryRun`, `execute`, `rollback`, and `undo`, and guarantee span/event closure on `COMPENSATION_FAILED`, commit replay, idempotency conflicts, and `recordUndo` errors. All strings pass through **Saudi PDPL Article 29** `scrubFreeTextPii()` and `scrubCredentialsFromString()` (`0.0 B` raw PII leaked).

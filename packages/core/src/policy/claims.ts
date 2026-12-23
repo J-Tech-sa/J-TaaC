@@ -16,7 +16,11 @@ import {
   type PiiSessionVault,
 } from './pdpl.ts';
 import { toToolJsonSchema } from '../engine/schema.ts';
-import { isTransactionGroupUndoPayload } from '../engine/transaction.ts';
+import {
+  TRANSACTION_GROUP_TOOL_ID,
+  isTransactionGroupUndoPayload,
+} from '../engine/transaction.ts';
+import { captureMonotonicStart, observeBlockedExecution } from '../engine/telemetry.ts';
 import type { ExtendedToolContext, Runtime } from '../engine/execution.ts';
 
 /** Canonical set of recognized 4-tier RBAC roles. */
@@ -427,27 +431,65 @@ export async function authorizeAdapterUndo(
   undoToken: string,
   context: ExtendedToolContext
 ): Promise<void> {
+  const isObserving = Boolean(runtime?.telemetry || runtime?.onExecutionEvent);
+  const startMonotonicMs = isObserving ? captureMonotonicStart() : undefined;
+  const record = undoToken ? await runtime.undoLedger?.getUndoRecord(undoToken) : null;
+  const isGroup = Boolean(
+    record &&
+      (record.toolId === TRANSACTION_GROUP_TOOL_ID || isTransactionGroupUndoPayload(record.undoData))
+  );
+  const phase = isGroup ? 'undo.group' : 'undo';
+  const toolId = isGroup ? TRANSACTION_GROUP_TOOL_ID : (record?.toolId ?? 'unknown');
+  const emitDenied = (error: unknown): never => {
+    observeBlockedExecution(runtime, {
+      phase,
+      toolId,
+      context,
+      error,
+      undoStatus: record?.status ?? null,
+      ...(startMonotonicMs !== undefined ? { startMonotonicMs } : {}),
+    });
+    throw error;
+  };
+
   if (context.callerRole === 'auditor') {
-    throw TaacError.forbidden('Auditors are strictly read-only and cannot invoke undo mutations');
+    emitDenied(
+      TaacError.forbidden('Auditors are strictly read-only and cannot invoke undo mutations')
+    );
   }
   if (typeof context.tenantId !== 'string' || context.tenantId.length === 0) {
-    throw TaacError.forbidden('Cross-tenant undo forbidden: caller tenantId must be a non-empty string');
+    emitDenied(
+      TaacError.forbidden('Cross-tenant undo forbidden: caller tenantId must be a non-empty string')
+    );
   }
-  const record = await runtime.undoLedger?.getUndoRecord(undoToken);
   if (record) {
     if (record.tenantId !== context.tenantId) {
-      throw TaacError.forbidden(
-        `Cross-tenant undo forbidden: context tenant '${context.tenantId}' does not match record tenant '${record.tenantId}'`
+      emitDenied(
+        TaacError.forbidden(
+          `Cross-tenant undo forbidden: context tenant '${context.tenantId}' does not match record tenant '${record.tenantId}'`
+        )
       );
     }
     if (isTransactionGroupUndoPayload(record.undoData)) {
       for (const step of record.undoData.steps) {
         const childTool = runtime.registry?.getTool(step.toolId);
-        if (childTool) checkRbac(context.callerRole, childTool);
+        if (childTool) {
+          try {
+            checkRbac(context.callerRole, childTool);
+          } catch (err) {
+            emitDenied(err);
+          }
+        }
       }
       return;
     }
     const targetTool = runtime.registry?.getTool(record.toolId);
-    if (targetTool) checkRbac(context.callerRole, targetTool);
+    if (targetTool) {
+      try {
+        checkRbac(context.callerRole, targetTool);
+      } catch (err) {
+        emitDenied(err);
+      }
+    }
   }
 }

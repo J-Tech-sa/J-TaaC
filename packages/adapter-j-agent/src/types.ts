@@ -129,6 +129,7 @@ export interface ResidentIpcMessage<TArgs = Record<string, unknown>> {
   readonly args?: TArgs | undefined;
   readonly plane?: ExecutionPlane | undefined; // strictly 'plane-2' | 'plane-3' for dispatch
   readonly callerCredentials?: CallerCredentialsSnapshot | undefined;
+  readonly traceparent?: string | undefined;
   readonly envelope?: CompatibleSessionEnvelope | undefined;
 }
 
@@ -152,6 +153,7 @@ export interface JAgentIpcDispatchPayload<TArgs = Record<string, unknown>> {
   readonly undoToken?: string | undefined;
   readonly dryRunApprovalToken?: string | undefined;
   readonly idempotencyKey?: string | undefined;
+  readonly traceparent?: string | undefined;
   readonly id?: string | undefined;
   readonly requestId?: string | undefined;
 }
@@ -189,6 +191,7 @@ export interface NormalizedResidentMessage<TArgs = Record<string, unknown>> {
   readonly args?: TArgs | undefined;
   readonly plane?: ExecutionPlane | string | undefined;
   readonly callerCredentials?: CallerCredentialsSnapshot | undefined;
+  readonly traceparent?: string | undefined;
   readonly envelope?: CompatibleSessionEnvelope | undefined;
   readonly wireFormat: 'flat' | 'j-agent';
 }

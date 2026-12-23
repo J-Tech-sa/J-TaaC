@@ -33,6 +33,8 @@ import {
   stripCallerCredentialsDeep,
   TRANSACTION_GROUP_TOOL_ID,
   isTransactionGroupUndoPayload,
+  observeBlockedExecution,
+  parseTraceparent,
   type CallerCredentialsPort,
   type CallerCredentialsSnapshot,
   type PiiSessionVault,
@@ -269,6 +271,7 @@ export function normalizeResidentMessage<TArgs = Record<string, unknown>>(
       args: cleanedFlatArgs as TArgs | undefined,
       plane: typeof raw.plane === 'string' ? raw.plane : undefined,
       ...(flatCallerCredentials !== undefined ? { callerCredentials: flatCallerCredentials } : {}),
+      ...(typeof raw.traceparent === 'string' ? { traceparent: raw.traceparent } : {}),
       envelope,
       wireFormat: 'flat',
     };
@@ -532,6 +535,9 @@ export function normalizeResidentMessage<TArgs = Record<string, unknown>>(
     args: cleanedArgs as TArgs | undefined,
     plane,
     ...(nestedCallerCredentials !== undefined ? { callerCredentials: nestedCallerCredentials } : {}),
+    ...(typeof (p.traceparent ?? raw.traceparent) === 'string'
+      ? { traceparent: (p.traceparent ?? raw.traceparent) as string }
+      : {}),
     envelope,
     wireFormat: 'j-agent',
   };
@@ -728,8 +734,20 @@ export async function dispatchResidentMessage(
     const {
       ports: _ignoredPorts,
       callerCredentials: _ignoredCreds,
+      traceparent: overrideTraceparent,
       ...restOverrides
     } = context.contextOverrides ?? {};
+    const resolvedTraceparent =
+      (typeof overrideTraceparent === 'string' && parseTraceparent(overrideTraceparent)
+        ? overrideTraceparent.trim()
+        : undefined) ??
+      (typeof message.traceparent === 'string' && parseTraceparent(message.traceparent)
+        ? message.traceparent.trim()
+        : undefined) ??
+      (typeof verified.metadata?.traceparent === 'string' &&
+      parseTraceparent(verified.metadata.traceparent)
+        ? verified.metadata.traceparent.trim()
+        : undefined);
     const stepUpConfirmed =
       restOverrides.stepUpConfirmed ??
       (verified.metadata?.stepUpConfirmed === true ? true : undefined);
@@ -772,6 +790,7 @@ export async function dispatchResidentMessage(
       nowIso: restOverrides.nowIso ?? (() => new Date().toISOString()),
       nowMs: restOverrides.nowMs ?? (() => Date.now()),
       ...(effectiveSignal ? { signal: effectiveSignal } : {}),
+      ...(resolvedTraceparent !== undefined ? { traceparent: resolvedTraceparent } : {}),
       ...(effectiveReportProgress ? { reportProgress: effectiveReportProgress } : {}),
       ...(message.dryRunApprovalToken ? { dryRunApprovalToken: message.dryRunApprovalToken } : {}),
       ...(stepUpConfirmed !== undefined ? { stepUpConfirmed } : {}),
@@ -838,32 +857,74 @@ export async function dispatchResidentMessage(
         );
       }
 
+      // Lookup undo record before pre-CAS guards so same-tenant blocked events capture exact phase, toolId, and undoStatus.
+      const record = await context.runtime.undoLedger?.getUndoRecord(message.undoToken);
+      const sameTenantRecord =
+        record && record.tenantId === verified.tenantId ? record : undefined;
+      const isGroup = Boolean(
+        sameTenantRecord &&
+          (sameTenantRecord.toolId === TRANSACTION_GROUP_TOOL_ID ||
+            isTransactionGroupUndoPayload(sameTenantRecord.undoData))
+      );
+
       // Auditor Invariant: Auditors are strictly read-only and cannot invoke undo
       if (verified.callerRole === 'auditor') {
-        throw new TaacError(
+        const err = new TaacError(
           TAAC_ERROR_CODES.ERR_FORBIDDEN,
           'Auditors are strictly read-only and cannot invoke undo operations',
           403
         );
+        observeBlockedExecution(context.runtime, {
+          phase: isGroup ? 'undo.group' : 'undo',
+          toolId: isGroup ? TRANSACTION_GROUP_TOOL_ID : (sameTenantRecord?.toolId ?? 'unknown'),
+          context: toolContext,
+          error: err,
+          undoStatus: sameTenantRecord?.status ?? null,
+          traceSources: [toolContext],
+        });
+        throw err;
       }
 
       // Enforce target tool Tri-Plane & Sovereign RBAC before mutating UndoLedger status
-      const record = await context.runtime.undoLedger?.getUndoRecord(message.undoToken);
-      if (record && record.tenantId === verified.tenantId) {
+      if (sameTenantRecord) {
         if (
-          record.toolId === TRANSACTION_GROUP_TOOL_ID &&
-          isTransactionGroupUndoPayload(record.undoData)
+          sameTenantRecord.toolId === TRANSACTION_GROUP_TOOL_ID &&
+          isTransactionGroupUndoPayload(sameTenantRecord.undoData)
         ) {
-          for (const stepRec of record.undoData.steps) {
+          for (const stepRec of sameTenantRecord.undoData.steps) {
             const childTool = context.runtime.registry?.getTool(stepRec.toolId);
             if (childTool) {
-              assertToolPlaneAndRole(childTool, 'undo');
+              try {
+                assertToolPlaneAndRole(childTool, 'undo');
+              } catch (err) {
+                observeBlockedExecution(context.runtime, {
+                  phase: 'undo.group',
+                  toolId: TRANSACTION_GROUP_TOOL_ID,
+                  context: toolContext,
+                  error: err,
+                  undoStatus: sameTenantRecord.status ?? null,
+                  traceSources: [toolContext],
+                });
+                throw err;
+              }
             }
           }
         } else {
-          const targetTool = context.runtime.registry?.getTool(record.toolId);
+          const targetTool = context.runtime.registry?.getTool(sameTenantRecord.toolId);
           if (targetTool) {
-            assertToolPlaneAndRole(targetTool, 'undo');
+            try {
+              assertToolPlaneAndRole(targetTool, 'undo');
+            } catch (err) {
+              observeBlockedExecution(context.runtime, {
+                phase: 'undo',
+                toolId: sameTenantRecord.toolId,
+                context: toolContext,
+                error: err,
+                undoStatus: sameTenantRecord.status ?? null,
+                traceSources: [toolContext],
+              });
+              throw err;
+            }
           }
         }
       }
@@ -891,11 +952,20 @@ export async function dispatchResidentMessage(
     // 4b. Composite Multi-Tool Transaction Action
     if (action === 'transaction' || (action === 'execute' && !message.toolId && message.steps)) {
       if (verified.callerRole === 'auditor') {
-        throw new TaacError(
+        const err = new TaacError(
           TAAC_ERROR_CODES.ERR_FORBIDDEN,
           'Auditors are strictly read-only and cannot invoke transactions',
           403
         );
+        observeBlockedExecution(context.runtime, {
+          phase: 'transaction',
+          toolId: TRANSACTION_GROUP_TOOL_ID,
+          context: toolContext,
+          error: err,
+          undoStatus: null,
+          traceSources: [toolContext],
+        });
+        throw err;
       }
       if (!Array.isArray(message.steps) || message.steps.length === 0) {
         throw TaacError.inputValidationFailed(
@@ -911,7 +981,19 @@ export async function dispatchResidentMessage(
         if (!stepTool) {
           throw TaacError.toolNotFound(step.toolId);
         }
-        assertToolPlaneAndRole(stepTool, 'execute');
+        try {
+          assertToolPlaneAndRole(stepTool, 'execute');
+        } catch (err) {
+          observeBlockedExecution(context.runtime, {
+            phase: 'transaction',
+            toolId: TRANSACTION_GROUP_TOOL_ID,
+            context: toolContext,
+            error: err,
+            undoStatus: null,
+            traceSources: [toolContext],
+          });
+          throw err;
+        }
       }
 
       const txArgsObj = isPlainRecord(message.args) ? message.args : undefined;
@@ -955,8 +1037,21 @@ export async function dispatchResidentMessage(
       throw TaacError.toolNotFound(message.toolId);
     }
 
+    const singlePhase = action === 'dryRun' ? 'dryRun' : action === 'execute' ? 'execute' : undefined;
+
     if (tool.policy?.plane === ('plane-1' as any)) {
-      throw TaacError.planeIsolationViolation(tool.id, 'plane-1');
+      const err = TaacError.planeIsolationViolation(tool.id, 'plane-1');
+      if (singlePhase) {
+        observeBlockedExecution(context.runtime, {
+          phase: singlePhase,
+          toolId: tool.id,
+          context: toolContext,
+          error: err,
+          undoStatus: null,
+          traceSources: [toolContext],
+        });
+      }
+      throw err;
     }
 
     // 6. Tri-Plane & Role Compatibility
@@ -966,22 +1061,42 @@ export async function dispatchResidentMessage(
     if (toolPlane === 'plane-2') {
       const rank = ROLE_RANKS[verified.callerRole] ?? 0;
       if (rank < ROLE_RANKS['team']) {
-        throw new TaacError(
+        const err = new TaacError(
           TAAC_ERROR_CODES.ERR_RBAC_DENIED,
           `Caller role '${verified.callerRole}' is not authorized for plane-2 tool '${tool.id}' (requires admin or team)`,
           403
         );
+        if (singlePhase) {
+          observeBlockedExecution(context.runtime, {
+            phase: singlePhase,
+            toolId: tool.id,
+            context: toolContext,
+            error: err,
+            undoStatus: null,
+            traceSources: [toolContext],
+          });
+        }
+        throw err;
       }
     }
 
     // 7. Auditor Mutation Invariant
     if (verified.callerRole === 'auditor') {
       if (action === 'execute' && tool.mutates) {
-        throw new TaacError(
+        const err = new TaacError(
           TAAC_ERROR_CODES.ERR_FORBIDDEN,
           'Auditors are strictly read-only and cannot invoke mutating tools',
           403
         );
+        observeBlockedExecution(context.runtime, {
+          phase: 'execute',
+          toolId: tool.id,
+          context: toolContext,
+          error: err,
+          undoStatus: null,
+          traceSources: [toolContext],
+        });
+        throw err;
       }
       // Note: action === 'dryRun' is permitted for auditors only when policy.minRole === 'auditor'
     }
@@ -1002,7 +1117,19 @@ export async function dispatchResidentMessage(
     }
 
     if (action === 'dryRun') {
-      assertToolPlaneAndRole(tool, 'dryRun', true);
+      try {
+        assertToolPlaneAndRole(tool, 'dryRun', true);
+      } catch (err) {
+        observeBlockedExecution(context.runtime, {
+          phase: 'dryRun',
+          toolId: tool.id,
+          context: toolContext,
+          error: err,
+          undoStatus: null,
+          traceSources: [toolContext],
+        });
+        throw err;
+      }
 
       let dryRunArgs: unknown = message.args ?? {};
       if (effectivePiiVault) {

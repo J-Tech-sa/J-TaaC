@@ -10,8 +10,8 @@
 
 | Version | Security Support | Release State |
 | :--- | :--- | :--- |
-| **`0.6.x`** | Supported | Current release baseline (`Apache-2.0`) |
-| **`< 0.6.0`** | Unsupported | Upgrade to `0.6.x` |
+| **`0.7.x`** | Supported | Current release baseline (`Apache-2.0`) |
+| **`< 0.7.0`** | Unsupported | Upgrade to `0.7.x` |
 
 ---
 
@@ -89,7 +89,10 @@ Report suspected vulnerabilities privately using one of the following channels:
 9. **Example Dev `/ui` Cookie Session Scoping vs. Fail-Closed Production `contextFactory`:**
    - When `startZatcaUnifiedServer()` in `examples/zatca-invoice-slice` runs without a custom `httpContextFactory` (`enableUiSessionAuth !== false`), `GET /`, `GET /ui`, and `GET /dashboard` issue an `HttpOnly; SameSite=Lax; Path=/` cookie (`taac_ui_session`) signed with `HMAC-SHA256` (`systemSecret`) and bound to a per-boot `uiSessionNonce`, rejecting `Sec-Fetch-Site: cross-site` and non-matching `Origin` headers while keeping `allowUnverifiedClaimsForDev: false`.
    - Supplying an explicit `httpContextFactory` disables the example `/ui` dev cookie automatically (`uiSessionAuthEnabled = false`). Production deployments must never ship the example dev cookie or `allowUnverifiedClaimsForDev: true`, and must bind authoritative `contextFactory` (`httpContextFactory` / `mcpContextFactory`) handlers that verify signed Bearer tokens or server-side `HttpOnly` sessions and fail closed (`403 ERR_RBAC_DENIED`) when missing or invalid.
-10. **Supply-Chain, Strict-CSP UI & Zero-WAN Hygiene:**
+10. **Observability, `O(1)` ReDoS-Safe W3C `traceparent` & Pre-Span `403` Auditability:**
+    - `parseTraceparent()` parses W3C Trace Context headers strictly in `O(1)` time without backtracking regexes, capping length at `256` bytes, rejecting control characters, all-zero `traceId`/`parentId`, and version `ff`, and silently returning `undefined` on malformed inputs.
+    - Structured `ExecutionEvent` records and enriched `TelemetrySpan` attributes pass through `scrubFreeTextPii()` (Saudi PDPL Article 29), `scrubCredentialsFromString()`, and `normalizeObservedRole()` (allowlisting known roles to `'unknown'` otherwise), with zero-PII pre-span `403` audit emission across core guards, HTTP, MCP, and Mode `0660` UDS adapters (including same-tenant `undoStatus` lookup without leaking cross-tenant state). Sync throws and async rejections inside `TelemetryPort` or `onExecutionEvent` observers are isolated cleanly.
+11. **Supply-Chain, Strict-CSP UI & Zero-WAN Hygiene:**
    - `pnpm-workspace.yaml` enforces `nodeLinker: isolated` and `blockExoticSubdeps: true`.
    - `@j-tech-sa/taac-ui` supports `stylingMode: 'classes'` + `toTaacUiStylesheet()` (zero inline `style=` attributes for `style-src 'self'; style-src-attr 'none'`) with hardened `sanitizeCssTokenValue()` blocking CSS escape, comment, external URL, `image-set()`, `src()`, and quote/paren breakout vectors.
    - `scripts/verify-gates.mjs` audits `pnpm-lock.yaml` (`sha512-` integrity, `https://registry.npmjs.org/` tarballs only, zero exotic git/URL specs, zero copyleft licenses, zero PRC-origin dependencies) and checks for `0.0 B` unintended CDN/WAN calls.

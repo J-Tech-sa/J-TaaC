@@ -14,7 +14,7 @@ Every AI coding agent (including **`J-Agent`**, Claude Code, Cursor, Antigravity
 
 | Package | Directory | Export Subpaths | Purpose & Runtime Boundary |
 | :--- | :--- | :--- | :--- |
-| **`@j-tech-sa/taac`** | [`packages/core`](./packages/core) | `@j-tech-sa/taac`, `@j-tech-sa/taac/node` | Root is browser/edge/Node isomorphic (`0` `node:*` imports): `defineTool`, `definePort`, `InferToolMap`, `createRegistry`, `createRuntime`, `TransactionScope`, `PiiSessionVault`, `rankCatalogTools`, `toCompactCatalog`, `toZoneBHydrationSchema`, `toStrictOpenAiToolSchema`, canonical hashing. `@j-tech-sa/taac/node` is Node `>= 22` only (`NodeCryptoProvider`, lazy `SqliteWalUndoLedger`). |
+| **`@j-tech-sa/taac`** | [`packages/core`](./packages/core) | `@j-tech-sa/taac`, `@j-tech-sa/taac/node` | Root is browser/edge/Node isomorphic (`0` `node:*` imports): `defineTool`, `definePort`, `InferToolMap`, `createRegistry`, `createRuntime`, `TransactionScope`, `PiiSessionVault`, `onExecutionEvent`, `ExecutionEvent`, `parseTraceparent`, `isValidTraceId`, `generateTraceId`, `resolveTraceContext`, `observeBlockedExecution`, `createSafeTelemetryRecorder`, `rankCatalogTools`, `toCompactCatalog`, `toZoneBHydrationSchema`, `toStrictOpenAiToolSchema`, canonical hashing. `@j-tech-sa/taac/node` is Node `>= 22` only (`NodeCryptoProvider`, lazy `SqliteWalUndoLedger`). |
 | **`@j-tech-sa/taac-http`** | [`packages/adapter-http`](./packages/adapter-http) | `@j-tech-sa/taac-http`, `@j-tech-sa/taac-http/client` | Hono REST + offline OpenAPI 3.1.0 adapter (`createHttpAdapter`), `parseOpenApiToToolDrafts`, SSRF-guarded `createRestProxyPort` / `defineHttpProxyTool`, SSE/NDJSON streaming. `@j-tech-sa/taac-http/client` provides a minimal browser-safe `createTaacClient<TTools>()`. |
 | **`@j-tech-sa/taac-mcp`** | [`packages/adapter-mcp`](./packages/adapter-mcp) | `@j-tech-sa/taac-mcp` | Official MCP SDK adapter (`createMcpAdapter` for `stdio`, `createMcpStreamableHttpGateway` with default `Host`/`Origin` DNS-rebinding `403` protection, `progressive`/`direct`/`both`, `taac://` resources, `registerMcpResources`). |
 | **`@j-tech-sa/taac-ui`** | [`packages/adapter-ui`](./packages/adapter-ui) | `@j-tech-sa/taac-ui`, `@j-tech-sa/taac-ui/headless`, `@j-tech-sa/taac-ui/react`, `@j-tech-sa/taac-ui/solid`, `@j-tech-sa/taac-ui/solid/jsx-runtime`, `@j-tech-sa/taac-ui/solid/jsx-dev-runtime` | Root `@j-tech-sa/taac-ui` is strictly framework-neutral (`types`, `theme`, `mask`, `headless`; `0` `react`/`solid-js` imports). React components live strictly under `/react` (`'use client';` preserved); SolidJS components & Node SSR runtime (`"jsxImportSource": "@j-tech-sa/taac-ui/solid"`) live strictly under `/solid`. |
@@ -22,14 +22,14 @@ Every AI coding agent (including **`J-Agent`**, Claude Code, Cursor, Antigravity
 
 ### Verification Commands (Run Sequentially)
 
-| Command | Scope | Verified Baseline (`v0.6.0`) |
+| Command | Scope | Verified Baseline (`v0.7.0`) |
 | :--- | :--- | :--- |
 | `pnpm verify:gates` | Permissive licensing, supply-chain lockfile integrity, non-PRC origin, brand & hygiene checks | `PASS` (`0` violations) |
 | `pnpm build` | Build all `5` packages (`dist/`, `0` `.map` files) and reference example | `exit 0` |
 | `pnpm typecheck` | Strict TypeScript typecheck across all workspaces | `exit 0` |
-| `pnpm pack:release` | Emit & audit clean `dist/`-only `.tgz` archives into `.tarballs/` | `5 / 5` tarballs (`379,723 B`, `0` `.map`) |
-| `pnpm --workspace-concurrency=1 -r test` | Unit & integration tests across all `5` packages and `examples/zatca-invoice-slice` | `931 / 931` passing (`299` suites) |
-| `node --test --test-concurrency=1 'benchmarks/test/**/*.test.ts'` | CPU release-gate, supply-chain, shootout & artifact integrity test suites | `25` passing (`26` total, `1` optional sibling skip, `0` fail, `9` suites; `956 / 957` combined across `308` suites) |
+| `pnpm pack:release` | Emit & audit clean `dist/`-only `.tgz` archives into `.tarballs/` | `5 / 5` tarballs (`390,558 B`, `0` `.map`) |
+| `pnpm --workspace-concurrency=1 -r test` | Unit & integration tests across all `5` packages and `examples/zatca-invoice-slice` | `951 / 951` passing (`308` suites) |
+| `node --test --test-concurrency=1 'benchmarks/test/**/*.test.ts'` | CPU release-gate, supply-chain, shootout & artifact integrity test suites | `25` passing (`26` total, `1` optional sibling skip, `0` fail, `9` suites; `976 / 977` combined across `317` suites) |
 | `node benchmarks/run-cpu-gates.ts && node benchmarks/world-sdk-shootout/index.ts` | Deterministic CPU release-gate verification & 50-tool SDK comparison (`TAU-01..05`) | `12 / 12` gates `PASS`; `allInvariantsPassed: true` |
 
 ### Hard Guardrails
@@ -98,7 +98,7 @@ Every AI coding agent (including **`J-Agent`**, Claude Code, Cursor, Antigravity
 
 ## Standard 7 — Standalone First, `J-Agent` Ready by Design
 
-1. **`J-TaaC` Stands On Its Own (`v0.6.0` · `956 / 957` Passing Across `308` Suites):** All `5` packages (`packages/core`, `packages/adapter-http`, `packages/adapter-mcp`, `packages/adapter-ui`, `packages/adapter-j-agent`, emitted across `5 / 5` clean `.tgz` archives totaling `379,723 B`) and `examples/zatca-invoice-slice` MUST build and run full production web/API/MCP/UDS workloads with **zero** runtime or package dependency on `J-Agent` or external design-system packages (`1` optional sibling test cleanly skips in standalone mode).
+1. **`J-TaaC` Stands On Its Own (`v0.7.0` · `976 / 977` Passing Across `317` Suites):** All `5` packages (`packages/core`, `packages/adapter-http`, `packages/adapter-mcp`, `packages/adapter-ui`, `packages/adapter-j-agent`, emitted across `5 / 5` clean `.tgz` archives totaling `390,558 B`) and `examples/zatca-invoice-slice` (`0.1.0`) MUST build and run full production web/API/MCP/UDS workloads with **zero** runtime or package dependency on `J-Agent` or external design-system packages (`1` optional sibling test cleanly skips in standalone mode).
 2. **Native `J-Agent` UDS Bridge (`@j-tech-sa/taac-j-agent`):** Exposes the exact same `runtime` over Mode `0660` Unix Domain Sockets (`RFC 8785` JCS + constant-time `crypto.timingSafeEqual` `HMAC-SHA256`), supporting rolling `previousSecrets` key rotation, multi-tool `TransactionScope` rollbacks, cooperative cancellation, `ToolRouterPort`, and zero-residue Clean Eject.
 
 ---

@@ -12,6 +12,7 @@ import { WebCryptoProvider } from './crypto/web.ts';
 import type { CryptoProvider } from './crypto/types.ts';
 import type { DryRunFieldChange } from './engine/review.ts';
 import type { CallerCredentialsPort } from './policy/credentials.ts';
+import type { UndoRecordStatus } from './ledger/types.ts';
 
 /** Canonical 4-tier RBAC role identifiers (`admin` > `team` > `user` > `auditor`). */
 export type Role = 'admin' | 'team' | 'user' | 'auditor';
@@ -176,6 +177,37 @@ export interface TelemetryPort {
   ): void;
 }
 
+/** Validated W3C Trace Context `traceparent` header components. */
+export interface ParsedTraceparent {
+  readonly version: string;
+  readonly traceId: string;
+  readonly parentId: string;
+  readonly traceFlags: string;
+  readonly sampled: boolean;
+}
+
+/** Execution lifecycle stage reported on structured `ExecutionEvent` records. */
+export type ExecutionEventPhase = 'dryRun' | 'execute' | 'undo' | 'undo.group' | 'transaction';
+
+/** Immutable, PDPL-safe structured observability event emitted once per execution stage. */
+export interface ExecutionEvent {
+  readonly traceId: string;
+  readonly parentSpanId?: string | undefined;
+  readonly toolId: string;
+  readonly phase: ExecutionEventPhase;
+  readonly role: Role | 'unknown';
+  readonly tenantId: string;
+  readonly latencyMs: number;
+  readonly statusCode: number;
+  readonly errorCode: string | null;
+  readonly undoStatus: UndoRecordStatus | null;
+  readonly replay?: boolean | undefined;
+  readonly timestampMs: number;
+}
+
+/** Fail-safe observer callback invoked once upon stage completion (sync errors and rejections ignored). */
+export type ExecutionEventHandler = (event: ExecutionEvent) => void | Promise<void>;
+
 /** Authoritative execution context passed to `dryRun`, `execute`, and `undo` handlers. */
 export interface ToolContext<TPorts = Record<string, any>> {
   tenantId: string;
@@ -195,6 +227,10 @@ export interface ToolContext<TPorts = Record<string, any>> {
   signal?: AbortSignal | undefined;
   /** Streaming progress emitter routed to SSE/NDJSON, MCP notifications/progress, or UDS frames */
   reportProgress?: ((event: ToolProgressEvent) => void | Promise<void>) | undefined;
+  /** Validated W3C Trace Context `traceparent` header propagated across execution boundaries */
+  traceparent?: string | undefined;
+  /** Resolved 32-hex lowercase W3C trace identifier for cross-phase correlation */
+  traceId?: string | undefined;
   /** Ephemeral non-serializable caller credentials for outbound REST proxy forwarding */
   callerCredentials?: CallerCredentialsPort | undefined;
   systemSecret?: string | Uint8Array | undefined;

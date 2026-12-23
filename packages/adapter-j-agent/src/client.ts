@@ -67,6 +67,7 @@ export interface ResidentDispatchCallOptions extends ResidentSendOptions {
   readonly callerId?: string | undefined;
   readonly tenantId?: string | undefined;
   readonly callerCredentials?: CallerCredentialsSnapshot | undefined;
+  readonly traceparent?: string | undefined;
 }
 
 interface PendingRequest {
@@ -491,6 +492,7 @@ export class ResidentClient<TTools = any> {
                     ...(flat.callerCredentials !== undefined
                       ? { callerCredentials: flat.callerCredentials }
                       : {}),
+                    ...(flat.traceparent !== undefined ? { traceparent: flat.traceparent } : {}),
                     session: flat.envelope,
                     plane: flat.plane,
                   },
@@ -594,6 +596,7 @@ export class ResidentClient<TTools = any> {
         ...(options?.callerCredentials !== undefined
           ? { callerCredentials: options.callerCredentials }
           : {}),
+        ...(options?.traceparent !== undefined ? { traceparent: options.traceparent } : {}),
         plane,
         envelope,
       },
@@ -624,6 +627,7 @@ export class ResidentClient<TTools = any> {
         ...(options?.callerCredentials !== undefined
           ? { callerCredentials: options.callerCredentials }
           : {}),
+        ...(options?.traceparent !== undefined ? { traceparent: options.traceparent } : {}),
         plane,
         envelope,
       },
@@ -658,6 +662,7 @@ export class ResidentClient<TTools = any> {
         ...(options?.callerCredentials !== undefined
           ? { callerCredentials: options.callerCredentials }
           : {}),
+        ...(options?.traceparent !== undefined ? { traceparent: options.traceparent } : {}),
         plane,
         envelope,
       },
@@ -682,6 +687,7 @@ export class ResidentClient<TTools = any> {
         ...(options?.callerCredentials !== undefined
           ? { callerCredentials: options.callerCredentials }
           : {}),
+        ...(options?.traceparent !== undefined ? { traceparent: options.traceparent } : {}),
         plane,
         envelope,
       },
@@ -713,6 +719,7 @@ export class ResidentClient<TTools = any> {
         ...(options?.callerCredentials !== undefined
           ? { callerCredentials: options.callerCredentials }
           : {}),
+        ...(options?.traceparent !== undefined ? { traceparent: options.traceparent } : {}),
         plane,
         envelope,
       },

@@ -27,9 +27,12 @@ import type {
   ToolProgressEvent,
   ToolReversibility,
   TelemetryPort,
+  ExecutionEventHandler,
+  ExecutionEventPhase,
   ExecutionReceipt,
   DryRunReceipt,
   UndoRecord,
+  UndoRecordStatus,
   RecipientSurface,
   Role,
 } from '../types.ts';
@@ -55,6 +58,15 @@ import {
   createDryRunApprovalToken,
   verifyDryRunApprovalToken,
 } from '../crypto/token.ts';
+import {
+  captureMonotonicStart,
+  createSafeTelemetryRecorder,
+  observeBlockedExecution,
+  startPhaseObservation,
+  type SafeTelemetryRecorder,
+  type SafeTelemetrySpan,
+} from './telemetry.ts';
+export { createSafeTelemetryRecorder, type SafeTelemetrySpan, type SafeTelemetryRecorder };
 import { checkRbac } from '../policy/rbac.ts';
 import { ROLE_RANKS } from '../types.ts';
 import {
@@ -175,122 +187,6 @@ function markJtiConsumed(
     }
   }
   map.set(jti, expiresAtUnixMs);
-}
-
-/** Fail-safe wrapped `TelemetrySpan` whose methods swallow telemetry sink errors and async rejections. */
-export interface SafeTelemetrySpan {
-  setAttribute(key: string, value: string | number | boolean): void;
-  setAttributes(attributes: Record<string, string | number | boolean>): void;
-  setStatus(status: { code: number; message?: string | undefined }): void;
-  recordException(exception: Error | string): void;
-  end(): void;
-}
-
-/** Fail-safe wrapper around `TelemetryPort` isolating tool execution from telemetry sink failures. */
-export interface SafeTelemetryRecorder {
-  startSpan(
-    name: string,
-    options?: { readonly attributes?: Record<string, string | number | boolean> | undefined }
-  ): SafeTelemetrySpan | undefined;
-  recordCounter(
-    name: string,
-    value: number,
-    attributes?: Record<string, string | number | boolean>
-  ): void;
-  recordHistogram(
-    name: string,
-    value: number,
-    attributes?: Record<string, string | number | boolean>
-  ): void;
-}
-
-function swallowAsyncTelemetry(result: unknown): void {
-  if (result !== null && (typeof result === 'object' || typeof result === 'function')) {
-    const maybeThen = (result as { then?: unknown }).then;
-    if (typeof maybeThen === 'function') {
-      try {
-        (maybeThen as Function).call(result, undefined, () => undefined);
-      } catch {
-        // Ignore synchronous error attaching promise rejection handler
-      }
-    }
-  }
-}
-
-export function createSafeTelemetryRecorder(
-  telemetry?: TelemetryPort | undefined
-): SafeTelemetryRecorder | undefined {
-  if (!telemetry) {
-    return undefined;
-  }
-  return {
-    startSpan(name, options): SafeTelemetrySpan | undefined {
-      let rawSpan: any;
-      try {
-        rawSpan = telemetry.startSpan(name, options);
-        swallowAsyncTelemetry(rawSpan);
-      } catch {
-        return undefined;
-      }
-      if (!rawSpan || typeof rawSpan !== 'object') {
-        return undefined;
-      }
-      let ended = false;
-      return {
-        setAttribute(key, value) {
-          try {
-            swallowAsyncTelemetry(rawSpan.setAttribute?.(key, value));
-          } catch {
-            // Isolate telemetry failure
-          }
-        },
-        setAttributes(attributes) {
-          try {
-            swallowAsyncTelemetry(rawSpan.setAttributes?.(attributes));
-          } catch {
-            // Isolate telemetry failure
-          }
-        },
-        setStatus(status) {
-          try {
-            swallowAsyncTelemetry(rawSpan.setStatus?.(status));
-          } catch {
-            // Isolate telemetry failure
-          }
-        },
-        recordException(exception) {
-          try {
-            swallowAsyncTelemetry(rawSpan.recordException?.(exception));
-          } catch {
-            // Isolate telemetry failure
-          }
-        },
-        end() {
-          if (ended) return;
-          ended = true;
-          try {
-            swallowAsyncTelemetry(rawSpan.end?.());
-          } catch {
-            // Isolate telemetry failure
-          }
-        },
-      };
-    },
-    recordCounter(name, value, attributes) {
-      try {
-        swallowAsyncTelemetry(telemetry.recordCounter?.(name, value, attributes));
-      } catch {
-        // Isolate telemetry failure
-      }
-    },
-    recordHistogram(name, value, attributes) {
-      try {
-        swallowAsyncTelemetry(telemetry.recordHistogram?.(name, value, attributes));
-      } catch {
-        // Isolate telemetry failure
-      }
-    },
-  };
 }
 
 function scrubUnannotatedValueFreeText(
@@ -689,6 +585,9 @@ function buildEffectiveToolContext(
     piiVault?: PiiSessionVault | undefined;
     recipient?: RecipientSurface | undefined;
     inDryRun?: boolean | undefined;
+    traceId?: string | undefined;
+    traceparent?: string | undefined;
+    applyResolvedTrace?: boolean | undefined;
   }
 ): ExtendedToolContext {
   const activeCreds = resolveContextCredentials(context);
@@ -763,10 +662,20 @@ function buildEffectiveToolContext(
     }
   };
 
-  const { callerCredentials: _stripCreds, ...cleanContext } =
+  const { callerCredentials: _stripCreds, ...rawCleanContext } =
     context ?? ({} as ExtendedToolContext);
+  if (options?.applyResolvedTrace) {
+    delete rawCleanContext.traceparent;
+    delete rawCleanContext.traceId;
+  }
   effectiveContext = {
-    ...cleanContext,
+    ...rawCleanContext,
+    ...(options?.applyResolvedTrace && options.traceId !== undefined
+      ? { traceId: options.traceId }
+      : {}),
+    ...(options?.applyResolvedTrace && options.traceparent !== undefined
+      ? { traceparent: options.traceparent }
+      : {}),
     ports: resolvedPorts,
     computeStateHash: effectiveComputeStateHash,
     ...(safeProgress !== undefined ? { reportProgress: safeProgress } : {}),
@@ -805,6 +714,9 @@ export interface ExecutionOptions {
   computeStateHash?: ((input: any) => Promise<string>) | undefined;
   requireComputeStateHash?: boolean | undefined;
   telemetry?: TelemetryPort | undefined;
+  onExecutionEvent?: ExecutionEventHandler | undefined;
+  traceparent?: string | undefined;
+  traceId?: string | undefined;
   /** Internal scope anchor isolating in-flight execution & JTI tracking per Runtime instance */
   flightScope?: object | undefined;
 }
@@ -820,6 +732,9 @@ export interface DryRunOptions {
   computeStateHash?: ((input: any) => Promise<string>) | undefined;
   requireComputeStateHash?: boolean | undefined;
   telemetry?: TelemetryPort | undefined;
+  onExecutionEvent?: ExecutionEventHandler | undefined;
+  traceparent?: string | undefined;
+  traceId?: string | undefined;
 }
 
 /** Configuration options passed to `undoTool` for ledger lookup, RBAC validation, and compensation. */
@@ -833,6 +748,9 @@ export interface UndoOptions {
   ports?: Record<string, any> | undefined;
   computeStateHash?: ((input: any) => Promise<string>) | undefined;
   telemetry?: TelemetryPort | undefined;
+  onExecutionEvent?: ExecutionEventHandler | undefined;
+  traceparent?: string | undefined;
+  traceId?: string | undefined;
 }
 
 /** `ToolContext` extended with an optional `dryRunApprovalToken` for two-phase commit verification. */
@@ -854,55 +772,61 @@ export async function dryRunTool(
   input: unknown,
   options?: DryRunOptions
 ): Promise<DryRunReceipt> {
-  if (!tool || typeof tool !== 'object' || !tool.id) {
-    throw new TaacError(
-      TAAC_ERROR_CODES.ERR_TOOL_NOT_FOUND,
-      'Invalid tool definition provided for dryRun',
-      404
-    );
-  }
-
-  // 1. RBAC check: In dry-run preview, auditors ARE permitted to preview mutating tools
-  const callerRank =
-    typeof context.callerRole === 'string' && Object.hasOwn(ROLE_RANKS, context.callerRole)
-      ? ROLE_RANKS[context.callerRole]
-      : 0;
-  const requiredRole: Role = (
-    tool.policy?.minRole ??
-    (tool as any).requiredRole ??
-    (tool.mutates ? 'team' : 'user')
-  ) as Role;
-  const requiredRank =
-    typeof requiredRole === 'string' && Object.hasOwn(ROLE_RANKS, requiredRole)
-      ? ROLE_RANKS[requiredRole]
-      : 0;
-
-  if (!(callerRank > 0 && requiredRank > 0 && callerRank >= requiredRank)) {
-    throw TaacError.rbacDenied('Insufficient role privileges for dry-run preview');
-  }
-
-  assertToolReversibilityValid(tool);
-
-  // 2. Inbound detokenization & Privacy-scrubbed dry-run preview
+  const isObserving = Boolean(options?.telemetry || options?.onExecutionEvent);
   const activeVault = options?.piiVault ?? getModuleEphemeralPiiVault();
   const activeCreds = resolveContextCredentials(context);
-  const effectiveRecipient: RecipientSurface = options?.recipient ?? context.recipient ?? 'ai';
-  const inputSchema = (tool as any).inputSchema ?? tool.input;
-  const outputSchema = (tool as any).outputSchema ?? tool.output;
-  const telemetry = createSafeTelemetryRecorder(options?.telemetry);
-  const spanStartMs = telemetry ? Date.now() : 0;
-  const span = telemetry?.startSpan('taac.dryRun', {
-    attributes: {
-      toolId: tool.id,
-      tenantId: scrubCredentialsFromString(
-        scrubFreeTextPii(context.tenantId, activeVault, 'ai', context.tenantId),
-        activeCreds
-      ),
-      callerRole: context.callerRole,
-    },
-  });
+  const effectiveRecipient: RecipientSurface = options?.recipient ?? context?.recipient ?? 'ai';
+  const obs = isObserving
+    ? startPhaseObservation({
+        phase: 'dryRun',
+        toolId:
+          tool && typeof tool === 'object' && typeof tool.id === 'string' && tool.id.length > 0
+            ? tool.id
+            : 'unknown',
+        tenantId: context?.tenantId,
+        role: context?.callerRole,
+        telemetry: options?.telemetry,
+        onExecutionEvent: options?.onExecutionEvent,
+        traceSources: [options, context],
+        vault: activeVault,
+        creds: activeCreds,
+      })
+    : undefined;
 
   try {
+    if (!tool || typeof tool !== 'object' || !tool.id) {
+      throw new TaacError(
+        TAAC_ERROR_CODES.ERR_TOOL_NOT_FOUND,
+        'Invalid tool definition provided for dryRun',
+        404
+      );
+    }
+
+    // 1. RBAC check: In dry-run preview, auditors ARE permitted to preview mutating tools
+    const callerRank =
+      typeof context.callerRole === 'string' && Object.hasOwn(ROLE_RANKS, context.callerRole)
+        ? ROLE_RANKS[context.callerRole]
+        : 0;
+    const requiredRole: Role = (
+      tool.policy?.minRole ??
+      (tool as any).requiredRole ??
+      (tool.mutates ? 'team' : 'user')
+    ) as Role;
+    const requiredRank =
+      typeof requiredRole === 'string' && Object.hasOwn(ROLE_RANKS, requiredRole)
+        ? ROLE_RANKS[requiredRole]
+        : 0;
+
+    if (!(callerRank > 0 && requiredRank > 0 && callerRank >= requiredRank)) {
+      throw TaacError.rbacDenied('Insufficient role privileges for dry-run preview');
+    }
+
+    assertToolReversibilityValid(tool);
+
+    // 2. Inbound detokenization & Privacy-scrubbed dry-run preview
+    const inputSchema = (tool as any).inputSchema ?? tool.input;
+    const outputSchema = (tool as any).outputSchema ?? tool.output;
+
     throwIfAborted(context.signal);
     if (activeVault.hasStore) {
       await activeVault.hydrateTokensFromValue(input, context.tenantId);
@@ -932,6 +856,13 @@ export async function dryRunTool(
       piiVault: activeVault,
       recipient: effectiveRecipient,
       inDryRun: true,
+      ...(obs
+        ? {
+            applyResolvedTrace: true,
+            traceId: obs.traceId,
+            traceparent: obs.traceparent,
+          }
+        : {}),
     });
     const crypto = options?.crypto ?? DEFAULT_WEB_CRYPTO;
     const secret = resolveSystemSecret(options?.systemSecret, effectiveContext.systemSecret);
@@ -1140,24 +1071,15 @@ export async function dryRunTool(
           scrubFreeTextPii(flushMsg, activeVault, 'ai', effectiveContext.tenantId),
           activeCreds
         );
-        span?.setAttribute('piiVaultFlushError', safeFlushMsg);
-        telemetry?.recordCounter?.('taac.pii_vault.flush_error', 1, { toolId: tool.id });
+        obs?.span?.setAttribute('piiVaultFlushError', safeFlushMsg);
+        obs?.recorder?.recordCounter('taac.pii_vault.flush_error', 1, { toolId: tool.id });
       }
     }
-    if (telemetry) {
-      const durationMs = Date.now() - spanStartMs;
-      span?.setAttribute('durationMs', durationMs);
-      span?.setStatus?.({ code: 1 });
-      telemetry.recordHistogram?.('taac.dryRun.duration_ms', durationMs, {
-        toolId: tool.id,
-        status: 'ok',
-      });
-      span?.end();
-    }
+    obs?.finishOk({ undoStatus: null });
     return finalReceipt;
   } catch (err: unknown) {
     const safeErr = scrubCredentialsFromError(
-      scrubErrorForVault(err, activeVault, effectiveRecipient, context.tenantId),
+      scrubErrorForVault(err, activeVault, effectiveRecipient, context?.tenantId),
       activeCreds
     );
     if (activeVault.hasStore) {
@@ -1167,21 +1089,13 @@ export async function dryRunTool(
         // Ignore store flush error on error path
       }
     }
-    if (telemetry) {
+    if (obs) {
       const errMsg = safeErr instanceof Error ? safeErr.message : String(safeErr);
       const safeErrMsg = scrubCredentialsFromString(
-        scrubFreeTextPii(errMsg, activeVault, 'ai', context.tenantId),
+        scrubFreeTextPii(errMsg, activeVault, 'ai', context?.tenantId),
         activeCreds
       );
-      const durationMs = Date.now() - spanStartMs;
-      span?.setAttribute('durationMs', durationMs);
-      span?.setStatus?.({ code: 2, message: safeErrMsg });
-      span?.recordException?.(safeErrMsg);
-      telemetry.recordHistogram?.('taac.dryRun.duration_ms', durationMs, {
-        toolId: tool.id,
-        status: 'error',
-      });
-      span?.end();
+      obs.finishError(safeErr, { undoStatus: null, safeErrorMessage: safeErrMsg });
     }
     throw safeErr;
   }
@@ -1205,36 +1119,27 @@ export async function executeTool<TOutput = unknown>(
   input: unknown,
   options?: ExecutionOptions
 ): Promise<ExecutionReceipt<TOutput>> {
-  if (!tool || typeof tool !== 'object' || !tool.id) {
-    throw new TaacError(
-      TAAC_ERROR_CODES.ERR_TOOL_NOT_FOUND,
-      'Invalid tool definition provided for execute',
-      404
-    );
-  }
-
-  // 1. RBAC check (auditors strictly forbidden from invoking mutating tools)
-  checkRbac(context.callerRole, tool);
-  assertToolReversibilityValid(tool);
-
-  // 2. Inbound detokenization (resolves pii_ref handles in RAM before Zod validation)
+  const isObserving = Boolean(options?.telemetry || options?.onExecutionEvent);
   const activeVault = options?.piiVault ?? getModuleEphemeralPiiVault();
   const activeCreds = resolveContextCredentials(context);
-  const effectiveRecipient: RecipientSurface = options?.recipient ?? context.recipient ?? 'ai';
-  const inputSchema = (tool as any).inputSchema ?? tool.input;
-  const telemetry = createSafeTelemetryRecorder(options?.telemetry);
-  const spanStartMs = telemetry ? Date.now() : 0;
-  const span = telemetry?.startSpan('taac.execute', {
-    attributes: {
-      toolId: tool.id,
-      mutates: Boolean(tool.mutates),
-      tenantId: scrubCredentialsFromString(
-        scrubFreeTextPii(context.tenantId, activeVault, 'ai', context.tenantId),
-        activeCreds
-      ),
-      callerRole: context.callerRole,
-    },
-  });
+  const effectiveRecipient: RecipientSurface = options?.recipient ?? context?.recipient ?? 'ai';
+  const obs = isObserving
+    ? startPhaseObservation({
+        phase: 'execute',
+        toolId:
+          tool && typeof tool === 'object' && typeof tool.id === 'string' && tool.id.length > 0
+            ? tool.id
+            : 'unknown',
+        tenantId: context?.tenantId,
+        role: context?.callerRole,
+        mutates: Boolean(tool && typeof tool === 'object' && tool.mutates),
+        telemetry: options?.telemetry,
+        onExecutionEvent: options?.onExecutionEvent,
+        traceSources: [options, context],
+        vault: activeVault,
+        creds: activeCreds,
+      })
+    : undefined;
 
   const finishReplayReceipt = async (
     baseReceipt: ExecutionReceipt<any>,
@@ -1264,22 +1169,16 @@ export async function executeTool<TOutput = unknown>(
       }
     }
 
-    if (telemetry) {
-      const durationMs = Date.now() - spanStartMs;
-      span?.setAttribute('replay', true);
-      span?.setAttribute('durationMs', durationMs);
-      span?.setStatus({ code: 1 });
-      telemetry.recordCounter('taac.execute.count', 1, {
-        toolId: tool.id,
-        status: 'ok',
-        replay: true,
-      });
-      telemetry.recordHistogram('taac.execute.duration_ms', durationMs, {
-        toolId: tool.id,
-        status: 'ok',
-        replay: true,
-      });
-      span?.end();
+    if (obs) {
+      const replayUndoStatus: UndoRecordStatus | null =
+        tool.mutates && options?.undoLedger
+          ? typeof baseReceipt.undoToken === 'string' && baseReceipt.undoToken.length > 0
+            ? 'ACTIVE'
+            : baseReceipt.idempotencyKey || context.idempotencyKey
+              ? 'EXPIRED'
+              : null
+          : null;
+      obs.finishOk({ replay: true, undoStatus: replayUndoStatus });
     }
 
     const rawReplayReceipt = {
@@ -1294,12 +1193,26 @@ export async function executeTool<TOutput = unknown>(
 
   let ownedFlightKey: string | undefined;
   const flightScope = options?.flightScope ?? options?.undoLedger ?? tool;
-  const flightMap = getInFlightExecutionMap(flightScope);
+  const flightMap = flightScope && typeof flightScope === 'object' ? getInFlightExecutionMap(flightScope) : undefined;
   const jtiScope = options?.flightScope ?? options?.undoLedger ?? DEFAULT_CONSUMED_JTI_SCOPE;
   let distributedLockKey: string | undefined;
   let distributedLockToken: string | null = null;
 
   try {
+    if (!tool || typeof tool !== 'object' || !tool.id) {
+      throw new TaacError(
+        TAAC_ERROR_CODES.ERR_TOOL_NOT_FOUND,
+        'Invalid tool definition provided for execute',
+        404
+      );
+    }
+
+    // 1. RBAC check (auditors strictly forbidden from invoking mutating tools)
+    checkRbac(context.callerRole, tool);
+    assertToolReversibilityValid(tool);
+
+    // 2. Inbound detokenization (resolves pii_ref handles in RAM before Zod validation)
+    const inputSchema = (tool as any).inputSchema ?? tool.input;
     throwIfAborted(context.signal);
     if (activeVault.hasStore) {
       await activeVault.hydrateTokensFromValue(input, context.tenantId);
@@ -1327,6 +1240,13 @@ export async function executeTool<TOutput = unknown>(
       ...options,
       piiVault: activeVault,
       recipient: effectiveRecipient,
+      ...(obs
+        ? {
+            applyResolvedTrace: true,
+            traceId: obs.traceId,
+            traceparent: obs.traceparent,
+          }
+        : {}),
     });
     if (tool.mutates && resolveReversibility(tool) === 'needs_undo_handler') {
       throw TaacError.needsUndoHandler(tool.id);
@@ -1346,7 +1266,7 @@ export async function executeTool<TOutput = unknown>(
       : undefined;
 
     // 4a. Check in-flight single-flight execution map BEFORE async ledger read
-    if (flightKey !== undefined) {
+    if (flightKey !== undefined && flightMap) {
       const existingFlight = flightMap.get(flightKey);
       if (existingFlight) {
         if (existingFlight.inputHash !== inputHash) {
@@ -1384,7 +1304,7 @@ export async function executeTool<TOutput = unknown>(
     }
 
     // 4c. Re-check in-flight map after async ledger query and register active single-flight entry
-    if (flightKey !== undefined) {
+    if (flightKey !== undefined && flightMap) {
       const existingFlightAfter = flightMap.get(flightKey);
       if (existingFlightAfter) {
         if (existingFlightAfter.inputHash !== inputHash) {
@@ -1404,7 +1324,7 @@ export async function executeTool<TOutput = unknown>(
 
     let resolveFlight!: (receipt: ExecutionReceipt<TOutput>) => void;
     let rejectFlight!: (err: unknown) => void;
-    if (flightKey !== undefined) {
+    if (flightKey !== undefined && flightMap) {
       const ledgerPromise = new Promise<ExecutionReceipt<TOutput>>((res, rej) => {
         resolveFlight = res;
         rejectFlight = rej;
@@ -1790,20 +1710,20 @@ export async function executeTool<TOutput = unknown>(
             scrubFreeTextPii(flushMsg, activeVault, 'ai', context.tenantId),
             activeCreds
           );
-          span?.setAttribute('piiVaultFlushError', safeFlushMsg);
-          telemetry?.recordCounter('taac.pii_vault.flush_error', 1, { toolId: tool.id });
+          obs?.span?.setAttribute('piiVaultFlushError', safeFlushMsg);
+          obs?.recorder?.recordCounter('taac.pii_vault.flush_error', 1, { toolId: tool.id });
         }
       }
-      if (telemetry) {
-        const durationMs = Date.now() - spanStartMs;
-        span?.setAttribute('durationMs', durationMs);
-        span?.setStatus({ code: 1 });
-        telemetry.recordCounter('taac.execute.count', 1, { toolId: tool.id, status: 'ok' });
-        telemetry.recordHistogram('taac.execute.duration_ms', durationMs, {
-          toolId: tool.id,
-          status: 'ok',
-        });
-        span?.end();
+      if (obs) {
+        const recordedInLedger = Boolean(
+          tool.mutates && options?.undoLedger && (isUndoable || Boolean(context.idempotencyKey))
+        );
+        const execUndoStatus: UndoRecordStatus | null = recordedInLedger
+          ? isUndoable
+            ? 'ACTIVE'
+            : 'EXPIRED'
+          : null;
+        obs.finishOk({ undoStatus: execUndoStatus });
       }
 
       if (ownedFlightKey !== undefined) {
@@ -1825,7 +1745,7 @@ export async function executeTool<TOutput = unknown>(
     }
   } catch (err: unknown) {
     const safeErr = scrubCredentialsFromError(
-      scrubErrorForVault(err, activeVault, effectiveRecipient, context.tenantId),
+      scrubErrorForVault(err, activeVault, effectiveRecipient, context?.tenantId),
       activeCreds
     );
     if (activeVault.hasStore) {
@@ -1835,22 +1755,13 @@ export async function executeTool<TOutput = unknown>(
         // Ignore store flush error on error path
       }
     }
-    if (telemetry) {
+    if (obs) {
       const errMsg = safeErr instanceof Error ? safeErr.message : String(safeErr);
       const safeErrMsg = scrubCredentialsFromString(
-        scrubFreeTextPii(errMsg, activeVault, 'ai', context.tenantId),
+        scrubFreeTextPii(errMsg, activeVault, 'ai', context?.tenantId),
         activeCreds
       );
-      const durationMs = Date.now() - spanStartMs;
-      span?.setAttribute('durationMs', durationMs);
-      span?.setStatus?.({ code: 2, message: safeErrMsg });
-      span?.recordException?.(safeErrMsg);
-      telemetry.recordCounter?.('taac.execute.count', 1, { toolId: tool.id, status: 'error' });
-      telemetry.recordHistogram?.('taac.execute.duration_ms', durationMs, {
-        toolId: tool.id,
-        status: 'error',
-      });
-      span?.end();
+      obs.finishError(safeErr, { undoStatus: null, safeErrorMessage: safeErrMsg });
     }
     throw safeErr;
   } finally {
@@ -1859,7 +1770,7 @@ export async function executeTool<TOutput = unknown>(
         ?.releaseIdempotencyLock?.(distributedLockKey, distributedLockToken)
         .catch(() => undefined);
     }
-    if (ownedFlightKey !== undefined) {
+    if (ownedFlightKey !== undefined && flightMap) {
       flightMap.delete(ownedFlightKey);
     }
   }
@@ -1881,203 +1792,433 @@ async function undoToolInternal(
   options: UndoOptions,
   allowGroupChildRetry: boolean
 ): Promise<void> {
+  const isObserving = Boolean(options?.telemetry || options?.onExecutionEvent);
+  const startMonotonicMs = isObserving ? captureMonotonicStart() : 0;
+
   if (!undoToken || typeof undoToken !== 'string') {
-    throw new TaacError(
+    const err = new TaacError(
       TAAC_ERROR_CODES.ERR_UNDO_TOKEN_NOT_FOUND,
       'Undo token must be a non-empty string',
       400
     );
+    if (isObserving) {
+      observeBlockedExecution(options, {
+        phase: 'undo',
+        toolId: 'unknown',
+        context: options?.context,
+        traceSources: [options, options?.context],
+        error: err,
+        undoStatus: null,
+        startMonotonicMs,
+      });
+    }
+    throw err;
   }
 
   if (!options?.undoLedger) {
-    throw new TaacError(
+    const err = new TaacError(
       TAAC_ERROR_CODES.ERR_UNDO_TOKEN_NOT_FOUND,
       'UndoLedger is required for undo operations',
       500
     );
+    if (isObserving) {
+      observeBlockedExecution(options, {
+        phase: 'undo',
+        toolId: 'unknown',
+        context: options?.context,
+        traceSources: [options, options?.context],
+        error: err,
+        undoStatus: null,
+        startMonotonicMs,
+      });
+    }
+    throw err;
   }
 
   // 1. Retrieve UndoRecord
-  const record = await options.undoLedger.getUndoRecord(undoToken);
-  if (!record) {
-    throw new TaacError(
-      TAAC_ERROR_CODES.ERR_UNDO_TOKEN_NOT_FOUND,
-      `UndoRecord '${undoToken}' not found in ledger`,
-      404
-    );
-  }
-
-  // Cross-tenant & RBAC undo guards: fail closed BEFORE CAS so unauthorized callers never burn undoTokens
-  if (options.context?.callerRole === 'auditor') {
-    throw TaacError.forbidden('Auditors are strictly read-only and cannot invoke undo mutations');
-  }
-  if (options.context !== undefined && 'tenantId' in options.context) {
-    const ctxTenant = options.context.tenantId;
-    if (typeof ctxTenant !== 'string' || ctxTenant.length === 0 || ctxTenant !== record.tenantId) {
-      throw TaacError.forbidden(
-        `Cross-tenant undo forbidden: context tenant '${String(ctxTenant ?? '')}' does not match record tenant '${record.tenantId}'`
-      );
-    }
-  }
-
-  const now =
-    typeof options.nowMs === 'number'
-      ? options.nowMs
-      : typeof (options.nowMs as unknown) === 'function'
-        ? (options.nowMs as unknown as () => number)()
-        : typeof options.context?.nowMs === 'function'
-          ? options.context.nowMs()
-          : Date.now();
-
-  const isGroupRecord =
-    record.toolId === TRANSACTION_GROUP_TOOL_ID || isTransactionGroupUndoPayload(record.undoData);
-
-  // Status checks before CAS
-  if (record.status === 'UNDONE') {
-    throw TaacError.alreadyUndone(undoToken);
-  }
-  if (
-    record.status === 'EXPIRED' ||
-    (record.expiresAtMs !== undefined && now > record.expiresAtMs)
-  ) {
-    throw new TaacError(
-      TAAC_ERROR_CODES.ERR_UNDO_EXPIRED,
-      `UndoRecord '${undoToken}' has expired`,
-      410
-    );
-  }
-  const activeUndoCreds = resolveContextCredentials(options.context);
-
-  if (record.status === 'COMPENSATION_FAILED' && !isGroupRecord && !allowGroupChildRetry) {
+  let record: UndoRecord | null | undefined;
+  try {
+    record = await options.undoLedger.getUndoRecord(undoToken);
+  } catch (lookupErr: unknown) {
     const activeVault = options.piiVault ?? getModuleEphemeralPiiVault();
+    const activeUndoCreds = resolveContextCredentials(options.context);
     const effectiveRecipient: RecipientSurface =
       options.recipient ?? options.context?.recipient ?? 'ai';
-    throw scrubCredentialsFromError(
-      scrubErrorForVault(
-        new TaacError(
-          TAAC_ERROR_CODES.ERR_COMPENSATION_FAILED,
-          `Previous compensation attempt failed for undo record '${undoToken}': ${record.compensationFailureReason ?? 'Unknown error'}`,
-          500
-        ),
-        activeVault,
-        effectiveRecipient,
-        record.tenantId
-      ),
+    const safeErr = scrubCredentialsFromError(
+      scrubErrorForVault(lookupErr, activeVault, effectiveRecipient, options.context?.tenantId),
       activeUndoCreds
     );
+    if (isObserving) {
+      observeBlockedExecution(options, {
+        phase: 'undo',
+        toolId: 'unknown',
+        context: options.context,
+        traceSources: [options, options.context],
+        error: safeErr,
+        defaultStatusCode: 500,
+        undoStatus: null,
+        startMonotonicMs,
+      });
+    }
+    throw safeErr;
   }
 
-  // 1b. Composite Multi-Tool Transaction Group Undo (`grp_undo_...` -> LIFO N -> ... -> 1)
-  if (isGroupRecord) {
-    if (!isTransactionGroupUndoPayload(record.undoData)) {
-      throw TaacError.compensationFailed(
-        undoToken,
-        `Malformed transaction group payload on undo record '${undoToken}'`
+  const isGroupRecord = Boolean(
+    record &&
+      (record.toolId === TRANSACTION_GROUP_TOOL_ID || isTransactionGroupUndoPayload(record.undoData))
+  );
+  const phase: ExecutionEventPhase = isGroupRecord ? 'undo.group' : 'undo';
+  const activeUndoCreds = resolveContextCredentials(options.context);
+  const obs = isObserving
+    ? startPhaseObservation({
+        phase,
+        toolId: isGroupRecord ? TRANSACTION_GROUP_TOOL_ID : (record?.toolId ?? 'unknown'),
+        tenantId: options.context?.tenantId ?? record?.tenantId ?? '',
+        role: options.context?.callerRole,
+        telemetry: options.telemetry,
+        onExecutionEvent: options.onExecutionEvent,
+        traceSources: [options, options.context],
+        vault: options.piiVault ?? getModuleEphemeralPiiVault(),
+        creds: activeUndoCreds,
+        startMonotonicMs,
+        ...(isGroupRecord && record && isTransactionGroupUndoPayload(record.undoData)
+          ? {
+              transactionId: record.undoData.transactionId,
+              stepCount: record.undoData.steps.length,
+            }
+          : {}),
+      })
+    : undefined;
+
+  let currentUndoStatus: UndoRecordStatus | null = null;
+
+  try {
+    if (!record) {
+      currentUndoStatus = null;
+      throw new TaacError(
+        TAAC_ERROR_CODES.ERR_UNDO_TOKEN_NOT_FOUND,
+        `UndoRecord '${undoToken}' not found in ledger`,
+        404
       );
     }
 
-    const groupSteps = record.undoData.steps;
-    // Enforce tool existence & caller RBAC across ALL child step tools BEFORE CAS transition
-    for (const step of groupSteps) {
-      const childTool = lookupToolInCollection(step.toolId, options.tools);
-      if (!childTool) {
-        throw TaacError.toolNotFound(step.toolId);
-      }
-      if (options.context?.callerRole !== undefined) {
-        checkRbac(options.context.callerRole, childTool);
+    // Cross-tenant & RBAC undo guards: fail closed BEFORE CAS so unauthorized callers never burn undoTokens
+    if (options.context?.callerRole === 'auditor') {
+      currentUndoStatus = record.status ?? null;
+      throw TaacError.forbidden('Auditors are strictly read-only and cannot invoke undo mutations');
+    }
+    if (options.context !== undefined && 'tenantId' in options.context) {
+      const ctxTenant = options.context.tenantId;
+      if (typeof ctxTenant !== 'string' || ctxTenant.length === 0 || ctxTenant !== record.tenantId) {
+        currentUndoStatus = record.status ?? null;
+        throw TaacError.forbidden(
+          `Cross-tenant undo forbidden: context tenant '${String(ctxTenant ?? '')}' does not match record tenant '${record.tenantId}'`
+        );
       }
     }
 
-    const useTwoPhaseUndo =
+    const now =
+      typeof options.nowMs === 'number'
+        ? options.nowMs
+        : typeof (options.nowMs as unknown) === 'function'
+          ? (options.nowMs as unknown as () => number)()
+          : typeof options.context?.nowMs === 'function'
+            ? options.context.nowMs()
+            : Date.now();
+
+    // Status checks before CAS
+    if (record.status === 'UNDONE') {
+      currentUndoStatus = 'UNDONE';
+      throw TaacError.alreadyUndone(undoToken);
+    }
+    if (
+      record.status === 'EXPIRED' ||
+      (record.expiresAtMs !== undefined && now > record.expiresAtMs)
+    ) {
+      currentUndoStatus = 'EXPIRED';
+      throw new TaacError(
+        TAAC_ERROR_CODES.ERR_UNDO_EXPIRED,
+        `UndoRecord '${undoToken}' has expired`,
+        410
+      );
+    }
+
+    if (record.status === 'COMPENSATION_FAILED' && !isGroupRecord && !allowGroupChildRetry) {
+      const activeVault = options.piiVault ?? getModuleEphemeralPiiVault();
+      const effectiveRecipient: RecipientSurface =
+        options.recipient ?? options.context?.recipient ?? 'ai';
+      currentUndoStatus = 'COMPENSATION_FAILED';
+      throw scrubCredentialsFromError(
+        scrubErrorForVault(
+          new TaacError(
+            TAAC_ERROR_CODES.ERR_COMPENSATION_FAILED,
+            `Previous compensation attempt failed for undo record '${undoToken}': ${record.compensationFailureReason ?? 'Unknown error'}`,
+            500
+          ),
+          activeVault,
+          effectiveRecipient,
+          record.tenantId
+        ),
+        activeUndoCreds
+      );
+    }
+
+    // 1b. Composite Multi-Tool Transaction Group Undo (`grp_undo_...` -> LIFO N -> ... -> 1)
+    if (isGroupRecord) {
+      if (!isTransactionGroupUndoPayload(record.undoData)) {
+        currentUndoStatus = record.status ?? null;
+        throw TaacError.compensationFailed(
+          undoToken,
+          `Malformed transaction group payload on undo record '${undoToken}'`
+        );
+      }
+
+      const groupSteps = record.undoData.steps;
+      // Enforce tool existence & caller RBAC across ALL child step tools BEFORE CAS transition
+      for (const step of groupSteps) {
+        const childTool = lookupToolInCollection(step.toolId, options.tools);
+        if (!childTool) {
+          currentUndoStatus = record.status ?? null;
+          throw TaacError.toolNotFound(step.toolId);
+        }
+        if (options.context?.callerRole !== undefined) {
+          currentUndoStatus = record.status ?? null;
+          checkRbac(options.context.callerRole, childTool);
+        }
+      }
+
+      const useTwoPhaseUndo =
+        typeof options.undoLedger.markUndoPending === 'function' &&
+        typeof options.undoLedger.finalizeUndone === 'function';
+
+      const transitionedGroup = useTwoPhaseUndo
+        ? await options.undoLedger.markUndoPending!(undoToken, { allowCompensationRetry: true })
+        : record.status === 'COMPENSATION_FAILED'
+          ? true
+          : await options.undoLedger.markUndone(undoToken, now);
+
+      if (!transitionedGroup) {
+        const current = await options.undoLedger.getUndoRecord(undoToken);
+        if (current?.status === 'UNDONE') {
+          currentUndoStatus = 'UNDONE';
+          throw TaacError.alreadyUndone(undoToken);
+        }
+        if (
+          current?.status === 'EXPIRED' ||
+          (current?.expiresAtMs !== undefined && now > current.expiresAtMs)
+        ) {
+          currentUndoStatus = 'EXPIRED';
+          throw new TaacError(
+            TAAC_ERROR_CODES.ERR_UNDO_EXPIRED,
+            `UndoRecord '${undoToken}' has expired`,
+            410
+          );
+        }
+        currentUndoStatus = current?.status ?? null;
+        throw new TaacError(
+          TAAC_ERROR_CODES.ERR_ALREADY_UNDONE,
+          `Cannot transition group undo record '${undoToken}' from status '${current?.status}'`,
+          409
+        );
+      }
+
+      const activeVault = options.piiVault ?? getModuleEphemeralPiiVault();
+      const effectiveRecipient: RecipientSurface =
+        options.recipient ?? options.context?.recipient ?? 'ai';
+      const childUndoOptions: UndoOptions = obs
+        ? {
+            ...options,
+            traceId: obs.traceId,
+            ...(obs.traceparent !== undefined ? { traceparent: obs.traceparent } : {}),
+          }
+        : options;
+
+      const compensatedUndoTokens: string[] = [];
+      let currentStepIndex = groupSteps.length - 1;
+      let failedStepToolId: string | undefined;
+
+      try {
+        // Reverse LIFO compensation: step N -> ... -> step 1 (skipping already-UNDONE steps for recovery)
+        for (let i = groupSteps.length - 1; i >= 0; i--) {
+          currentStepIndex = i;
+          const step = groupSteps[i]!;
+          if (!step.undoToken) continue;
+          const childRecord = await options.undoLedger.getUndoRecord(step.undoToken);
+          if (!childRecord) {
+            failedStepToolId = step.toolId;
+            throw new Error(`Child undo record '${step.undoToken}' not found for step '${step.toolId}'`);
+          }
+          if (childRecord.status === 'UNDONE') {
+            compensatedUndoTokens.push(step.undoToken);
+            continue;
+          }
+          failedStepToolId = step.toolId;
+          await undoToolInternal(step.undoToken, childUndoOptions, true);
+          compensatedUndoTokens.push(step.undoToken);
+        }
+        if (useTwoPhaseUndo) {
+          await options.undoLedger.finalizeUndone!(undoToken, now);
+        } else if (record.status === 'COMPENSATION_FAILED') {
+          await options.undoLedger.markUndone(undoToken, now);
+        }
+        obs?.finishOk({ undoStatus: 'UNDONE' });
+        return;
+      } catch (err: unknown) {
+        const uncompensatedUndoTokens: string[] = [];
+        for (let j = currentStepIndex; j >= 0; j--) {
+          const remStep = groupSteps[j]!;
+          if (!remStep.undoToken) continue;
+          const remRec = await options.undoLedger.getUndoRecord(remStep.undoToken).catch(() => null);
+          if (!remRec || remRec.status !== 'UNDONE') {
+            uncompensatedUndoTokens.push(remStep.undoToken);
+          }
+        }
+        const ledgerErr = scrubCredentialsFromError(
+          scrubErrorForVault(err, activeVault, 'ai', record.tenantId),
+          activeUndoCreds
+        );
+        const ledgerReason = ledgerErr instanceof Error ? ledgerErr.message : String(ledgerErr);
+        await options.undoLedger.markCompensationFailed(undoToken, ledgerReason);
+
+        const callerErr =
+          effectiveRecipient === 'ai'
+            ? ledgerErr
+            : scrubCredentialsFromError(
+                scrubErrorForVault(err, activeVault, effectiveRecipient, record.tenantId),
+                activeUndoCreds
+              );
+        if (activeVault.hasStore) {
+          try {
+            await activeVault.flush();
+          } catch {
+            // Ignore store flush error on error path
+          }
+        }
+        const callerReason = callerErr instanceof Error ? callerErr.message : String(callerErr);
+        const compErr = TaacError.compensationFailed(undoToken, callerReason, {
+          transactionId: record.undoData.transactionId,
+          ...(failedStepToolId !== undefined ? { failedToolId: failedStepToolId } : {}),
+          compensatedUndoTokens,
+          uncompensatedUndoTokens,
+          cause: callerErr,
+        });
+        currentUndoStatus = 'COMPENSATION_FAILED';
+        if (obs) {
+          const safeReason = scrubCredentialsFromString(
+            scrubFreeTextPii(callerReason, activeVault, 'ai', record.tenantId),
+            activeUndoCreds
+          );
+          obs.finishError(compErr, {
+            undoStatus: 'COMPENSATION_FAILED',
+            safeErrorMessage: safeReason,
+          });
+        }
+        throw compErr;
+      }
+    }
+
+    // 2. Locate tool definition & enforce caller RBAC BEFORE CAS transition or hydration
+    const tool = lookupToolInCollection(record.toolId, options.tools);
+    if (!tool) {
+      currentUndoStatus = record.status ?? null;
+      throw TaacError.toolNotFound(record.toolId);
+    }
+
+    if (options.context?.callerRole !== undefined) {
+      currentUndoStatus = record.status ?? null;
+      checkRbac(options.context.callerRole, tool);
+    }
+
+    // 3. Hydrate and restore undo payload tokens BEFORE mutating ledger state
+    const activeVault = options.piiVault ?? getModuleEphemeralPiiVault();
+    let restoredUndoData: unknown = record.undoData;
+    if (typeof tool.undo === 'function') {
+      currentUndoStatus = record.status ?? null;
+      if (activeVault.hasStore) {
+        await activeVault.hydrateTokensFromValue(record.undoData, record.tenantId);
+      }
+      restoredUndoData = restoreTokensInRam(record.undoData, activeVault, record.tenantId, {
+        strict: true,
+      });
+    }
+
+    // 4. Atomic CAS transition (`ACTIVE` -> `UNDO_PENDING` when supported, else `UNDONE`)
+    const useTwoPhaseSingleUndo =
+      typeof tool.undo === 'function' &&
       typeof options.undoLedger.markUndoPending === 'function' &&
       typeof options.undoLedger.finalizeUndone === 'function';
 
-    const transitionedGroup = useTwoPhaseUndo
-      ? await options.undoLedger.markUndoPending!(undoToken, { allowCompensationRetry: true })
-      : record.status === 'COMPENSATION_FAILED'
-        ? true
-        : await options.undoLedger.markUndone(undoToken, now);
+    const transitioned = useTwoPhaseSingleUndo
+      ? await options.undoLedger.markUndoPending!(undoToken, {
+          allowCompensationRetry: allowGroupChildRetry,
+        })
+      : await options.undoLedger.markUndone(undoToken, now);
 
-    if (!transitionedGroup) {
+    if (!transitioned) {
       const current = await options.undoLedger.getUndoRecord(undoToken);
       if (current?.status === 'UNDONE') {
+        currentUndoStatus = 'UNDONE';
         throw TaacError.alreadyUndone(undoToken);
       }
       if (
         current?.status === 'EXPIRED' ||
         (current?.expiresAtMs !== undefined && now > current.expiresAtMs)
       ) {
+        currentUndoStatus = 'EXPIRED';
         throw new TaacError(
           TAAC_ERROR_CODES.ERR_UNDO_EXPIRED,
           `UndoRecord '${undoToken}' has expired`,
           410
         );
       }
+      currentUndoStatus = current?.status ?? null;
       throw new TaacError(
         TAAC_ERROR_CODES.ERR_ALREADY_UNDONE,
-        `Cannot transition group undo record '${undoToken}' from status '${current?.status}'`,
+        `Cannot transition undo record '${undoToken}' from status '${current?.status}'`,
         409
       );
     }
 
-    const activeVault = options.piiVault ?? getModuleEphemeralPiiVault();
+    if (typeof tool.undo !== 'function') {
+      obs?.finishOk({ undoStatus: 'UNDONE' });
+      return;
+    }
+
+    const mergedUndoPorts = stripCredentialsFromMergedPorts(
+      mergePortObjects(options.ports, tool.ports, options.context?.ports)
+    );
     const effectiveRecipient: RecipientSurface =
       options.recipient ?? options.context?.recipient ?? 'ai';
-    const telemetry = createSafeTelemetryRecorder(options.telemetry);
-    const spanStartMs = telemetry ? Date.now() : 0;
-    const span = telemetry?.startSpan('taac.undo.group', {
-      attributes: {
-        transactionId: record.undoData.transactionId,
-        stepCount: groupSteps.length,
-      },
-    });
 
-    const compensatedUndoTokens: string[] = [];
-    let currentStepIndex = groupSteps.length - 1;
-    let failedStepToolId: string | undefined;
+    const context: ToolContext = attachNonEnumerableCredentials(
+      {
+        tenantId: record.tenantId,
+        callerId: record.callerId,
+        callerRole: options.context?.callerRole ?? 'admin',
+        recipient: effectiveRecipient,
+        idempotencyKey: record.idempotencyKey ?? '',
+        ...(obs ? { traceId: obs.traceId } : {}),
+        ...(obs?.traceparent !== undefined ? { traceparent: obs.traceparent } : {}),
+        ports: mergedUndoPorts,
+        computeStateHash:
+          options.context?.computeStateHash ??
+          options.computeStateHash ??
+          (typeof mergedUndoPorts.computeStateHash === 'function'
+            ? mergedUndoPorts.computeStateHash
+            : async () => ''),
+        nowIso: options.context?.nowIso ?? (() => new Date().toISOString()),
+        nowMs: options.context?.nowMs ?? (() => Date.now()),
+      },
+      activeUndoCreds
+    );
 
     try {
-      // Reverse LIFO compensation: step N -> ... -> step 1 (skipping already-UNDONE steps for recovery)
-      for (let i = groupSteps.length - 1; i >= 0; i--) {
-        currentStepIndex = i;
-        const step = groupSteps[i]!;
-        if (!step.undoToken) continue;
-        const childRecord = await options.undoLedger.getUndoRecord(step.undoToken);
-        if (!childRecord) {
-          failedStepToolId = step.toolId;
-          throw new Error(`Child undo record '${step.undoToken}' not found for step '${step.toolId}'`);
-        }
-        if (childRecord.status === 'UNDONE') {
-          compensatedUndoTokens.push(step.undoToken);
-          continue;
-        }
-        failedStepToolId = step.toolId;
-        await undoToolInternal(step.undoToken, options, true);
-        compensatedUndoTokens.push(step.undoToken);
-      }
-      if (useTwoPhaseUndo) {
+      await tool.undo(restoredUndoData, context);
+      if (useTwoPhaseSingleUndo) {
         await options.undoLedger.finalizeUndone!(undoToken, now);
-      } else if (record.status === 'COMPENSATION_FAILED') {
-        await options.undoLedger.markUndone(undoToken, now);
       }
-      if (telemetry) {
-        span?.setStatus({ code: 1 });
-        telemetry.recordHistogram('taac.undo.group.duration_ms', Date.now() - spanStartMs, {
-          status: 'ok',
-        });
-        span?.end();
-      }
-      return;
-    } catch (err: unknown) {
-      const uncompensatedUndoTokens: string[] = [];
-      for (let j = currentStepIndex; j >= 0; j--) {
-        const remStep = groupSteps[j]!;
-        if (!remStep.undoToken) continue;
-        const remRec = await options.undoLedger.getUndoRecord(remStep.undoToken).catch(() => null);
-        if (!remRec || remRec.status !== 'UNDONE') {
-          uncompensatedUndoTokens.push(remStep.undoToken);
-        }
-      }
+      obs?.finishOk({ undoStatus: 'UNDONE' });
+    } catch (err: any) {
       const ledgerErr = scrubCredentialsFromError(
         scrubErrorForVault(err, activeVault, 'ai', record.tenantId),
         activeUndoCreds
@@ -2100,175 +2241,23 @@ async function undoToolInternal(
         }
       }
       const callerReason = callerErr instanceof Error ? callerErr.message : String(callerErr);
-      if (telemetry) {
+      const compErr = TaacError.compensationFailed(undoToken, callerReason, callerErr);
+      currentUndoStatus = 'COMPENSATION_FAILED';
+      if (obs) {
         const safeReason = scrubCredentialsFromString(
           scrubFreeTextPii(callerReason, activeVault, 'ai', record.tenantId),
           activeUndoCreds
         );
-        span?.setStatus({ code: 2, message: safeReason });
-        span?.recordException(safeReason);
-        telemetry.recordHistogram('taac.undo.group.duration_ms', Date.now() - spanStartMs, {
-          status: 'error',
+        obs.finishError(compErr, {
+          undoStatus: 'COMPENSATION_FAILED',
+          safeErrorMessage: safeReason,
         });
-        span?.end();
       }
-      throw TaacError.compensationFailed(undoToken, callerReason, {
-        transactionId: record.undoData.transactionId,
-        ...(failedStepToolId !== undefined ? { failedToolId: failedStepToolId } : {}),
-        compensatedUndoTokens,
-        uncompensatedUndoTokens,
-        cause: callerErr,
-      });
+      throw compErr;
     }
-  }
-
-  // 2. Locate tool definition & enforce caller RBAC BEFORE CAS transition or hydration
-  const tool = lookupToolInCollection(record.toolId, options.tools);
-  if (!tool) {
-    throw TaacError.toolNotFound(record.toolId);
-  }
-
-  if (options.context?.callerRole !== undefined) {
-    checkRbac(options.context.callerRole, tool);
-  }
-
-  // 3. Hydrate and restore undo payload tokens BEFORE mutating ledger state
-  const activeVault = options.piiVault ?? getModuleEphemeralPiiVault();
-  let restoredUndoData: unknown = record.undoData;
-  if (typeof tool.undo === 'function') {
-    if (activeVault.hasStore) {
-      await activeVault.hydrateTokensFromValue(record.undoData, record.tenantId);
-    }
-    restoredUndoData = restoreTokensInRam(record.undoData, activeVault, record.tenantId, {
-      strict: true,
-    });
-  }
-
-  // 4. Atomic CAS transition (`ACTIVE` -> `UNDO_PENDING` when supported, else `UNDONE`)
-  const useTwoPhaseSingleUndo =
-    typeof tool.undo === 'function' &&
-    typeof options.undoLedger.markUndoPending === 'function' &&
-    typeof options.undoLedger.finalizeUndone === 'function';
-
-  const transitioned = useTwoPhaseSingleUndo
-    ? await options.undoLedger.markUndoPending!(undoToken, {
-        allowCompensationRetry: allowGroupChildRetry,
-      })
-    : await options.undoLedger.markUndone(undoToken, now);
-
-  if (!transitioned) {
-    const current = await options.undoLedger.getUndoRecord(undoToken);
-    if (current?.status === 'UNDONE') {
-      throw TaacError.alreadyUndone(undoToken);
-    }
-    if (
-      current?.status === 'EXPIRED' ||
-      (current?.expiresAtMs !== undefined && now > current.expiresAtMs)
-    ) {
-      throw new TaacError(
-        TAAC_ERROR_CODES.ERR_UNDO_EXPIRED,
-        `UndoRecord '${undoToken}' has expired`,
-        410
-      );
-    }
-    throw new TaacError(
-      TAAC_ERROR_CODES.ERR_ALREADY_UNDONE,
-      `Cannot transition undo record '${undoToken}' from status '${current?.status}'`,
-      409
-    );
-  }
-
-  if (typeof tool.undo !== 'function') {
-    return;
-  }
-
-  const mergedUndoPorts = stripCredentialsFromMergedPorts(
-    mergePortObjects(options.ports, tool.ports, options.context?.ports)
-  );
-  const effectiveRecipient: RecipientSurface =
-    options.recipient ?? options.context?.recipient ?? 'ai';
-  const telemetry = createSafeTelemetryRecorder(options.telemetry);
-  const spanStartMs = telemetry ? Date.now() : 0;
-  const span = telemetry?.startSpan('taac.undo', {
-    attributes: {
-      toolId: tool.id,
-      tenantId: scrubCredentialsFromString(
-        scrubFreeTextPii(record.tenantId, activeVault, 'ai', record.tenantId),
-        activeUndoCreds
-      ),
-    },
-  });
-
-  const context: ToolContext = attachNonEnumerableCredentials(
-    {
-      tenantId: record.tenantId,
-      callerId: record.callerId,
-      callerRole: options.context?.callerRole ?? 'admin',
-      recipient: effectiveRecipient,
-      idempotencyKey: record.idempotencyKey ?? '',
-      ports: mergedUndoPorts,
-      computeStateHash:
-        options.context?.computeStateHash ??
-        options.computeStateHash ??
-        (typeof mergedUndoPorts.computeStateHash === 'function'
-          ? mergedUndoPorts.computeStateHash
-          : async () => ''),
-      nowIso: options.context?.nowIso ?? (() => new Date().toISOString()),
-      nowMs: options.context?.nowMs ?? (() => Date.now()),
-    },
-    activeUndoCreds
-  );
-
-  try {
-    await tool.undo(restoredUndoData, context);
-    if (useTwoPhaseSingleUndo) {
-      await options.undoLedger.finalizeUndone!(undoToken, now);
-    }
-    if (telemetry) {
-      span?.setStatus({ code: 1 });
-      telemetry.recordHistogram('taac.undo.duration_ms', Date.now() - spanStartMs, {
-        toolId: tool.id,
-        status: 'ok',
-      });
-      span?.end();
-    }
-  } catch (err: any) {
-    const ledgerErr = scrubCredentialsFromError(
-      scrubErrorForVault(err, activeVault, 'ai', record.tenantId),
-      activeUndoCreds
-    );
-    const ledgerReason = ledgerErr instanceof Error ? ledgerErr.message : String(ledgerErr);
-    await options.undoLedger.markCompensationFailed(undoToken, ledgerReason);
-
-    const callerErr =
-      effectiveRecipient === 'ai'
-        ? ledgerErr
-        : scrubCredentialsFromError(
-            scrubErrorForVault(err, activeVault, effectiveRecipient, record.tenantId),
-            activeUndoCreds
-          );
-    if (activeVault.hasStore) {
-      try {
-        await activeVault.flush();
-      } catch {
-        // Ignore store flush error on error path
-      }
-    }
-    const callerReason = callerErr instanceof Error ? callerErr.message : String(callerErr);
-    if (telemetry) {
-      const safeReason = scrubCredentialsFromString(
-        scrubFreeTextPii(callerReason, activeVault, 'ai', record.tenantId),
-        activeUndoCreds
-      );
-      span?.setStatus({ code: 2, message: safeReason });
-      span?.recordException(safeReason);
-      telemetry.recordHistogram('taac.undo.duration_ms', Date.now() - spanStartMs, {
-        toolId: tool.id,
-        status: 'error',
-      });
-      span?.end();
-    }
-    throw TaacError.compensationFailed(undoToken, callerReason, callerErr);
+  } catch (err: unknown) {
+    obs?.finishError(err, { undoStatus: currentUndoStatus });
+    throw err;
   }
 }
 
@@ -2292,6 +2281,7 @@ export interface RuntimeOptions<TTools = any> {
   /** Scrubs unannotated free-text string outputs through Saudi PDPL Article 29 patterns (default: false) */
   scrubUnannotatedOutputs?: boolean | undefined;
   telemetry?: TelemetryPort | undefined;
+  onExecutionEvent?: ExecutionEventHandler | undefined;
   verifyStepUp?:
     | ((params: {
         tool: ToolDefinition;
@@ -2317,6 +2307,7 @@ export class Runtime<TTools = any> {
   readonly singleUseApprovalTokens: boolean | undefined;
   readonly scrubUnannotatedOutputs: boolean | undefined;
   readonly telemetry: TelemetryPort | undefined;
+  readonly onExecutionEvent: ExecutionEventHandler | undefined;
   readonly verifyStepUp:
     | ((params: {
         tool: ToolDefinition;
@@ -2348,6 +2339,7 @@ export class Runtime<TTools = any> {
     this.singleUseApprovalTokens = options?.singleUseApprovalTokens;
     this.scrubUnannotatedOutputs = options?.scrubUnannotatedOutputs;
     this.telemetry = options?.telemetry;
+    this.onExecutionEvent = options?.onExecutionEvent;
     this.verifyStepUp = options?.verifyStepUp;
   }
 
@@ -2377,7 +2369,24 @@ export class Runtime<TTools = any> {
   ): Promise<ExecutionReceipt<TOutput>> {
     const tool = typeof toolOrId === 'string' ? this.registry?.getTool(toolOrId) : toolOrId;
     if (!tool) {
-      throw TaacError.toolNotFound(typeof toolOrId === 'string' ? toolOrId : 'unknown');
+      const missingId = typeof toolOrId === 'string' ? toolOrId : 'unknown';
+      const err = TaacError.toolNotFound(missingId);
+      observeBlockedExecution(
+        {
+          telemetry: overrideOptions?.telemetry ?? this.telemetry,
+          onExecutionEvent: overrideOptions?.onExecutionEvent ?? this.onExecutionEvent,
+          piiVault: overrideOptions?.piiVault ?? this.piiVault,
+        },
+        {
+          phase: 'execute',
+          toolId: missingId,
+          context,
+          traceSources: [overrideOptions, context],
+          error: err,
+          undoStatus: null,
+        }
+      );
+      throw err;
     }
     const resolvedRecipient =
       overrideOptions?.recipient ??
@@ -2405,6 +2414,7 @@ export class Runtime<TTools = any> {
         : {}),
       verifyStepUp: this.verifyStepUp,
       telemetry: this.telemetry,
+      onExecutionEvent: this.onExecutionEvent,
       flightScope: this,
       ...overrideOptions,
       recipient: resolvedRecipient,
@@ -2431,26 +2441,44 @@ export class Runtime<TTools = any> {
   ): Promise<DryRunReceipt> {
     const tool = typeof toolOrId === 'string' ? this.registry?.getTool(toolOrId) : toolOrId;
     if (!tool) {
-      throw TaacError.toolNotFound(typeof toolOrId === 'string' ? toolOrId : 'unknown');
+      const missingId = typeof toolOrId === 'string' ? toolOrId : 'unknown';
+      const err = TaacError.toolNotFound(missingId);
+      observeBlockedExecution(
+        {
+          telemetry: overrideOptions?.telemetry ?? this.telemetry,
+          onExecutionEvent: overrideOptions?.onExecutionEvent ?? this.onExecutionEvent,
+          piiVault: overrideOptions?.piiVault ?? this.piiVault,
+        },
+        {
+          phase: 'dryRun',
+          toolId: missingId,
+          context,
+          traceSources: [overrideOptions, context],
+          error: err,
+          undoStatus: null,
+        }
+      );
+      throw err;
     }
     const resolvedRecipient =
       overrideOptions?.recipient ??
       context.recipient ??
       this.explicitRecipient ??
       'ai';
-      return dryRunTool(tool, context, input, {
-        piiVault: this.piiVault,
-        systemSecret: this.systemSecret,
-        crypto: this.crypto,
-        ports: this.ports,
-        computeStateHash: this.computeStateHash,
-        ...(this.requireComputeStateHash !== undefined
-          ? { requireComputeStateHash: this.requireComputeStateHash }
-          : {}),
-        telemetry: this.telemetry,
-        ...overrideOptions,
-        recipient: resolvedRecipient,
-      });
+    return dryRunTool(tool, context, input, {
+      piiVault: this.piiVault,
+      systemSecret: this.systemSecret,
+      crypto: this.crypto,
+      ports: this.ports,
+      computeStateHash: this.computeStateHash,
+      ...(this.requireComputeStateHash !== undefined
+        ? { requireComputeStateHash: this.requireComputeStateHash }
+        : {}),
+      telemetry: this.telemetry,
+      onExecutionEvent: this.onExecutionEvent,
+      ...overrideOptions,
+      recipient: resolvedRecipient,
+    });
   }
 
   async undo(
@@ -2470,7 +2498,27 @@ export class Runtime<TTools = any> {
       : (overrideOptions as Partial<UndoOptions> | undefined);
 
     if (!this.undoLedger && !normalizedOptions?.undoLedger) {
-      throw new TaacError(TAAC_ERROR_CODES.ERR_UNDO_TOKEN_NOT_FOUND, 'No UndoLedger configured', 500);
+      const err = new TaacError(
+        TAAC_ERROR_CODES.ERR_UNDO_TOKEN_NOT_FOUND,
+        'No UndoLedger configured',
+        500
+      );
+      observeBlockedExecution(
+        {
+          telemetry: normalizedOptions?.telemetry ?? this.telemetry,
+          onExecutionEvent: normalizedOptions?.onExecutionEvent ?? this.onExecutionEvent,
+          piiVault: normalizedOptions?.piiVault ?? this.piiVault,
+        },
+        {
+          phase: 'undo',
+          toolId: 'unknown',
+          context: normalizedOptions?.context,
+          traceSources: [normalizedOptions, normalizedOptions?.context],
+          error: err,
+          undoStatus: null,
+        }
+      );
+      throw err;
     }
     const resolvedRecipient =
       normalizedOptions?.recipient ??
@@ -2483,6 +2531,7 @@ export class Runtime<TTools = any> {
       ports: this.ports,
       computeStateHash: this.computeStateHash,
       telemetry: this.telemetry,
+      onExecutionEvent: this.onExecutionEvent,
       ...normalizedOptions,
       ...(resolvedRecipient !== undefined ? { recipient: resolvedRecipient } : {}),
     });
@@ -2500,6 +2549,7 @@ export class Runtime<TTools = any> {
       options?.recipient ?? context.recipient ?? this.explicitRecipient ?? 'ai';
     return new TransactionScope<TTools>(this, context, {
       telemetry: this.telemetry,
+      onExecutionEvent: this.onExecutionEvent,
       ...options,
       recipient: resolvedRecipient,
     });
@@ -2519,6 +2569,7 @@ export class Runtime<TTools = any> {
       options?.recipient ?? context.recipient ?? this.explicitRecipient ?? 'ai';
     return executeWithTransaction<TTools, TResult>(this, context, fn, {
       telemetry: this.telemetry,
+      onExecutionEvent: this.onExecutionEvent,
       ...options,
       recipient: resolvedRecipient,
     });
@@ -2534,9 +2585,26 @@ export class Runtime<TTools = any> {
   ): Promise<TransactionCommitReceipt<readonly ExecutionReceipt<any>[]>> {
     const rawSteps = steps as readonly TransactionBatchStep[];
     if (!Array.isArray(rawSteps) || rawSteps.length === 0) {
-      throw TaacError.inputValidationFailed(
+      const err = TaacError.inputValidationFailed(
         'Transaction steps must be a non-empty array of { toolId, input }'
       );
+      observeBlockedExecution(
+        {
+          telemetry: options?.telemetry ?? this.telemetry,
+          onExecutionEvent: options?.onExecutionEvent ?? this.onExecutionEvent,
+          piiVault: options?.piiVault ?? this.piiVault,
+        },
+        {
+          phase: 'transaction',
+          toolId: TRANSACTION_GROUP_TOOL_ID,
+          context,
+          traceSources: [options, context],
+          error: err,
+          undoStatus: null,
+          stepCount: 0,
+        }
+      );
+      throw err;
     }
     return this.withTransaction(
       context,

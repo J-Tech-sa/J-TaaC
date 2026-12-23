@@ -23,6 +23,7 @@ import {
   enforceBooleanClaim,
   scrubDryRunReceipt,
   authorizeAdapterUndo,
+  parseTraceparent,
   markAuthoritativeComputeStateHash,
   createCallerCredentialsPort,
   extractCallerCredentialsFromHeaders,
@@ -264,6 +265,7 @@ export function attachMcpCallerCredentials<T extends object>(
 }
 
 const SCOPED_MCP_CREDS_GETTER = Symbol.for('@j-tech-sa/taac-mcp.scopedCredsGetter');
+const SCOPED_MCP_TRACEPARENT_GETTER = Symbol.for('@j-tech-sa/taac-mcp.scopedTraceparentGetter');
 
 export function getScopedMcpCredentials(
   options?: McpAdapterOptions
@@ -271,6 +273,13 @@ export function getScopedMcpCredentials(
   const getter = (
     options as unknown as Record<PropertyKey, (() => CallerCredentialsPort | undefined) | undefined>
   )?.[SCOPED_MCP_CREDS_GETTER];
+  return typeof getter === 'function' ? getter() : undefined;
+}
+
+export function getScopedMcpTraceparent(options?: McpAdapterOptions): string | undefined {
+  const getter = (
+    options as unknown as Record<PropertyKey, (() => string | undefined) | undefined>
+  )?.[SCOPED_MCP_TRACEPARENT_GETTER];
   return typeof getter === 'function' ? getter() : undefined;
 }
 
@@ -420,8 +429,21 @@ export async function buildToolContext(
     recipient: _ignoredRecipient,
     ports: _ignoredPorts,
     callerCredentials: _ignoredCreds,
+    traceparent: _ignoredTraceparent,
     ...customContext
   } = custom ?? {};
+  const customTraceparent =
+    typeof custom?.traceparent === 'string' && parseTraceparent(custom.traceparent)
+      ? custom.traceparent.trim()
+      : undefined;
+  const rawHttpTraceparent = getScopedMcpTraceparent(options);
+  const httpTraceparent =
+    customTraceparent === undefined &&
+    typeof rawHttpTraceparent === 'string' &&
+    parseTraceparent(rawHttpTraceparent)
+      ? rawHttpTraceparent.trim()
+      : undefined;
+  const resolvedTraceparent = customTraceparent ?? httpTraceparent;
   const context: McpResolvedContext = attachMcpCallerCredentials(
     {
       ...customContext,
@@ -437,6 +459,7 @@ export async function buildToolContext(
       nowIso: () => new Date(nowMsFn()).toISOString(),
       nowMs: nowMsFn,
       ...(sessionId ? { sessionId } : {}),
+      ...(resolvedTraceparent !== undefined ? { traceparent: resolvedTraceparent } : {}),
       ...(dryRunApprovalToken ? { dryRunApprovalToken } : {}),
       ...(stepUpConfirmed !== undefined ? { stepUpConfirmed } : {}),
       ...(irreversibleConfirmed !== undefined ? { irreversibleConfirmed } : {}),
@@ -453,18 +476,28 @@ export async function buildToolContext(
 export interface McpHandlerExtraLike {
   requestId?: string | number | undefined;
   signal?: AbortSignal;
-  _meta?: { progressToken?: string | number | undefined };
+  _meta?: { progressToken?: string | number | undefined; traceparent?: unknown };
   sendNotification?: (notification: ServerNotification) => Promise<void>;
 }
 
 export function attachMcpRequestTelemetry(
   context: McpResolvedContext,
-  requestMeta: { progressToken?: string | number | undefined } | undefined,
+  requestMeta: { progressToken?: string | number | undefined; traceparent?: unknown } | undefined,
   extra: McpHandlerExtraLike | undefined,
   piiVault: PiiSessionVault
 ): McpResolvedContext {
   if (extra?.signal && !context.signal) {
     context.signal = extra.signal;
+  }
+  if (context.traceparent === undefined) {
+    if (typeof requestMeta?.traceparent === 'string' && parseTraceparent(requestMeta.traceparent)) {
+      context.traceparent = requestMeta.traceparent.trim();
+    } else if (
+      typeof extra?._meta?.traceparent === 'string' &&
+      parseTraceparent(extra._meta.traceparent)
+    ) {
+      context.traceparent = extra._meta.traceparent.trim();
+    }
   }
   const progressToken = requestMeta?.progressToken ?? extra?._meta?.progressToken;
   if (progressToken !== undefined && typeof extra?.sendNotification === 'function') {
@@ -852,6 +885,12 @@ export function buildScopedMcpAdapterOptions(
       const raw = current.cached?.callerCredentials ?? (fwdEnabled ? current.creds : undefined);
       return isCallerCredentialsPort(raw) ? raw : undefined;
     },
+    writable: false,
+    enumerable: false,
+    configurable: true,
+  });
+  Object.defineProperty(scopedOpts, SCOPED_MCP_TRACEPARENT_GETTER, {
+    value: () => getActiveReq().req?.headers?.get('traceparent') ?? undefined,
     writable: false,
     enumerable: false,
     configurable: true,

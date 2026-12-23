@@ -16,6 +16,7 @@ import {
   scrubCredentialsFromError,
   scrubCredentialsFromString,
   mergePortObjects,
+  observeBlockedExecution,
   validateStandardOrZodSchema,
   type CallerCredentialsPort,
   type DryRunReceipt,
@@ -127,7 +128,20 @@ export async function maybeElicitLaw4Confirmation(
       .requiresStepUp;
   if (!tool.mutates && rawStepUp === undefined) return;
 
-  checkRbac(context.callerRole, tool);
+  try {
+    checkRbac(context.callerRole, tool);
+  } catch (err) {
+    if (runtime) {
+      observeBlockedExecution(runtime, {
+        phase: 'execute',
+        toolId: tool.id,
+        context,
+        error: err,
+        undoStatus: null,
+      });
+    }
+    throw err;
+  }
 
   const inputSchema = (tool as { inputSchema?: unknown }).inputSchema ?? tool.input;
   let candidateInput: unknown = sanitizedInput ?? {};
@@ -210,10 +224,20 @@ export async function maybeElicitLaw4Confirmation(
     );
     if (challenge.supported) {
       if (!challenge.confirmed) {
-        throw TaacError.rbacDenied(
+        const err = TaacError.rbacDenied(
           `Step-up confirmation declined for tool '${tool.id}'`,
           { toolId: tool.id, requiresElicitation: true, elicitationAction: challenge.action ?? 'decline' }
         );
+        if (runtime) {
+          observeBlockedExecution(runtime, {
+            phase: 'execute',
+            toolId: tool.id,
+            context,
+            error: err,
+            undoStatus: null,
+          });
+        }
+        throw err;
       }
       context.stepUpConfirmed = true;
     }
@@ -237,7 +261,7 @@ export async function maybeElicitLaw4Confirmation(
       );
       if (challenge.supported) {
         if (!challenge.confirmed) {
-          throw new TaacError(
+          const err = new TaacError(
             TAAC_ERROR_CODES.ERR_DRYRUN_TOKEN_INVALID,
             `Irreversible confirmation declined for tool '${tool.id}': ${irrevReason}`,
             403,
@@ -248,6 +272,16 @@ export async function maybeElicitLaw4Confirmation(
               elicitationAction: challenge.action ?? 'decline',
             }
           );
+          if (runtime) {
+            observeBlockedExecution(runtime, {
+              phase: 'execute',
+              toolId: tool.id,
+              context,
+              error: err,
+              undoStatus: null,
+            });
+          }
+          throw err;
         }
         context.irreversibleConfirmed = true;
         context.attestedIrreversible = true;
@@ -262,7 +296,7 @@ export async function executeMcpTransaction(
   options: McpAdapterOptions | undefined,
   rawArgs: Record<string, unknown>,
   piiVault: PiiSessionVault,
-  requestMeta: { progressToken?: string | number | undefined } | undefined,
+  requestMeta: { progressToken?: string | number | undefined; traceparent?: unknown } | undefined,
   extra: McpHandlerExtraLike | undefined,
   onContextResolved?: (context: McpResolvedContext) => void,
   onEarlyResolved?: (tenantId: string | undefined, creds: CallerCredentialsPort | undefined) => void,

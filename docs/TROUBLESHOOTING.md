@@ -1,6 +1,6 @@
 # `J-TaaC` Troubleshooting & Error Diagnostic Reference
 
-> **Release Baseline:** **`v0.6.0`** · Complete diagnostic reference for core `TAAC_ERROR_CODES`, HTTP/Proxy/MCP/UDS wire errors, strict-CSP class mode, `--jt-*` / `--jd-*` CSS variable inheritance, RTL styling, `pnpm` isolated overrides, and Node.js `>= 22` `node:sqlite`. See also [`docs/ARCHITECTURE.md`](./ARCHITECTURE.md), [`docs/DEPLOYMENT.md`](./DEPLOYMENT.md), [`docs/BENCHMARKS.md`](./BENCHMARKS.md), [`SECURITY.md`](../SECURITY.md), and [`README.md`](../README.md).
+> **Release Baseline:** **`v0.7.0`** · Complete diagnostic reference for core `TAAC_ERROR_CODES`, HTTP/Proxy/MCP/UDS wire errors, W3C `traceparent` / `onExecutionEvent` diagnostics, strict-CSP class mode, `--jt-*` / `--jd-*` CSS variable inheritance, RTL styling, `pnpm` isolated overrides, and Node.js `>= 22` `node:sqlite`. See also [`docs/ARCHITECTURE.md`](./ARCHITECTURE.md), [`docs/DEPLOYMENT.md`](./DEPLOYMENT.md), [`docs/BENCHMARKS.md`](./BENCHMARKS.md), [`SECURITY.md`](../SECURITY.md), and [`README.md`](../README.md).
 
 ---
 
@@ -11,6 +11,7 @@
 - [3. Strict-CSP UI (stylingMode classes)](#3-strict-csp-ui-stylingmode-classes)
 - [4. Host --jt-* / --jd-* CSS Inheritance, NEUTRAL_THEME & RTL Isolation](#4-host---jt-----jd--css-inheritance-neutral_theme--rtl-isolation)
 - [5. Isolated pnpm v10/v11 Overrides, Offline Tarballs & Node 22 node:sqlite](#5-isolated-pnpm-v10v11-overrides-offline-tarballs--node-22-nodesqlite)
+- [6. W3C traceparent, onExecutionEvent & hono ^4.13.28 Deduplication](#6-w3c-traceparent-onexecutionevent--hono-41328-deduplication)
 
 ---
 
@@ -117,3 +118,14 @@ import { ToolActionFlow } from '@j-tech-sa/taac-ui/react'; // or '@j-tech-sa/taa
 - **Node.js `>= 22` & `node:sqlite` Runtime Notes:**
   - Server packages require `"engines": { "node": ">=22.0.0" }`, and `SqliteWalUndoLedger` uses native `node:sqlite` (`DatabaseSync`, available in Node `>= 22.5.0`) via `process.getBuiltinModule('node:sqlite')`.
   - Always call `await ledger.close()` during graceful shutdown to checkpoint the WAL (`PRAGMA wal_checkpoint(TRUNCATE);`) and preserve `0o600` file permissions cleanly.
+
+---
+
+## 6. W3C `traceparent`, `onExecutionEvent` & `hono ^4.13.28` Deduplication
+
+- **Malformed `traceparent` Header Silently Ignored (Fresh `traceId` Emitted):**
+  - `parseTraceparent()` fails safe without throwing: inputs exceeding `256` bytes, containing control characters, using version `ff`, carrying all-zero `traceId`/`parentId`, having trailing characters on version `00`, or containing uppercase hex are silently rejected (`undefined`). `resolveTraceContext()` falls back cleanly to the next valid source (`contextFactory` / `contextOverrides` > transport header > `_meta.traceparent` / `verified.metadata.traceparent`) or generates a fresh CSPRNG `traceId`. Verify lowercase W3C `00-<32hex>-<16hex>-<2hex>` formatting if downstream traces split.
+- **`onExecutionEvent` or `TelemetryPort` Throws / Rejects Silently:**
+  - By design, `safeEmitExecutionEvent()` and `createSafeTelemetryRecorder()` catch synchronous throws and attach no-op rejection handlers to returned promises so faulty observability sinks can never abort tool executions or leave `UndoRecord` state inconsistent. Attach a `try/catch` inside your own sink callback to log sink delivery errors separately.
+- **Duplicate `hono` Versions After Upgrading to `^4.13.28`:**
+  - Upgrading direct `hono` ranges to `^4.13.28` can leave an older transitive `hono` entry under `@hono/node-server` in `pnpm-lock.yaml`. Run `pnpm dedupe --ignore-scripts` so the lockfile collapses cleanly to a single `hono@4.13.28` resolution, then regenerate `.tarballs/manifest.json` (`pnpm pack:release`) so dynamic `offlineLockfileOverrides` automatically pick `"hono": "4.13.28"`.

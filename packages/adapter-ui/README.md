@@ -8,7 +8,7 @@
 
 ## Key Capabilities & Outcomes
 
-- **Framework-Isolated & Browser-Bundler-Safe (`0` `node:*`, `0` CDN Calls, `v0.6.0` Curated Barrels):**
+- **Framework-Isolated & Browser-Bundler-Safe (`0` `node:*`, `0` CDN Calls, `v0.7.0` Curated Barrels):**
   - `@j-tech-sa/taac-ui/react`: React 19 / 18 components (`100` curated exports, Line-1 `'use client';`, `0` `solid-js` imports).
   - `@j-tech-sa/taac-ui/solid`: SolidJS 1.9 components (`100` curated exports, `0` `react` imports) + unified JSX/SSR runtime (`@j-tech-sa/taac-ui/solid/jsx-runtime`, camelCase style normalization & 0-arg callback SSR preservation).
   - `@j-tech-sa/taac-ui/headless`: Pure state machine (`ToolFormController` & `createTypedToolFormController`, promise-identity race guards & stale-lookup reset on descriptor swap, `90` curated exports).
@@ -26,7 +26,7 @@
 pnpm add @j-tech-sa/taac-ui @j-tech-sa/taac @tanstack/form-core @tanstack/store
 ```
 
-Install `react` (`^19.0.0 || ^18.0.0`) or `solid-js` (`^1.9.0`) according to your chosen subpath.
+Install `react` (`^19.0.0 || ^18.0.0`) or `solid-js` (`^1.9.0`) according to your chosen subpath. Workspace development and verification target **`@types/react ^19.3.4`** and **`solid-js ^1.9.21`**.
 
 ---
 

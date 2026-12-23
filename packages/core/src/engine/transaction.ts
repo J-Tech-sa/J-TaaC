@@ -15,6 +15,7 @@
 import type {
   AnyToolMap,
   DryRunReceipt,
+  ExecutionEventHandler,
   ExecutionReceipt,
   RecipientSurface,
   TelemetryPort,
@@ -41,13 +42,14 @@ import {
   type CallerCredentialsPort,
 } from '../policy/credentials.ts';
 import {
-  createSafeTelemetryRecorder,
-  type DryRunOptions,
-  type ExecutionOptions,
-  type ExtendedToolContext,
-  type Runtime,
-  type SafeTelemetryRecorder,
-  type SafeTelemetrySpan,
+  startPhaseObservation,
+  type ActiveObservation,
+} from './telemetry.ts';
+import type {
+  DryRunOptions,
+  ExecutionOptions,
+  ExtendedToolContext,
+  Runtime,
 } from './execution.ts';
 
 /** Reserved synthetic tool ID used when recording composite `TransactionScope` undo records. */
@@ -114,6 +116,12 @@ export interface TransactionOptions {
   piiVault?: PiiSessionVault | undefined;
   /** Optional PDPL-safe telemetry sink */
   telemetry?: TelemetryPort | undefined;
+  /** Optional fail-safe structured execution event observer */
+  onExecutionEvent?: ExecutionEventHandler | undefined;
+  /** Optional W3C Trace Context `traceparent` header overriding context */
+  traceparent?: string | undefined;
+  /** Optional explicit 32-hex lowercase W3C `traceId` overriding context */
+  traceId?: string | undefined;
   /** Internal flag indicating caller already owns transaction span lifecycle */
   _managedSpan?: boolean | undefined;
 }
@@ -184,6 +192,28 @@ function attachTxCredentials<T extends object>(
   return target;
 }
 
+function attachResolvedTraceToContext(
+  context: ExtendedToolContext,
+  traceId: string,
+  traceparent: string | undefined,
+  creds: CallerCredentialsPort | undefined
+): ExtendedToolContext {
+  const {
+    callerCredentials: _stripCreds,
+    traceparent: _stripTp,
+    traceId: _stripTid,
+    ...cleanCtx
+  } = context;
+  return attachTxCredentials(
+    {
+      ...cleanCtx,
+      traceId,
+      ...(traceparent !== undefined ? { traceparent } : {}),
+    },
+    creds
+  );
+}
+
 function throwIfTransactionAborted(signal?: AbortSignal, creds?: CallerCredentialsPort): void {
   if (!signal?.aborted) return;
   const rawReason = signal.reason;
@@ -210,13 +240,12 @@ export class TransactionScope<TTools = any> {
 
   private readonly runtime: Runtime<any>;
   private readonly baseContext: ExtendedToolContext;
+  private readonly _txContext: ExtendedToolContext;
   private readonly options: TransactionOptions;
   private readonly _existingGroupReceipt: Record<string, any> | null;
   private readonly _activeVault: PiiSessionVault;
   private readonly _pinId: string;
-  private readonly _telemetry: SafeTelemetryRecorder | undefined;
-  private readonly _span: SafeTelemetrySpan | undefined;
-  private readonly _txStartMs: number;
+  private readonly _obs: ActiveObservation | undefined;
   private readonly _ownsSpan: boolean;
 
   constructor(
@@ -243,21 +272,25 @@ export class TransactionScope<TTools = any> {
     this._existingGroupReceipt = existingGroupReceipt ?? null;
     this._activeVault = this.options.piiVault ?? runtime.piiVault;
     this._pinId = `tx_pin_${this.transactionId}`;
-    this._txStartMs = Date.now();
-    this._telemetry = createSafeTelemetryRecorder(this.options.telemetry ?? runtime.telemetry);
     this._ownsSpan = this.options._managedSpan !== true;
-    if (this._ownsSpan && this._telemetry) {
-      const activeCreds = resolveTxCredentials(context);
-      this._span = this._telemetry.startSpan('taac.transaction', {
-        attributes: {
-          tenantId: scrubCredentialsFromString(
-            scrubFreeTextPii(context.tenantId, this._activeVault, 'ai', context.tenantId),
-            activeCreds
-          ),
-          callerRole: context.callerRole,
-        },
+    const activeCreds = resolveTxCredentials(context);
+    if (this._ownsSpan) {
+      this._obs = startPhaseObservation({
+        phase: 'transaction',
+        toolId: TRANSACTION_GROUP_TOOL_ID,
+        tenantId: context.tenantId,
+        role: context.callerRole,
+        telemetry: this.options.telemetry ?? runtime.telemetry,
+        onExecutionEvent: this.options.onExecutionEvent ?? runtime.onExecutionEvent,
+        traceSources: [this.options, context],
+        vault: this._activeVault,
+        creds: activeCreds,
+        transactionId: this.transactionId,
       });
     }
+    this._txContext = this._obs
+      ? attachResolvedTraceToContext(context, this._obs.traceId, this._obs.traceparent, activeCreds)
+      : context;
   }
 
   get status(): TransactionStatus {
@@ -310,10 +343,17 @@ export class TransactionScope<TTools = any> {
     throwIfTransactionAborted(this.baseContext.signal, resolveTxCredentials(this.baseContext));
 
     const tool = this.resolveTool(toolOrId);
-    const receipt = await this.runtime.dryRun(tool, this.baseContext, input, {
+    const receipt = await this.runtime.dryRun(tool, this._txContext, input, {
       ...(this.options.recipient !== undefined ? { recipient: this.options.recipient } : {}),
       ...(this.options.piiVault !== undefined ? { piiVault: this.options.piiVault } : {}),
       ...(this.options.telemetry !== undefined ? { telemetry: this.options.telemetry } : {}),
+      ...(this.options.onExecutionEvent !== undefined
+        ? { onExecutionEvent: this.options.onExecutionEvent }
+        : {}),
+      ...(this._txContext.traceId !== undefined ? { traceId: this._txContext.traceId } : {}),
+      ...(this._txContext.traceparent !== undefined
+        ? { traceparent: this._txContext.traceparent }
+        : {}),
       ...overrideOptions,
     });
 
@@ -395,7 +435,7 @@ export class TransactionScope<TTools = any> {
       }
     }
 
-    const { callerCredentials: _stripCreds, ...cleanBaseCtx } = this.baseContext;
+    const { callerCredentials: _stripCreds, ...cleanBaseCtx } = this._txContext;
     const stepContext: ExtendedToolContext = attachTxCredentials(
       {
         ...cleanBaseCtx,
@@ -420,6 +460,20 @@ export class TransactionScope<TTools = any> {
         const preview = await this.runtime.dryRun(tool, stepContext, input, {
           ...(this.options.recipient !== undefined ? { recipient: this.options.recipient } : {}),
           ...(this.options.piiVault !== undefined ? { piiVault: this.options.piiVault } : {}),
+          ...(this.options.telemetry !== undefined ? { telemetry: this.options.telemetry } : {}),
+          ...(this.options.onExecutionEvent !== undefined
+            ? { onExecutionEvent: this.options.onExecutionEvent }
+            : {}),
+          ...(stepContext.traceId !== undefined ? { traceId: stepContext.traceId } : {}),
+          ...(stepContext.traceparent !== undefined
+            ? { traceparent: stepContext.traceparent }
+            : {}),
+          ...(overrideOptions?.telemetry !== undefined
+            ? { telemetry: overrideOptions.telemetry }
+            : {}),
+          ...(overrideOptions?.onExecutionEvent !== undefined
+            ? { onExecutionEvent: overrideOptions.onExecutionEvent }
+            : {}),
         });
         approvalToken = preview.dryRunApprovalToken;
       }
@@ -434,6 +488,13 @@ export class TransactionScope<TTools = any> {
       ...(this.options.recipient !== undefined ? { recipient: this.options.recipient } : {}),
       ...(this.options.piiVault !== undefined ? { piiVault: this.options.piiVault } : {}),
       ...(this.options.telemetry !== undefined ? { telemetry: this.options.telemetry } : {}),
+      ...(this.options.onExecutionEvent !== undefined
+        ? { onExecutionEvent: this.options.onExecutionEvent }
+        : {}),
+      ...(stepContext.traceId !== undefined ? { traceId: stepContext.traceId } : {}),
+      ...(stepContext.traceparent !== undefined
+        ? { traceparent: stepContext.traceparent }
+        : {}),
       ...overrideOptions,
       ...(approvalToken !== undefined ? { dryRunApprovalToken: approvalToken } : {}),
     });
@@ -490,12 +551,20 @@ export class TransactionScope<TTools = any> {
             dryRunApprovalToken: _tok,
             callerCredentials: _stripCreds,
             ...rawRollbackCtx
-          } = this.baseContext;
+          } = this._txContext;
           const rollbackCtx = attachTxCredentials(rawRollbackCtx, activeCreds);
           await this.runtime.undo(step.undoToken, {
             context: rollbackCtx,
             recipient,
             ...(this.options.piiVault !== undefined ? { piiVault: this.options.piiVault } : {}),
+            ...(this.options.telemetry !== undefined ? { telemetry: this.options.telemetry } : {}),
+            ...(this.options.onExecutionEvent !== undefined
+              ? { onExecutionEvent: this.options.onExecutionEvent }
+              : {}),
+            ...(rollbackCtx.traceId !== undefined ? { traceId: rollbackCtx.traceId } : {}),
+            ...(rollbackCtx.traceparent !== undefined
+              ? { traceparent: rollbackCtx.traceparent }
+              : {}),
           });
           rolledBack.push(step.undoToken);
         } catch (compErr: unknown) {
@@ -518,23 +587,7 @@ export class TransactionScope<TTools = any> {
                 activeCreds
               )
             : undefined;
-          if (this._ownsSpan && this._telemetry) {
-            const elapsed = Date.now() - this._txStartMs;
-            const safeSpanMsg = scrubCredentialsFromString(
-              scrubFreeTextPii(errMsg, activeVault, 'ai', this.baseContext.tenantId),
-              activeCreds
-            );
-            this._span?.setAttribute('stepCount', this._steps.length);
-            this._span?.setAttribute('durationMs', elapsed);
-            this._span?.setStatus({ code: 2, message: safeSpanMsg });
-            this._span?.recordException(safeSpanMsg);
-            this._telemetry.recordHistogram('taac.transaction.duration_ms', elapsed, {
-              status: 'COMPENSATION_FAILED',
-              stepCount: this._steps.length,
-            });
-            this._span?.end();
-          }
-          throw scrubCredentialsFromError(
+          const thrownErr = scrubCredentialsFromError(
             TaacError.compensationFailed(
               step.undoToken,
               `Transaction '${this.transactionId}' LIFO rollback failed at step ${step.stepIndex} ('${step.toolId}'): ${errMsg}`,
@@ -552,22 +605,31 @@ export class TransactionScope<TTools = any> {
             ),
             activeCreds
           );
+          if (this._obs) {
+            const safeSpanMsg = scrubCredentialsFromString(
+              scrubFreeTextPii(errMsg, activeVault, 'ai', this.baseContext.tenantId),
+              activeCreds
+            );
+            this._obs.finishError(thrownErr, {
+              stepCount: this._steps.length,
+              statusCode: 500,
+              errorCode: TAAC_ERROR_CODES.ERR_COMPENSATION_FAILED,
+              undoStatus: 'COMPENSATION_FAILED',
+              metricStatus: 'COMPENSATION_FAILED',
+              safeErrorMessage: safeSpanMsg,
+            });
+          }
+          throw thrownErr;
         }
       }
 
       this._rolledBackTokens = rolledBack;
       this._status = 'ROLLED_BACK';
-      if (this._ownsSpan && this._telemetry) {
-        const elapsed = Date.now() - this._txStartMs;
-        this._span?.setAttribute('stepCount', this._steps.length);
-        this._span?.setAttribute('durationMs', elapsed);
-        this._span?.setStatus({ code: 1 });
-        this._telemetry.recordHistogram('taac.transaction.duration_ms', elapsed, {
-          status: 'ROLLED_BACK',
-          stepCount: this._steps.length,
-        });
-        this._span?.end();
-      }
+      this._obs?.finishOk({
+        stepCount: this._steps.length,
+        metricStatus: 'ROLLED_BACK',
+        undoStatus: rolledBack.length > 0 ? 'UNDONE' : null,
+      });
       return [...rolledBack];
     } finally {
       this._activeVault.unpin(this._pinId);
@@ -587,65 +649,25 @@ export class TransactionScope<TTools = any> {
     }
     this.assertOpen();
 
-    if (this.baseContext.signal?.aborted) {
-      const rolledBack = await this.rollback('Signal aborted prior to transaction commit');
-      const rawReason = this.baseContext.signal.reason;
-      const msg =
-        rawReason instanceof Error
-          ? rawReason.message
-          : typeof rawReason === 'string' && rawReason.trim().length > 0
-            ? rawReason
-            : 'Transaction aborted before commit';
-      const safeMsg = activeCreds ? scrubCredentialsFromString(msg, activeCreds) : msg;
-      throw scrubCredentialsFromError(
-        TaacError.aborted(
-          safeMsg,
-          stripCallerCredentialsDeep(
-            {
-              transactionId: this.transactionId,
-              rolledBackUndoTokens: rolledBack,
-            },
-            activeCreds
-          )
-        ),
-        activeCreds
-      );
-    }
-
-    const now =
-      typeof this.baseContext.nowMs === 'function' ? this.baseContext.nowMs() : Date.now();
-    const stepsSignature =
-      canonicalizeJson(
-        this._receipts.map((r) => ({
-          toolId: r.toolId,
-          inputHash: r.inputHash,
-        }))
-      ) ?? '[]';
-    const stepsHash = await this.runtime.crypto.sha256(stepsSignature);
-
-    const existingGroup =
-      this._existingGroupReceipt ??
-      (this.baseContext.idempotencyKey && this.runtime.undoLedger
-        ? ((await this.runtime.undoLedger.findByIdempotencyKey(
-            this.baseContext.tenantId,
-            TRANSACTION_GROUP_TOOL_ID,
-            this.baseContext.idempotencyKey
-          )) as Record<string, any> | null)
-        : null);
-
-    if (existingGroup) {
-      if (
-        (typeof existingGroup.stepCount === 'number' &&
-          existingGroup.stepCount !== this._steps.length) ||
-        (typeof existingGroup.stepsHash === 'string' && existingGroup.stepsHash !== stepsHash)
-      ) {
+    try {
+      if (this.baseContext.signal?.aborted) {
+        const rolledBack = await this.rollback('Signal aborted prior to transaction commit');
+        const rawReason = this.baseContext.signal.reason;
+        const msg =
+          rawReason instanceof Error
+            ? rawReason.message
+            : typeof rawReason === 'string' && rawReason.trim().length > 0
+              ? rawReason
+              : 'Transaction aborted before commit';
+        const safeMsg = activeCreds ? scrubCredentialsFromString(msg, activeCreds) : msg;
         throw scrubCredentialsFromError(
-          new TaacError(
-            TAAC_ERROR_CODES.ERR_IDEMPOTENCY_CONFLICT,
-            `Transaction idempotency key '${this.baseContext.idempotencyKey}' was already committed with different step inputs`,
-            409,
+          TaacError.aborted(
+            safeMsg,
             stripCallerCredentialsDeep(
-              { transactionId: existingGroup.transactionId ?? this.transactionId },
+              {
+                transactionId: this.transactionId,
+                rolledBackUndoTokens: rolledBack,
+              },
               activeCreds
             )
           ),
@@ -653,137 +675,205 @@ export class TransactionScope<TTools = any> {
         );
       }
 
-      this._groupUndoToken =
-        typeof existingGroup.groupUndoToken === 'string' ? existingGroup.groupUndoToken : undefined;
-      this._status = 'COMMITTED';
+      const now =
+        typeof this.baseContext.nowMs === 'function' ? this.baseContext.nowMs() : Date.now();
+      const stepsSignature =
+        canonicalizeJson(
+          this._receipts.map((r) => ({
+            toolId: r.toolId,
+            inputHash: r.inputHash,
+          }))
+        ) ?? '[]';
+      const stepsHash = await this.runtime.crypto.sha256(stepsSignature);
 
-      const replayReceipt: TransactionCommitReceipt<TResult> = stripCallerCredentialsDeep(
+      const existingGroup =
+        this._existingGroupReceipt ??
+        (this.baseContext.idempotencyKey && this.runtime.undoLedger
+          ? ((await this.runtime.undoLedger.findByIdempotencyKey(
+              this.baseContext.tenantId,
+              TRANSACTION_GROUP_TOOL_ID,
+              this.baseContext.idempotencyKey
+            )) as Record<string, any> | null)
+          : null);
+
+      if (existingGroup) {
+        if (
+          (typeof existingGroup.stepCount === 'number' &&
+            existingGroup.stepCount !== this._steps.length) ||
+          (typeof existingGroup.stepsHash === 'string' && existingGroup.stepsHash !== stepsHash)
+        ) {
+          throw scrubCredentialsFromError(
+            new TaacError(
+              TAAC_ERROR_CODES.ERR_IDEMPOTENCY_CONFLICT,
+              `Transaction idempotency key '${this.baseContext.idempotencyKey}' was already committed with different step inputs`,
+              409,
+              stripCallerCredentialsDeep(
+                { transactionId: existingGroup.transactionId ?? this.transactionId },
+                activeCreds
+              )
+            ),
+            activeCreds
+          );
+        }
+
+        this._groupUndoToken =
+          typeof existingGroup.groupUndoToken === 'string' ? existingGroup.groupUndoToken : undefined;
+        this._status = 'COMMITTED';
+        this._activeVault.unpin(this._pinId);
+
+        const replayReceipt: TransactionCommitReceipt<TResult> = stripCallerCredentialsDeep(
+          {
+            transactionId: String(existingGroup.transactionId ?? this.transactionId),
+            tenantId: this.baseContext.tenantId,
+            callerId: this.baseContext.callerId,
+            status: 'COMMITTED',
+            ...(this._groupUndoToken !== undefined ? { groupUndoToken: this._groupUndoToken } : {}),
+            receipts: [...this._receipts],
+            steps: [...this._steps],
+            committedAtUnixMs:
+              typeof existingGroup.committedAtUnixMs === 'number'
+                ? existingGroup.committedAtUnixMs
+                : now,
+            replay: true,
+            piiScrubbed: true,
+            result: result as TResult,
+          },
+          activeCreds
+        );
+        this._committedReceipt = replayReceipt;
+        this._obs?.finishOk({
+          stepCount: this._steps.length,
+          replay: true,
+          metricStatus: 'COMMITTED',
+          undoStatus: this._groupUndoToken ? 'ACTIVE' : null,
+        });
+        return replayReceipt;
+      }
+
+      const undoableSteps = this._steps
+        .filter((s) => s.mutates && typeof s.undoToken === 'string' && s.undoToken.length > 0)
+        .map(({ replay: _r, ...cleanStep }) => cleanStep);
+
+      const safeTokenTenant = activeCreds
+        ? scrubCredentialsFromString(this.baseContext.tenantId, activeCreds)
+        : this.baseContext.tenantId;
+      let groupUndoToken: string | undefined;
+      if (
+        this.runtime.undoLedger &&
+        (undoableSteps.length > 0 || Boolean(this.baseContext.idempotencyKey))
+      ) {
+        if (undoableSteps.length > 0) {
+          groupUndoToken = `${GROUP_UNDO_TOKEN_PREFIX}${safeTokenTenant}_${now.toString(36)}_${generateCsprngHex(12)}`;
+        }
+        const recordKey =
+          groupUndoToken ??
+          `idem_tx_${safeTokenTenant}_${now.toString(36)}_${generateCsprngHex(12)}`;
+
+        const groupPayload: TransactionGroupUndoPayload = stripCallerCredentialsDeep(
+          {
+            __taacTransactionGroup: true,
+            transactionId: this.transactionId,
+            steps: undoableSteps,
+          },
+          activeCreds
+        );
+
+        // Receipt metadata stored in ledger contains ONLY scrubbed child metadata & hashes (`0.0 B` raw PII)
+        const ledgerSafeReceipt = stripCallerCredentialsDeep(
+          {
+            transactionId: this.transactionId,
+            tenantId: this.baseContext.tenantId,
+            callerId: this.baseContext.callerId,
+            status: 'COMMITTED' as const,
+            ...(groupUndoToken !== undefined ? { groupUndoToken } : {}),
+            steps: undoableSteps,
+            allSteps: this._steps.map(({ replay: _r, ...s }) => s),
+            stepsHash,
+            stepCount: this._steps.length,
+            committedAtUnixMs: now,
+            piiScrubbed: true as const,
+          },
+          activeCreds
+        );
+
+        const groupExpiresAtMs = now + (this.options.ttlMs ?? 86_400_000);
+        const groupRecord: UndoRecord = {
+          undoToken: recordKey,
+          tenantId: this.baseContext.tenantId,
+          callerId: activeCreds
+            ? scrubCredentialsFromString(this.baseContext.callerId, activeCreds)
+            : this.baseContext.callerId,
+          toolId: TRANSACTION_GROUP_TOOL_ID,
+          executionId: recordKey,
+          idempotencyKey: this.baseContext.idempotencyKey || this.transactionId,
+          createdAtMs: now,
+          expiresAtMs: groupExpiresAtMs,
+          status: undoableSteps.length > 0 ? 'ACTIVE' : 'EXPIRED',
+          undoData: groupPayload,
+          receiptData: ledgerSafeReceipt,
+        };
+
+        await this.runtime.undoLedger.recordUndo(groupRecord);
+        const childUndoTokens = undoableSteps
+          .map((s) => s.undoToken)
+          .filter((tok): tok is string => typeof tok === 'string' && tok.length > 0);
+        if (childUndoTokens.length > 0) {
+          await this.runtime.undoLedger.extendExpiry?.(childUndoTokens, groupExpiresAtMs);
+        }
+      }
+
+      this._groupUndoToken = groupUndoToken;
+      this._status = 'COMMITTED';
+      this._activeVault.unpin(this._pinId);
+
+      const commitReceipt: TransactionCommitReceipt<TResult> = stripCallerCredentialsDeep(
         {
-          transactionId: String(existingGroup.transactionId ?? this.transactionId),
+          transactionId: this.transactionId,
           tenantId: this.baseContext.tenantId,
           callerId: this.baseContext.callerId,
           status: 'COMMITTED',
-          ...(this._groupUndoToken !== undefined ? { groupUndoToken: this._groupUndoToken } : {}),
+          ...(groupUndoToken !== undefined ? { groupUndoToken } : {}),
           receipts: [...this._receipts],
           steps: [...this._steps],
-          committedAtUnixMs:
-            typeof existingGroup.committedAtUnixMs === 'number'
-              ? existingGroup.committedAtUnixMs
-              : now,
-          replay: true,
+          committedAtUnixMs: now,
           piiScrubbed: true,
           result: result as TResult,
         },
         activeCreds
       );
-      this._committedReceipt = replayReceipt;
-      return replayReceipt;
-    }
-
-    const undoableSteps = this._steps
-      .filter((s) => s.mutates && typeof s.undoToken === 'string' && s.undoToken.length > 0)
-      .map(({ replay: _r, ...cleanStep }) => cleanStep);
-
-    const safeTokenTenant = activeCreds
-      ? scrubCredentialsFromString(this.baseContext.tenantId, activeCreds)
-      : this.baseContext.tenantId;
-    let groupUndoToken: string | undefined;
-    if (
-      this.runtime.undoLedger &&
-      (undoableSteps.length > 0 || Boolean(this.baseContext.idempotencyKey))
-    ) {
-      if (undoableSteps.length > 0) {
-        groupUndoToken = `${GROUP_UNDO_TOKEN_PREFIX}${safeTokenTenant}_${now.toString(36)}_${generateCsprngHex(12)}`;
-      }
-      const recordKey =
-        groupUndoToken ??
-        `idem_tx_${safeTokenTenant}_${now.toString(36)}_${generateCsprngHex(12)}`;
-
-      const groupPayload: TransactionGroupUndoPayload = stripCallerCredentialsDeep(
-        {
-          __taacTransactionGroup: true,
-          transactionId: this.transactionId,
-          steps: undoableSteps,
-        },
-        activeCreds
-      );
-
-      // Receipt metadata stored in ledger contains ONLY scrubbed child metadata & hashes (`0.0 B` raw PII)
-      const ledgerSafeReceipt = stripCallerCredentialsDeep(
-        {
-          transactionId: this.transactionId,
-          tenantId: this.baseContext.tenantId,
-          callerId: this.baseContext.callerId,
-          status: 'COMMITTED' as const,
-          ...(groupUndoToken !== undefined ? { groupUndoToken } : {}),
-          steps: undoableSteps,
-          allSteps: this._steps.map(({ replay: _r, ...s }) => s),
-          stepsHash,
-          stepCount: this._steps.length,
-          committedAtUnixMs: now,
-          piiScrubbed: true as const,
-        },
-        activeCreds
-      );
-
-      const groupExpiresAtMs = now + (this.options.ttlMs ?? 86_400_000);
-      const groupRecord: UndoRecord = {
-        undoToken: recordKey,
-        tenantId: this.baseContext.tenantId,
-        callerId: activeCreds
-          ? scrubCredentialsFromString(this.baseContext.callerId, activeCreds)
-          : this.baseContext.callerId,
-        toolId: TRANSACTION_GROUP_TOOL_ID,
-        executionId: recordKey,
-        idempotencyKey: this.baseContext.idempotencyKey || this.transactionId,
-        createdAtMs: now,
-        expiresAtMs: groupExpiresAtMs,
-        status: undoableSteps.length > 0 ? 'ACTIVE' : 'EXPIRED',
-        undoData: groupPayload,
-        receiptData: ledgerSafeReceipt,
-      };
-
-      await this.runtime.undoLedger.recordUndo(groupRecord);
-      const childUndoTokens = undoableSteps
-        .map((s) => s.undoToken)
-        .filter((tok): tok is string => typeof tok === 'string' && tok.length > 0);
-      if (childUndoTokens.length > 0) {
-        await this.runtime.undoLedger.extendExpiry?.(childUndoTokens, groupExpiresAtMs);
-      }
-    }
-
-    this._groupUndoToken = groupUndoToken;
-    this._status = 'COMMITTED';
-    this._activeVault.unpin(this._pinId);
-
-    const commitReceipt: TransactionCommitReceipt<TResult> = stripCallerCredentialsDeep(
-      {
-        transactionId: this.transactionId,
-        tenantId: this.baseContext.tenantId,
-        callerId: this.baseContext.callerId,
-        status: 'COMMITTED',
-        ...(groupUndoToken !== undefined ? { groupUndoToken } : {}),
-        receipts: [...this._receipts],
-        steps: [...this._steps],
-        committedAtUnixMs: now,
-        piiScrubbed: true,
-        result: result as TResult,
-      },
-      activeCreds
-    );
-    this._committedReceipt = commitReceipt;
-    if (this._ownsSpan && this._telemetry) {
-      const elapsed = Date.now() - this._txStartMs;
-      this._span?.setAttribute('stepCount', this._steps.length);
-      this._span?.setAttribute('durationMs', elapsed);
-      this._span?.setStatus({ code: 1 });
-      this._telemetry.recordHistogram('taac.transaction.duration_ms', elapsed, {
-        status: 'COMMITTED',
+      this._committedReceipt = commitReceipt;
+      this._obs?.finishOk({
         stepCount: this._steps.length,
+        metricStatus: 'COMMITTED',
+        undoStatus: groupUndoToken ? 'ACTIVE' : null,
       });
-      this._span?.end();
+      return commitReceipt;
+    } catch (err: unknown) {
+      if (this._status === 'OPEN') {
+        this._activeVault.unpin(this._pinId);
+      }
+      if (this._obs && !this._obs.isFinished()) {
+        const recipient =
+          this.options.recipient ?? this.baseContext.recipient ?? this.runtime.recipient;
+        const safeErr = scrubCredentialsFromError(
+          scrubErrorForVault(err, this._activeVault, recipient, this.baseContext.tenantId),
+          activeCreds
+        );
+        const errMsg = safeErr instanceof Error ? safeErr.message : String(safeErr);
+        const safeErrMsg = scrubCredentialsFromString(
+          scrubFreeTextPii(errMsg, this._activeVault, 'ai', this.baseContext.tenantId),
+          activeCreds
+        );
+        this._obs.finishError(safeErr, {
+          stepCount: this._steps.length,
+          undoStatus: null,
+          metricStatus: 'FAILED',
+          safeErrorMessage: safeErrMsg,
+        });
+        throw safeErr;
+      }
+      throw err;
     }
-    return commitReceipt;
   }
 }
 
@@ -797,19 +887,22 @@ export async function executeWithTransaction<TTools = AnyToolMap, TResult = unkn
   fn: (tx: TransactionScope<TTools>) => Promise<TResult>,
   options?: TransactionOptions
 ): Promise<TransactionCommitReceipt<TResult>> {
-  const telemetry = createSafeTelemetryRecorder(options?.telemetry ?? runtime.telemetry);
   const activeVault = options?.piiVault ?? runtime.piiVault;
   const activeCreds = resolveTxCredentials(context);
-  const startMs = Date.now();
-  const span = telemetry?.startSpan('taac.transaction', {
-    attributes: {
-      tenantId: scrubCredentialsFromString(
-        scrubFreeTextPii(context.tenantId, activeVault, 'ai', context.tenantId),
-        activeCreds
-      ),
-      callerRole: context.callerRole,
-    },
+  const obs = startPhaseObservation({
+    phase: 'transaction',
+    toolId: TRANSACTION_GROUP_TOOL_ID,
+    tenantId: context.tenantId,
+    role: context.callerRole,
+    telemetry: options?.telemetry ?? runtime.telemetry,
+    onExecutionEvent: options?.onExecutionEvent ?? runtime.onExecutionEvent,
+    traceSources: [options, context],
+    vault: activeVault,
+    creds: activeCreds,
   });
+  const txContext = obs
+    ? attachResolvedTraceToContext(context, obs.traceId, obs.traceparent, activeCreds)
+    : context;
 
   const recipient = options?.recipient ?? context.recipient ?? runtime.recipient;
   const flightKey = context.idempotencyKey
@@ -837,7 +930,7 @@ export async function executeWithTransaction<TTools = AnyToolMap, TResult = unkn
   let tx: TransactionScope<TTools> | undefined;
 
   try {
-    throwIfTransactionAborted(context.signal, activeCreds);
+    throwIfTransactionAborted(txContext.signal, activeCreds);
 
     if (
       flightKey !== undefined &&
@@ -874,7 +967,7 @@ export async function executeWithTransaction<TTools = AnyToolMap, TResult = unkn
 
     tx = new TransactionScope<TTools>(
       runtime,
-      context,
+      txContext,
       { ...options, _managedSpan: true },
       existingGroup
     );
@@ -902,28 +995,29 @@ export async function executeWithTransaction<TTools = AnyToolMap, TResult = unkn
             activeCreds
           ) satisfies TransactionCommitReceipt<TResult>);
 
-    const elapsed = Date.now() - startMs;
-    if (committed.replay) {
-      span?.setAttribute('replay', true);
-    }
-    span?.setAttribute('stepCount', tx.steps.length);
-    span?.setAttribute('durationMs', elapsed);
-    span?.setStatus({ code: 1 });
-    telemetry?.recordHistogram('taac.transaction.duration_ms', elapsed, {
-      status: 'COMMITTED',
+    obs?.finishOk({
       stepCount: tx.steps.length,
-      ...(committed.replay ? { replay: true } : {}),
+      replay: committed.replay === true,
+      metricStatus: 'COMMITTED',
+      undoStatus: committed.groupUndoToken ? 'ACTIVE' : null,
     });
-    span?.end();
     return committed;
   } catch (err: unknown) {
     let rolledBackTokens: string[] = [];
+    let activeErr: unknown = err;
+    let rollbackFailed = false;
     if (tx && (tx.status === 'OPEN' || tx.status === 'ROLLED_BACK')) {
-      rolledBackTokens = await tx.rollback('Mid-chain transaction failure');
+      try {
+        rolledBackTokens = await tx.rollback('Mid-chain transaction failure');
+      } catch (rollbackErr: unknown) {
+        activeErr = rollbackErr;
+        rollbackFailed = true;
+      }
     }
 
+    const isCompFailed = rollbackFailed || tx?.status === 'COMPENSATION_FAILED';
     const safeErr = scrubCredentialsFromError(
-      scrubErrorForVault(err, activeVault, recipient, context.tenantId),
+      scrubErrorForVault(activeErr, activeVault, recipient, context.tenantId),
       activeCreds
     );
     if (activeVault.hasStore) {
@@ -933,21 +1027,29 @@ export async function executeWithTransaction<TTools = AnyToolMap, TResult = unkn
         // Ignore store flush error on error path
       }
     }
-    const errMsg = safeErr instanceof Error ? safeErr.message : String(safeErr);
-    const safeErrMsg = scrubCredentialsFromString(
-      scrubFreeTextPii(errMsg, activeVault, 'ai', context.tenantId),
-      activeCreds
-    );
-    const elapsed = Date.now() - startMs;
-    span?.setAttribute('stepCount', tx?.steps.length ?? 0);
-    span?.setAttribute('durationMs', elapsed);
-    span?.setStatus({ code: 2, message: safeErrMsg });
-    span?.recordException(safeErrMsg);
-    telemetry?.recordHistogram('taac.transaction.duration_ms', elapsed, {
-      status: tx?.status ?? 'ROLLED_BACK',
-      stepCount: tx?.steps.length ?? 0,
-    });
-    span?.end();
+    if (obs) {
+      const errMsg = safeErr instanceof Error ? safeErr.message : String(safeErr);
+      const safeErrMsg = scrubCredentialsFromString(
+        scrubFreeTextPii(errMsg, activeVault, 'ai', context.tenantId),
+        activeCreds
+      );
+      obs.finishError(safeErr, {
+        stepCount: tx?.steps.length ?? 0,
+        ...(isCompFailed
+          ? {
+              statusCode: 500,
+              errorCode: TAAC_ERROR_CODES.ERR_COMPENSATION_FAILED,
+            }
+          : {}),
+        undoStatus: isCompFailed
+          ? 'COMPENSATION_FAILED'
+          : rolledBackTokens.length > 0
+            ? 'UNDONE'
+            : null,
+        metricStatus: isCompFailed ? 'COMPENSATION_FAILED' : (tx?.status ?? 'ROLLED_BACK'),
+        safeErrorMessage: safeErrMsg,
+      });
+    }
 
     if (safeErr instanceof TaacError) {
       const existingDetails =
