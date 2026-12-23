@@ -52,7 +52,7 @@ npm install @j-tech-sa/taac
 #   @j-tech-sa/taac-j-agent  — Private local UDS bridge for on-premises J-Agent
 ```
 
-> **Release Baseline:** **`v0.6.0`** · **`956` Passing Tests (`308` Suites · `931/931` workspace + `25/26` benchmark, `1` optional sibling skip, `0` failures)** · **`12 / 12` Release Gates `PASS`** (`0` pending) · **Zero Runtime Dependency on `J-Agent`** · **`0.0 B` Default WAN Egress** · **`https://github.com/J-Tech-sa/J-TaaC`**
+> **Release Baseline:** **`v0.7.0`** · **`976` Passing Tests (`317` Suites · `951/951` workspace + `25/26` benchmark, `1` optional sibling skip, `0` failures)** · **`12 / 12` Release Gates `PASS`** (`0` pending) · **Zero Runtime Dependency on `J-Agent`** · **`0.0 B` Default WAN Egress** · **`5 / 5` Tarballs (`390,558 B`)** · **`https://github.com/J-Tech-sa/J-TaaC`**
 
 ---
 
@@ -60,6 +60,7 @@ npm install @j-tech-sa/taac
 
 - **Cut AI tool-schema prompt bloat by ~90%:** Publish a compact `<= 15`-token-per-tool index upfront (`607` `~chars/4 est.` tokens across `50` tools; `-87.18%` vs MCP, `-93.29%` vs OpenAPI over `10` turns) and hydrate full schemas only for the tool selected on the active turn.
 - **Make AI actions safe, reversible, and compliant out of the box:** Enforce `dryRun -> execute -> undo` with optimistic TOCTOU state locks (`409 ERR_DRYRUN_STATE_DRIFT`), structured `DryRunReceipt.blastRadius` previews, multi-tool `LIFO` turn rollbacks (`groupUndoToken`), 4-tier RBAC (`admin > team > user > auditor`), `requiresStepUp` on both mutating and sensitive read-only (`mutates: false`) tools, and Saudi PDPL Article 29 `pii_ref:<16hex>` redaction (`0.0 B` raw PII leaked, including always-on AWS/JWT & opt-in network-indicator scrubbers).
+- **Built-in zero-PII observability & W3C Trace Context (`v0.7.0`):** Configure `onExecutionEvent` alongside `TelemetryPort` to emit frozen, Saudi PDPL Article 29-scrubbed `ExecutionEvent` records across `dryRun`, `execute`, `undo`, `undo.group`, and `transaction` stages (including pre-span `403` RBAC/`auditor`/plane/elicitation denials), propagate `O(1)` ReDoS-safe W3C `traceparent` headers across REST, proxy, MCP, and Mode `0660` UDS with zero-allocation fast-path when unconfigured, and run on patched MIT dependencies (`hono ^4.13.28`, `@modelcontextprotocol/sdk 1.32.3`).
 - **Define one contract that ships across 5 synchronized surfaces:** Project a single `defineTool()` definition to REST + OpenAPI 3.1, progressive/Streamable HTTP MCP, strict OpenAI function schemas, React 19 / SolidJS 1.9 / Headless Auto-UI, and 1-click on-premises `J-Agent` Mode `0660` UDS (`$0.00` token COGS).
 
 ### 30-Second Local Demo (examples/zatca-invoice-slice)
@@ -74,7 +75,7 @@ Starts an ephemeral local ZATCA Phase-2 Tags `1..9` invoice server exposing `/ui
 
 ## Why Developers Adopt @j-tech-sa/taac
 
-| What breaks without `J-TaaC` | What `1` `defineTool()` contract gives you | Verified Metric (`v0.6.0`) |
+| What breaks without `J-TaaC` | What `1` `defineTool()` contract gives you | Verified Metric (`v0.7.0`) |
 | :--- | :--- | :--- |
 | **Bloated MCP & OpenAPI prompts** burn tokens on every turn | **~90% Smaller AI Tool Payloads (`2-Tier Progressive Catalog` + `500+` AR/EN Ranker):** Send a `<= 15`-token index upfront (`< 250` tokens filtered at `500+` tools) and hydrate full schemas only when invoked | **`607` tokens** (`~chars/4 est.`) for `50` tools; **`-87.18%`** vs MCP, **`-93.29%`** vs OpenAPI over `10` turns |
 | **Multi-file glue & schema drift** across API, UI, and AI | **1 Source -> 5 Synchronized Surfaces + End-to-End Inference:** Zero-byte `InferToolMap<TTools>` generics across REST + OpenAPI 3.1.0 + Streamable HTTP/stdio MCP + React/Solid/Headless UI + `Mode 0660` UDS | **`-68.71%` fewer lines of code** (`83.3` vs `266.1` LoC); **`7/7 (100%)`** 5-surface `Pass@1` vs `0/7` DIY |
@@ -280,12 +281,12 @@ await resident.start();
 
 | Package / Directory | Role & Runtime Boundary | Tests | Documentation |
 | :--- | :--- | :---: | :--- |
-| **`@j-tech-sa/taac`** | Isomorphic core (`defineTool`, `definePort`, `InferToolMap`, `withTransaction`, `PiiSessionVault`, bilingual BM25, compact/strict schemas) + `/node` (`SqliteWalUndoLedger`) | `301 / 301` (`119` suites) | [`packages/core/README.md`](packages/core/README.md) |
-| **`@j-tech-sa/taac-http`** | Hono REST + offline OpenAPI 3.1.0 + `?stream=sse\|ndjson` + SSRF-guarded `RestProxyPort` + browser `/client` | `104 / 104` (`48` suites) | [`packages/adapter-http/README.md`](packages/adapter-http/README.md) |
-| **`@j-tech-sa/taac-mcp`** | `@modelcontextprotocol/sdk` `stdio` + Streamable HTTP gateway (`progressive` / `direct` / `both`, `taac://` resources, elicitation) | `96 / 96` (`31` suites) | [`packages/adapter-mcp/README.md`](packages/adapter-mcp/README.md) |
+| **`@j-tech-sa/taac`** | Isomorphic core (`defineTool`, `definePort`, `InferToolMap`, `withTransaction`, `onExecutionEvent`, `parseTraceparent`, `PiiSessionVault`, bilingual BM25, compact/strict schemas) + `/node` (`SqliteWalUndoLedger`) | `310 / 310` (`125` suites) | [`packages/core/README.md`](packages/core/README.md) |
+| **`@j-tech-sa/taac-http`** | Hono (`^4.13.28`) REST + offline OpenAPI 3.1.0 + `?stream=sse\|ndjson` + `traceparent` + SSRF-guarded `RestProxyPort` + browser `/client` | `109 / 109` (`49` suites) | [`packages/adapter-http/README.md`](packages/adapter-http/README.md) |
+| **`@j-tech-sa/taac-mcp`** | `@modelcontextprotocol/sdk` (`1.32.3`) `stdio` + Streamable HTTP gateway (`progressive` / `direct` / `both`, `traceparent`, `taac://` resources, elicitation) | `98 / 98` (`32` suites) | [`packages/adapter-mcp/README.md`](packages/adapter-mcp/README.md) |
 | **`@j-tech-sa/taac-ui`** | Framework-neutral root (`types`, `theme`, `mask`, `headless`, strict-CSP `stylingMode: 'classes'`) + isolated `/react`, `/solid` (SSR), and `/headless` | `86 / 86` (`18` suites) | [`packages/adapter-ui/README.md`](packages/adapter-ui/README.md) |
-| **`@j-tech-sa/taac-j-agent`** | Mode `0660` UDS `ResidentServer` / `ResidentClient`, `RFC 8785` JCS + `HMAC-SHA256`, `ToolRouterPort`, Clean Eject | `225 / 225` (`53` suites) | [`packages/adapter-j-agent/README.md`](packages/adapter-j-agent/README.md) |
-| **`examples/zatca-invoice-slice`** | Complete Saudi ZATCA Phase-2 Tags `1..9` TLV + PDPL Article 29 reference app across REST, MCP, `/ui`, & UDS | `119 / 119` (`30` suites) | [`examples/zatca-invoice-slice/README.md`](examples/zatca-invoice-slice/README.md) |
+| **`@j-tech-sa/taac-j-agent`** | Mode `0660` UDS `ResidentServer` / `ResidentClient`, `RFC 8785` JCS + `HMAC-SHA256`, `traceparent`, `ToolRouterPort`, Clean Eject | `229 / 229` (`54` suites) | [`packages/adapter-j-agent/README.md`](packages/adapter-j-agent/README.md) |
+| **`examples/zatca-invoice-slice`** | Complete Saudi ZATCA Phase-2 Tags `1..9` TLV + PDPL Article 29 reference app (`v0.1.0`) across REST, MCP, `/ui`, & UDS | `119 / 119` (`30` suites) | [`examples/zatca-invoice-slice/README.md`](examples/zatca-invoice-slice/README.md) |
 
 **Operational, Architecture & Verification Guides:** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) (5-surface compiler pipeline, browser/Node boundary, `PiiSessionVault`, `SqliteWalUndoLedger` CAS, Mode `0660` UDS & trust boundaries) · [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) (Hono CORS/rate limits, Redis cluster `PiiVaultStorePort` & `UndoLedger`, offline `.tarballs/`, SemVer) · [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md) (all `23` core `TAAC_ERROR_CODES`, transport/proxy/MCP/UDS diagnostics, strict-CSP UI, `--jt-*` / `--jd-*` CSS & RTL, `pnpm` overrides) · [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) · [`benchmarks/README.md`](benchmarks/README.md) · [`AGENTS.md`](AGENTS.md)
 

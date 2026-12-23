@@ -22,6 +22,7 @@ import {
   parseBooleanClaim,
   enforceBooleanClaim,
   authorizeAdapterUndo,
+  parseTraceparent,
   markAuthoritativeComputeStateHash,
   mergePortObjects,
   createCallerCredentialsPort,
@@ -428,8 +429,21 @@ export async function extractToolContext(
     recipient: _ignoredRecipient,
     ports: _ignoredPorts,
     callerCredentials: _ignoredCreds,
+    traceparent: _ignoredTraceparent,
     ...customContext
   } = custom ?? {};
+  const customTraceparent =
+    typeof custom?.traceparent === 'string' && parseTraceparent(custom.traceparent)
+      ? custom.traceparent.trim()
+      : undefined;
+  const rawHeaderTraceparent = c.req.header('traceparent');
+  const headerTraceparent =
+    customTraceparent === undefined &&
+    typeof rawHeaderTraceparent === 'string' &&
+    parseTraceparent(rawHeaderTraceparent)
+      ? rawHeaderTraceparent.trim()
+      : undefined;
+  const resolvedTraceparent = customTraceparent ?? headerTraceparent;
   const requestSignal = custom?.signal ?? c.req.raw?.signal;
   const context: ExtendedToolContext = {
     nowIso: () => new Date().toISOString(),
@@ -444,6 +458,7 @@ export async function extractToolContext(
     computeStateHash: custom?.computeStateHash ?? defaultStateHash,
     ...(requestSignal ? { signal: requestSignal } : {}),
     ...(sessionId ? { sessionId } : {}),
+    ...(resolvedTraceparent !== undefined ? { traceparent: resolvedTraceparent } : {}),
     ...(dryRunApprovalToken ? { dryRunApprovalToken } : {}),
     ...(stepUpConfirmed !== undefined ? { stepUpConfirmed } : {}),
     ...(irreversibleConfirmed !== undefined ? { irreversibleConfirmed } : {}),

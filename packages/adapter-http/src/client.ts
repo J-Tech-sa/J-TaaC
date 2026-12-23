@@ -239,12 +239,14 @@ export function createTaacClient<TTools = AnyToolMap>(
     if (clientOptions?.callerRole) headers.set('x-caller-role', clientOptions.callerRole);
     if (clientOptions?.recipient) headers.set('x-recipient', clientOptions.recipient);
     if (clientOptions?.sessionId) headers.set('x-session-id', clientOptions.sessionId);
+    if (clientOptions?.traceparent) headers.set('traceparent', clientOptions.traceparent);
 
     if (reqOpts?.tenantId) headers.set('x-tenant-id', reqOpts.tenantId);
     if (reqOpts?.callerId) headers.set('x-caller-id', reqOpts.callerId);
     if (reqOpts?.callerRole) headers.set('x-caller-role', reqOpts.callerRole);
     if (reqOpts?.recipient) headers.set('x-recipient', reqOpts.recipient);
     if (reqOpts?.sessionId) headers.set('x-session-id', reqOpts.sessionId);
+    if (reqOpts?.traceparent) headers.set('traceparent', reqOpts.traceparent);
     if (reqOpts?.idempotencyKey) headers.set('idempotency-key', reqOpts.idempotencyKey);
     if (reqOpts?.dryRunApprovalToken) {
       headers.set('x-dryrun-approval-token', reqOpts.dryRunApprovalToken);

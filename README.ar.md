@@ -42,7 +42,7 @@
 
 ---
 
-> **خط الأساس المعتمد:** **`v0.6.0`** · اجتياز **`956`** اختباراً (`931 / 931` للحزم + `25 / 26` للمعايير مع تخطٍ اختياري واحد وصفر إخفاقات عبر **`308`** مجموعة) · اجتياز **`12 / 12`** بوابة إطلاق (`0` معلّق) · اعتماد وقت تشغيل صفري على `J-Agent` · خروج شبكي افتراضي **`0.0 B`** · [`https://github.com/J-Tech-sa/J-TaaC`](https://github.com/J-Tech-sa/J-TaaC)
+> **خط الأساس المعتمد:** **`v0.7.0`** · اجتياز **`976`** اختباراً (`951 / 951` للحزم + `25 / 26` للمعايير مع تخطٍ اختياري واحد وصفر إخفاقات عبر **`317`** مجموعة) · اجتياز **`12 / 12`** بوابة إطلاق (`0` معلّق) · اعتماد وقت تشغيل صفري على `J-Agent` · خروج شبكي افتراضي **`0.0 B`** · **`5 / 5`** حزم مضغوطة (**`390,558 B`**) · [`https://github.com/J-Tech-sa/J-TaaC`](https://github.com/J-Tech-sa/J-TaaC)
 
 ---
 
@@ -73,13 +73,14 @@ npm install @j-tech-sa/taac
 
 تفرض تطبيقات الذكاء الاصطناعي الحديثة تكرار تعريف القدرة نفسها عبر 4–5 طبقات منفصلة (`Zod`، مسارات `REST`، مواصفات `OpenAPI`، مخططات `MCP` ضخمة تُرسل في كل دورة، ونماذج واجهة مستخدم مع كود حجب البيانات الشخصية والتراجع). يحوّل **`J-TaaC`** عقد `defineTool()` واحداً إلى **5 واجهات متزامنة** بسلامة مدمجة:
 
-| التحدي دون `J-TaaC` | ما يمنحه عقد `defineTool()` الواحد | النتيجة الموثّقة (`v0.6.0`) |
+| التحدي دون `J-TaaC` | ما يمنحه عقد `defineTool()` الواحد | النتيجة الموثّقة (`v0.7.0`) |
 | :--- | :--- | :--- |
 | **تضخّم استهلاك رموز `MCP` و`OpenAPI`** | **فهرس مضغوط من مستويين ومرتّب عربي/إنجليزي (`BM25`):** إرسال فهرس `<= 15` رمزاً للأداة (`< 250` رمزاً لـ `500+` أداة) وتحميل المخطط الكامل عند الاستدعاء فقط | **`607` رموز** لـ `50` أداة · وفر **`-87.18%`** أمام `MCP` و **`-93.29%`** أمام `OpenAPI` عبر `10` دورات |
 | **تكرار الكود وانحراف المخططات** | **مصدر واحد -> `5` واجهات واستدلال أنواع كامل:** واجهات `REST` + `OpenAPI 3.1.0` + `MCP` (`stdio` / `Streamable HTTP`) + واجهات `React 19` / `SolidJS 1.9` / `Headless` + مقبس `Mode 0660 UDS` | تقليص الأسطر **`-68.71%`** (`83.3` مقابل `266.1`) · نجاح **`7 / 7 (100%)`** مقابل `0 / 7` |
 | **تعديلات مدمّرة دون قابلية تراجع** | **دورة `dryRun -> execute -> undo` + قفل تزامن `TOCTOU`:** معاينة الفروقات ونطاق الأثر (`blastRadius`)، رفض الانحراف (`409`)، رمز تراجع `SQLite WAL` أحادي الاستخدام، تراجع مجموعي بترتيب `LIFO`، والتحقق المتدرج (`requiresStepUp`) لأدوات التعديل والقراءة الحساسة | حماية `TOCTOU` والتراجع **`100%`** · **`5 / 5`** في سيناريوهات `τ-Bench` مقابل **`0 / 5`** للوضع الافتراضي |
 | **تسرب البيانات الشخصية إلى النماذج والسجلات** | **خزنة `pii_ref` ثنائية الاتجاه وآمنة ضد إعادة الدخول (`0.0 B` تسرب):** تحويل الحقول الموسومة بـ `pii()` والنصوص الحرة (بما يشمل مفاتيح `AWS` ورموز `JWT` افتراضياً ومؤشرات الشبكة اختيارياً) وفق **نظام حماية البيانات الشخصية (المادة 29 - PDPL Article 29)** إلى رموز `pii_ref:<16hex>` | **`0.0 B`** بيانات خام متسربة (مقابل `40–513 B`) · إتمام سلاسل متعددة الخطوات بنسبة **`100%`** |
 | **مرور الدوال الوهمية وترويسات الهوية المزيفة** | **اختبارات إقلاع حتمية (`goldenTests`) والتحقق الصارم:** رفض الأدوات الوهمية عند التشغيل (`400`) ورفض الترويسات غير الموثقة والصلاحيات المتجاوزة (`403`) | كشف الدوال الوهمية عند الإقلاع **`100%`** · قبول **`0`** ترويسات مزيفة |
+| **غياب تتبع الأداء وتدقيق حالات الرفض** | **رصد مدمج صفر البيانات الشخصية وتتبع `W3C traceparent` (`v0.7.0`):** بث أحداث `ExecutionEvent` مجمّدة عبر `onExecutionEvent` مع تغطية حالات الرفض المسبقة (`403`) وتمرير `traceparent` بأداء `O(1)` مقاوم لـ `ReDoS` عبر `REST` و`MCP` و`Mode 0660 UDS`، وتحديثات أمنية لـ `hono ^4.13.28` و`@modelcontextprotocol/sdk 1.32.3` | **`0.0 B`** بيانات شخصية خام · **`0`** تخصيص ذاكرة عند التعطيل |
 
 <div dir="ltr">
 
@@ -263,12 +264,12 @@ export const runtime = createRuntime({
 
 | الحزمة / الدليل | الدور والحدود التشغيلية | الاختبارات | الوثائق |
 | :--- | :--- | :---: | :--- |
-| **`@j-tech-sa/taac`** | النواة المتماثلة للمتصفح والخادم + `/node` لـ `SqliteWalUndoLedger` | `301 / 301` (`119` مجموعة) | [`packages/core/README.md`](packages/core/README.md) |
-| **`@j-tech-sa/taac-http`** | واجهات `Hono REST` + `OpenAPI 3.1.0` + `SSE/NDJSON` + حماية `SSRF` + عميل المتصفح `/client` | `104 / 104` (`48` مجموعة) | [`packages/adapter-http/README.md`](packages/adapter-http/README.md) |
-| **`@j-tech-sa/taac-mcp`** | محوّل `@modelcontextprotocol/sdk` عبر `stdio` و`Streamable HTTP` مع حماية `Host`/`Origin` | `96 / 96` (`31` مجموعة) | [`packages/adapter-mcp/README.md`](packages/adapter-mcp/README.md) |
+| **`@j-tech-sa/taac`** | النواة المتماثلة للمتصفح والخادم (`onExecutionEvent` و`parseTraceparent`) + `/node` لـ `SqliteWalUndoLedger` | `310 / 310` (`125` مجموعة) | [`packages/core/README.md`](packages/core/README.md) |
+| **`@j-tech-sa/taac-http`** | واجهات `Hono (^4.13.28) REST` + `OpenAPI 3.1.0` + `SSE/NDJSON` + `traceparent` + حماية `SSRF` + عميل المتصفح `/client` | `109 / 109` (`49` مجموعة) | [`packages/adapter-http/README.md`](packages/adapter-http/README.md) |
+| **`@j-tech-sa/taac-mcp`** | محوّل `@modelcontextprotocol/sdk (1.32.3)` عبر `stdio` و`Streamable HTTP` مع `traceparent` وحماية `Host`/`Origin` | `98 / 98` (`32` مجموعة) | [`packages/adapter-mcp/README.md`](packages/adapter-mcp/README.md) |
 | **`@j-tech-sa/taac-ui`** | نواة حيادية للإطار + وضع `stylingMode: 'classes'` لـ `CSP` الصارم + مداخل `/react` و`/solid` و`/headless` | `86 / 86` (`18` مجموعة) | [`packages/adapter-ui/README.md`](packages/adapter-ui/README.md) |
-| **`@j-tech-sa/taac-j-agent`** | جسر `Mode 0660 UDS` الموقّع (`RFC 8785 JCS` + `HMAC-SHA256`) وتوجيه `128D MRL + BM25` | `225 / 225` (`53` مجموعة) | [`packages/adapter-j-agent/README.md`](packages/adapter-j-agent/README.md) |
-| **`examples/zatca-invoice-slice`** | تطبيق مرجعي متكامل لفوترة `ZATCA Phase-2 Tags 1..9` و**PDPL Article 29** | `119 / 119` (`30` مجموعة) | [`examples/zatca-invoice-slice/README.md`](examples/zatca-invoice-slice/README.md) |
+| **`@j-tech-sa/taac-j-agent`** | جسر `Mode 0660 UDS` الموقّع (`RFC 8785 JCS` + `HMAC-SHA256`) و`traceparent` وتوجيه `128D MRL + BM25` | `229 / 229` (`54` مجموعة) | [`packages/adapter-j-agent/README.md`](packages/adapter-j-agent/README.md) |
+| **`examples/zatca-invoice-slice`** | تطبيق مرجعي متكامل (`v0.1.0`) لفوترة `ZATCA Phase-2 Tags 1..9` و**PDPL Article 29** | `119 / 119` (`30` مجموعة) | [`examples/zatca-invoice-slice/README.md`](examples/zatca-invoice-slice/README.md) |
 
 **الأدلة المعمارية والتشغيلية والمعايير:** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) · [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md) · [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) · [`benchmarks/README.md`](benchmarks/README.md) · [`AGENTS.md`](AGENTS.md)
 

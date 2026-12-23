@@ -1,6 +1,6 @@
 {
   "name": "@j-tech-sa/j-taac-workspace",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "description": "J-Tech Tools-as-a-Core (J-TaaC) — Sovereign AI-Ready Application SDK & Reversible Tool Runtime",
   "author": "J-Tech (Saudi Arabia)",
@@ -20,10 +20,10 @@
     "publish:release": "pnpm verify:gates && pnpm build && pnpm typecheck && pnpm -r publish --access public --no-git-checks"
   },
   "devDependencies": {
-    "@hono/zod-openapi": "1.6.4",
-    "@modelcontextprotocol/sdk": "1.32.2",
+    "@hono/zod-openapi": "1.6.5",
+    "@modelcontextprotocol/sdk": "1.32.3",
     "@types/node": "^22.20.8",
-    "hono": "4.13.23",
+    "hono": "^4.13.28",
     "typescript": "^5.9.0",
     "zod": "^4.0.0"
   },

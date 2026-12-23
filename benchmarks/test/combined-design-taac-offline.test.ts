@@ -75,6 +75,57 @@ describe('Combined 9-Tarball Offline Composition (J-TaaC + J-Design)', () => {
         fs.copyFileSync(path.join(DESIGN_TARBALLS_DIR, tgz), path.join(tarballsDir, tgz));
       }
 
+      const manifestPath = path.join(TAAC_TARBALLS_DIR, 'manifest.json');
+      const manifestData = fs.existsSync(manifestPath)
+        ? (JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as {
+            externalPnpmConfig?: {
+              pnpmWorkspaceYaml?: {
+                offlineLockfileOverrides?: Record<string, string>;
+              };
+            };
+          })
+        : {};
+      const offlineLockfileOverrides =
+        manifestData.externalPnpmConfig?.pnpmWorkspaceYaml?.offlineLockfileOverrides ?? {};
+      const compareSemverDesc = (a: string, b: string): number => {
+        const [coreA = '', preA = ''] = a.split('-', 2);
+        const [coreB = '', preB = ''] = b.split('-', 2);
+        const pa = coreA.split('.').map((n) => Number.parseInt(n, 10) || 0);
+        const pb = coreB.split('.').map((n) => Number.parseInt(n, 10) || 0);
+        for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+          const diff = (pb[i] ?? 0) - (pa[i] ?? 0);
+          if (diff !== 0) return diff;
+        }
+        if ((preA.length === 0) !== (preB.length === 0)) {
+          return preA.length === 0 ? -1 : 1;
+        }
+        return b.localeCompare(a);
+      };
+      const pickOfflineOverrideVersion = (pkgName: string, fallback: string): string => {
+        const exact = offlineLockfileOverrides[pkgName];
+        if (typeof exact === 'string' && exact.length > 0) {
+          return exact;
+        }
+        const prefix = `${pkgName}@`;
+        const matches = Object.entries(offlineLockfileOverrides)
+          .filter(([key, value]) => key.startsWith(prefix) && typeof value === 'string' && value.length > 0)
+          .map(([, value]) => value)
+          .sort(compareSemverDesc);
+        return matches[0] ?? fallback;
+      };
+      const mergedOverrides: Record<string, string> = {
+        ...offlineLockfileOverrides,
+        '@j-tech/design': 'file:./tarballs/j-tech-design.tgz',
+        '@j-tech/design-icons': 'file:./tarballs/j-tech-design-icons.tgz',
+        '@j-tech/design-react': 'file:./tarballs/j-tech-design-react.tgz',
+        '@j-tech/design-solid': 'file:./tarballs/j-tech-design-solid.tgz',
+        '@j-tech-sa/taac': 'file:./tarballs/j-tech-sa-taac.tgz',
+        '@j-tech-sa/taac-http': 'file:./tarballs/j-tech-sa-taac-http.tgz',
+        '@j-tech-sa/taac-j-agent': 'file:./tarballs/j-tech-sa-taac-j-agent.tgz',
+        '@j-tech-sa/taac-mcp': 'file:./tarballs/j-tech-sa-taac-mcp.tgz',
+        '@j-tech-sa/taac-ui': 'file:./tarballs/j-tech-sa-taac-ui.tgz',
+      };
+
       const workspaceYaml = [
         'packages:',
         '  - .',
@@ -86,22 +137,7 @@ describe('Combined 9-Tarball Offline Composition (J-TaaC + J-Design)', () => {
         'minimumReleaseAge: 0',
         '',
         'overrides:',
-        '  "@j-tech/design": "file:./tarballs/j-tech-design.tgz"',
-        '  "@j-tech/design-icons": "file:./tarballs/j-tech-design-icons.tgz"',
-        '  "@j-tech/design-react": "file:./tarballs/j-tech-design-react.tgz"',
-        '  "@j-tech/design-solid": "file:./tarballs/j-tech-design-solid.tgz"',
-        '  "@j-tech-sa/taac": "file:./tarballs/j-tech-sa-taac.tgz"',
-        '  "@j-tech-sa/taac-http": "file:./tarballs/j-tech-sa-taac-http.tgz"',
-        '  "@j-tech-sa/taac-j-agent": "file:./tarballs/j-tech-sa-taac-j-agent.tgz"',
-        '  "@j-tech-sa/taac-mcp": "file:./tarballs/j-tech-sa-taac-mcp.tgz"',
-        '  "@j-tech-sa/taac-ui": "file:./tarballs/j-tech-sa-taac-ui.tgz"',
-        '  "@hono/node-server": "2.1.6"',
-        '  "@standard-schema/spec": "1.1.0"',
-        '  "@tanstack/form-core": "1.33.6"',
-        '  "@tanstack/store": "0.11.3"',
-        '  "hono": "4.13.23"',
-        '  "pkce-challenge": "5.0.1"',
-        '  "zod": "4.6.7"',
+        ...Object.entries(mergedOverrides).map(([k, v]) => `  "${k}": "${v}"`),
         '',
       ].join('\n');
       fs.writeFileSync(path.join(tempRoot, 'pnpm-workspace.yaml'), workspaceYaml, 'utf8');
@@ -122,15 +158,15 @@ describe('Combined 9-Tarball Offline Composition (J-TaaC + J-Design)', () => {
           '@j-tech-sa/taac-j-agent': 'file:./tarballs/j-tech-sa-taac-j-agent.tgz',
           '@j-tech-sa/taac-mcp': 'file:./tarballs/j-tech-sa-taac-mcp.tgz',
           '@j-tech-sa/taac-ui': 'file:./tarballs/j-tech-sa-taac-ui.tgz',
-          '@types/node': '22.20.8',
-          '@types/react': '19.3.3',
-          '@types/react-dom': '19.3.0',
-          'happy-dom': '21.0.4',
-          react: '19.3.1',
-          'react-dom': '19.3.1',
-          'solid-js': '1.9.20',
-          typescript: '5.9.3',
-          zod: '4.6.7',
+          '@types/node': pickOfflineOverrideVersion('@types/node', '22.20.8'),
+          '@types/react': pickOfflineOverrideVersion('@types/react', '19.3.4'),
+          '@types/react-dom': pickOfflineOverrideVersion('@types/react-dom', '19.3.0'),
+          'happy-dom': pickOfflineOverrideVersion('happy-dom', '21.0.4'),
+          react: pickOfflineOverrideVersion('react', '19.3.1'),
+          'react-dom': pickOfflineOverrideVersion('react-dom', '19.3.1'),
+          'solid-js': pickOfflineOverrideVersion('solid-js', '1.9.21'),
+          typescript: pickOfflineOverrideVersion('typescript', '5.9.3'),
+          zod: pickOfflineOverrideVersion('zod', '4.6.7'),
         },
       };
       fs.writeFileSync(path.join(tempRoot, 'package.json'), JSON.stringify(pkgJson, null, 2) + '\n', 'utf8');

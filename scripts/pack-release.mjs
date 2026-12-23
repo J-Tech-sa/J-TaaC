@@ -301,15 +301,64 @@ function readLockfileOfflineOverrides(lockfilePath) {
 
 const offlineLockfileOverrides = readLockfileOfflineOverrides(path.join(ROOT, 'pnpm-lock.yaml'));
 
-const EXTERNAL_OFFLINE_THIRD_PARTY_OVERRIDES = {
-  '@hono/node-server': '2.1.6',
-  '@standard-schema/spec': '1.1.0',
-  '@tanstack/form-core': '1.33.6',
-  '@tanstack/store': '0.11.3',
-  hono: '4.13.23',
-  'pkce-challenge': '5.0.1',
-  zod: '4.6.7',
-};
+const EXTERNAL_OFFLINE_THIRD_PARTY_PACKAGES = [
+  '@hono/node-server',
+  '@standard-schema/spec',
+  '@tanstack/form-core',
+  '@tanstack/store',
+  'hono',
+  'pkce-challenge',
+  'zod',
+];
+
+function compareSemverDesc(a, b) {
+  const [coreA = '', preA = ''] = a.split('-', 2);
+  const [coreB = '', preB = ''] = b.split('-', 2);
+  const pa = coreA.split('.').map((n) => Number.parseInt(n, 10) || 0);
+  const pb = coreB.split('.').map((n) => Number.parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const diff = (pb[i] ?? 0) - (pa[i] ?? 0);
+    if (diff !== 0) return diff;
+  }
+  if ((preA.length === 0) !== (preB.length === 0)) {
+    return preA.length === 0 ? -1 : 1;
+  }
+  return b.localeCompare(a);
+}
+
+function pickOfflineOverrideVersion(overrides, pkgName, fallback) {
+  if (Object.hasOwn(overrides, pkgName) && typeof overrides[pkgName] === 'string' && overrides[pkgName].length > 0) {
+    return overrides[pkgName];
+  }
+  const prefix = `${pkgName}@`;
+  const matchingVersions = Object.entries(overrides)
+    .filter(([key, value]) => key.startsWith(prefix) && typeof value === 'string' && value.length > 0)
+    .map(([, value]) => value)
+    .sort(compareSemverDesc);
+  return matchingVersions[0] ?? fallback;
+}
+
+function selectOfflineOverrides(overrides, packageNames) {
+  const selected = {};
+  for (const pkgName of packageNames) {
+    if (Object.hasOwn(overrides, pkgName)) {
+      selected[pkgName] = overrides[pkgName];
+      continue;
+    }
+    const prefix = `${pkgName}@`;
+    for (const [key, value] of Object.entries(overrides)) {
+      if (key.startsWith(prefix)) {
+        selected[key] = value;
+      }
+    }
+  }
+  return selected;
+}
+
+const EXTERNAL_OFFLINE_THIRD_PARTY_OVERRIDES = selectOfflineOverrides(
+  offlineLockfileOverrides,
+  EXTERNAL_OFFLINE_THIRD_PARTY_PACKAGES
+);
 
 const manifest = {
   schemaVersion: 1,
@@ -369,7 +418,6 @@ function runCleanRoomConsumerTypecheck() {
       'overrides:',
       ...Object.entries({
         ...offlineLockfileOverrides,
-        ...EXTERNAL_OFFLINE_THIRD_PARTY_OVERRIDES,
         ...tarballOverrides,
       }).map(([k, v]) => `  "${k}": "${v}"`),
       '',
@@ -383,12 +431,12 @@ function runCleanRoomConsumerTypecheck() {
       type: 'module',
       dependencies: tarballOverrides,
       devDependencies: {
-        '@types/node': '22.20.8',
-        '@types/react': '19.3.3',
-        '@types/react-dom': '19.3.0',
-        react: '19.3.1',
-        'react-dom': '19.3.1',
-        'solid-js': '1.9.20',
+        '@types/node': pickOfflineOverrideVersion(offlineLockfileOverrides, '@types/node', '22.20.8'),
+        '@types/react': pickOfflineOverrideVersion(offlineLockfileOverrides, '@types/react', '19.3.4'),
+        '@types/react-dom': pickOfflineOverrideVersion(offlineLockfileOverrides, '@types/react-dom', '19.3.0'),
+        react: pickOfflineOverrideVersion(offlineLockfileOverrides, 'react', '19.3.1'),
+        'react-dom': pickOfflineOverrideVersion(offlineLockfileOverrides, 'react-dom', '19.3.1'),
+        'solid-js': pickOfflineOverrideVersion(offlineLockfileOverrides, 'solid-js', '1.9.21'),
       },
     };
     fs.writeFileSync(

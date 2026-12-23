@@ -19,6 +19,7 @@ import {
   toFilteredCompactCatalog,
   toZoneBHydrationSchema,
   isRoleAuthorized,
+  observeBlockedExecution,
   PiiSessionVault,
   type Runtime,
   type Role,
@@ -74,7 +75,9 @@ export function createMcpAdapter(runtime: Runtime<any>, options?: McpAdapterOpti
   server.setRequestHandler(CallToolRequestSchema, async (request, extra) => {
     const name = request.params.name;
     const rawArgs = (request.params.arguments ?? {}) as Record<string, unknown>;
-    const reqMeta = request.params._meta as { progressToken?: string | number | undefined } | undefined;
+    const reqMeta = request.params._meta as
+      | { progressToken?: string | number | undefined; traceparent?: unknown }
+      | undefined;
     let resolvedTenantId = options?.defaultTenantId;
     let resolvedCreds = getScopedMcpCredentials(options);
     const onEarly = (tid?: string, creds?: typeof resolvedCreds): void => {
@@ -193,9 +196,8 @@ export function createMcpAdapter(runtime: Runtime<any>, options?: McpAdapterOpti
         const context = attachMcpRequestTelemetry(await buildToolContext(runtime, options, rawArgs, undefined, false, onEarly), reqMeta, extra, piiVault);
         resolvedTenantId = context.tenantId;
         resolvedCreds = context.callerCredentials ?? resolvedCreds;
-        if (context.callerRole === 'auditor') throw TaacError.forbidden('Auditors are strictly read-only and cannot invoke undo mutations');
         const undoToken = typeof rawArgs.undoToken === 'string' && rawArgs.undoToken ? rawArgs.undoToken : typeof rawArgs.groupUndoToken === 'string' ? rawArgs.groupUndoToken : '';
-        if (!undoToken) throw new TaacError(TAAC_ERROR_CODES.ERR_UNDO_TOKEN_NOT_FOUND, 'undoToken parameter is required', 400);
+        if (!undoToken && context.callerRole !== 'auditor') throw new TaacError(TAAC_ERROR_CODES.ERR_UNDO_TOKEN_NOT_FOUND, 'undoToken parameter is required', 400);
         await authorizeMcpUndo(runtime, undoToken, context);
         await runtime.undo(undoToken, { context, piiVault });
         return { content: [{ type: 'text', text: JSON.stringify({ success: true, undoToken, status: 'UNDONE' }, null, 2) }], isError: false };
@@ -206,7 +208,17 @@ export function createMcpAdapter(runtime: Runtime<any>, options?: McpAdapterOpti
       resolvedTenantId = context.tenantId;
       resolvedCreds = context.callerCredentials ?? resolvedCreds;
       if (!tool) throw TaacError.toolNotFound(`Tool "${name}" not found`);
-      if (tool.mutates && context.callerRole === 'auditor') throw TaacError.forbidden('Auditors are strictly read-only and cannot invoke mutating tools');
+      if (tool.mutates && context.callerRole === 'auditor') {
+        const err = TaacError.forbidden('Auditors are strictly read-only and cannot invoke mutating tools');
+        observeBlockedExecution(runtime, {
+          phase: 'execute',
+          toolId: tool.id,
+          context,
+          error: err,
+          undoStatus: null,
+        });
+        throw err;
+      }
       const cleanInput = sanitizeMcpInput(rawArgs, tool, true);
       const cachedDryRun = dryRunCache.get({
         tenantId: context.tenantId,

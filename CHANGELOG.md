@@ -6,6 +6,32 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
+## [0.7.0] - 2026-12-23 — Observability, W3C Trace Context, Pre-Span Guards, Transaction Fixes & Security Dependency Patches
+
+### Observability & W3C Trace Context
+- **@j-tech-sa/taac (`packages/core`, `215` root / `218` `/node` curated exports):**
+  - **Structured `ExecutionEvent` & Fail-Safe `onExecutionEvent` Hook:** Added `ExecutionEvent`, `ExecutionEventPhase` (`'dryRun' | 'execute' | 'undo' | 'undo.group' | 'transaction'`), `ExecutionEventHandler`, and `ParsedTraceparent` types, plus `onExecutionEvent`, `traceparent`, and `traceId` on `RuntimeOptions`, `DryRunOptions`, `ExecutionOptions`, `UndoOptions`, `TransactionOptions`, and `ToolContext.{traceparent,traceId}`. Emits one immutable, frozen, **Saudi PDPL Article 29**- and credential-scrubbed `ExecutionEvent` per stage (`0.0 B` raw PII leaked), isolates sync throws and async rejections inside both `TelemetryPort` and `onExecutionEvent`, and keeps a zero-allocation fast-path when neither sink is configured.
+  - **`O(1)` ReDoS-Safe W3C `traceparent` Utilities (`packages/core/src/engine/telemetry.ts`, mirrored identically on `.` and `./node`):** Exported `isValidTraceId`, `generateTraceId`, `parseTraceparent`, `resolveTraceContext`, `createSafeTelemetryRecorder`, `observeBlockedExecution`, `TraceContextSource`, `ResolvedTraceContext`, `SafeTelemetrySpan`, `SafeTelemetryRecorder`, `ObserveBlockedExecutionSource`, and `ObserveBlockedExecutionParams`. Enforces constant-time non-backtracking parsing (`<= 256` bytes, rejects control chars, version `ff`, all-zero IDs, and malformed version `00` lengths), silently returning `undefined` on invalid headers.
+  - **Enriched `TelemetrySpan` Attributes & Pre-Span Auditability:** Backward-compatibly enriches spans (`taac.{dryRun|execute|undo|undo.group|transaction}`) with `traceId`, `phase`, allowlisted `role` (`'unknown'` fallback), optional `parentSpanId`, `latencyMs`, `statusCode`, `errorCode`, and `undoStatus` alongside existing attributes. Added `observeBlockedExecution()` coverage for invalid tools, RBAC denials, reversibility errors, `undo` lookups/guards, and `Runtime.*` missing-tool, missing-ledger, and empty-transaction throws.
+  - **`TransactionScope` & `executeWithTransaction()` Fixes:** Shared one resolved `traceId` / `traceparent` across `autoDryRun`, `execute`, `rollback`, and `undo`, wrapped `commit()` and rollback error paths so spans and `ExecutionEvent` records close cleanly on `COMPENSATION_FAILED`, commit replay, idempotency conflicts, and `recordUndo` errors, and surfaced rollback failures cleanly as `ERR_COMPENSATION_FAILED`.
+- **@j-tech-sa/taac-http (`packages/adapter-http`, `44` root / `16` `/client` curated exports):**
+  - Added inbound `traceparent` header extraction (`contextFactory` `custom.traceparent` precedence over HTTP header), `ClientRequestOptions.traceparent`, `RestProxyRequest.traceparent` (forwarded by `defineHttpProxyTool` while keeping `client.ts` free of `node:*` imports), and single-emission pre-runtime `auditor` `403` observation across `execute`, `transaction`, and `undo`.
+- **@j-tech-sa/taac-mcp (`packages/adapter-mcp`, `30` curated exports):**
+  - Added `traceparent` propagation with strict precedence `contextFactory` > HTTP `traceparent` header > `_meta.traceparent` (silently ignoring malformed inputs), and single-emission `403` observation across RBAC, `auditor`, `undo`, step-up elicitation-declined, and irreversible elicitation-declined rejections.
+- **@j-tech-sa/taac-j-agent (`packages/adapter-j-agent`, `75` curated exports):**
+  - Added `traceparent` propagation with strict precedence `contextOverrides.traceparent` > flat/nested frame `traceparent` > `verified.metadata.traceparent`, added `ResidentDispatchCallOptions.traceparent` across both `flat` and `j-agent` wire formats without changing HMAC-signed `SessionEnvelopePayload` or `JAgentSessionEnvelopePayload` fields, and added single-emission UDS `plane-1`, `plane-2`, `auditor`, and `dryRun` RBAC `403` observation capturing same-tenant `undoStatus`.
+
+### Dependencies, Security Advisories & Tooling
+- **Patched Permissive MIT Dependencies (`0` Overrides, Single Deduplicated `hono@4.13.28`):** Upgraded `hono` to **`^4.13.28`** (resolving published Hono security advisories and deduplicating transitive `hono@4.13.23` under `@hono/node-server@2.1.6`), `@modelcontextprotocol/sdk` to **`1.32.3`**, `@types/react` to **`^19.3.4`**, `solid-js` to **`^1.9.21`** (keeping `@j-tech-sa/taac-ui` `peerDependencies["solid-js"]` at `^1.9.0`), and `@hono/zod-openapi` to **`1.6.5`** across the workspace (`examples/zatca-invoice-slice` remains at `0.1.0`).
+- **Dynamic Lockfile-Derived Offline Overrides:** Updated `scripts/pack-release.mjs`, `benchmarks/scale-and-link-bench/index.ts`, and `.github/workflows/ci.yml` to derive `offlineLockfileOverrides` and smoke-test dev pins dynamically from `pnpm-lock.yaml` instead of hardcoded version pins.
+- **Documentation & Support Policy:** Updated all `5` package READMEs, `README.md`, `README.ar.md`, `AGENTS.md`, `SECURITY.md` (`0.7.x` supported, `< 0.7.0` unsupported), `.github/ISSUE_TEMPLATE/bug_report.yml`, and `docs/{ARCHITECTURE,DEPLOYMENT,TROUBLESHOOTING,BENCHMARKS}.md` to `v0.7.0`.
+
+### Verified Metrics (`v0.7.0`)
+- **Tests:** `976 / 977` (`976` passing, `1` optional sibling skip, `0` failures) across `317` suites (`951 / 951` across `308` workspace suites — `310` / `125` `@j-tech-sa/taac`, `109` / `49` `@j-tech-sa/taac-http`, `98` / `32` `@j-tech-sa/taac-mcp`, `86` / `18` `@j-tech-sa/taac-ui`, `229` / `54` `@j-tech-sa/taac-j-agent`, `119` / `30` ZATCA invoice slice — plus `25 / 26` across `9` benchmark suites), `12 / 12` release gates `PASS`, `allInvariantsPassed: true`, `pnpm verify:gates` clean (`0` violations).
+- **Release Tarballs (`Apache-2.0`):** `5 / 5` tarballs totaling `390,558 B` (`0` `.map` files, canonical `11,357 B` Apache-2.0 `LICENSE`), passing clean-room 12-subpath TypeScript checks (`--skipLibCheck false`).
+
+---
+
 ## [0.6.0] - 2026-12-18 — UI Foundation Alignment, `--jt-*` CSS Bridge, Optional `@layer` Stylesheets & Strict-CSP Demo
 
 ### Summary

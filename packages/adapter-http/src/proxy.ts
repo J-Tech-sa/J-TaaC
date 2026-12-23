@@ -19,6 +19,7 @@ import {
   DEFAULT_ALLOWED_CREDENTIAL_HEADERS,
   definePort,
   defineTool,
+  parseTraceparent,
   PiiSessionVault,
   restoreTokensInRam,
   scrubErrorForVault,
@@ -138,6 +139,8 @@ export interface RestProxyRequest {
   readonly piiVault?: PiiSessionVault | undefined;
   /** Tenant identifier scoping vault detokenization and scrubbing. */
   readonly tenantId?: string | undefined;
+  /** Optional W3C `traceparent` header forwarded upstream when valid. */
+  readonly traceparent?: string | undefined;
 }
 
 /** Normalized response returned by {@link RestProxyPort.request}. */
@@ -1054,6 +1057,14 @@ export function createRestProxyPort(options: RestProxyPortOptions = {}): RestPro
       }
 
       if (
+        !headers.has('traceparent') &&
+        typeof req.traceparent === 'string' &&
+        parseTraceparent(req.traceparent)
+      ) {
+        headers.set('traceparent', req.traceparent.trim());
+      }
+
+      if (
         activeCreds &&
         isCredentialOriginAllowed(
           targetUrl.origin,
@@ -1404,6 +1415,9 @@ export function defineHttpProxyTool<
       timeoutMs: config.timeoutMs,
       piiVault: config.piiVault,
       tenantId: ctx.tenantId,
+      ...(typeof ctx.traceparent === 'string' && parseTraceparent(ctx.traceparent)
+        ? { traceparent: ctx.traceparent.trim() }
+        : {}),
     });
 
     if (!mutates) {

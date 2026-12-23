@@ -16,6 +16,8 @@ import {
   scrubErrorForVault,
   scrubCredentialsFromError,
   isCallerCredentialsPort,
+  observeBlockedExecution,
+  TRANSACTION_GROUP_TOOL_ID,
   type Runtime,
   type ExtendedToolContext,
   type ToolProgressEvent,
@@ -246,7 +248,15 @@ export async function handleHttpTransactionRequest(
   );
 
   if (context.callerRole === 'auditor') {
-    throw TaacError.forbidden('Auditors are strictly read-only and cannot invoke transactions');
+    const err = TaacError.forbidden('Auditors are strictly read-only and cannot invoke transactions');
+    observeBlockedExecution(runtime, {
+      phase: 'transaction',
+      toolId: TRANSACTION_GROUP_TOOL_ID,
+      context,
+      error: err,
+      undoStatus: null,
+    });
+    throw err;
   }
 
   const bodyObj =

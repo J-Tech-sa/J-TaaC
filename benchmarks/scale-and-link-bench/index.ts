@@ -679,6 +679,32 @@ async function runPartBExternalConsumerSmoke(): Promise<ExternalConsumerSmokeRes
       : {};
     const offlineLockfileOverrides =
       manifestData.externalPnpmConfig?.pnpmWorkspaceYaml?.offlineLockfileOverrides ?? {};
+    const compareSemverDesc = (a: string, b: string): number => {
+      const [coreA = '', preA = ''] = a.split('-', 2);
+      const [coreB = '', preB = ''] = b.split('-', 2);
+      const pa = coreA.split('.').map((n) => Number.parseInt(n, 10) || 0);
+      const pb = coreB.split('.').map((n) => Number.parseInt(n, 10) || 0);
+      for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+        const diff = (pb[i] ?? 0) - (pa[i] ?? 0);
+        if (diff !== 0) return diff;
+      }
+      if ((preA.length === 0) !== (preB.length === 0)) {
+        return preA.length === 0 ? -1 : 1;
+      }
+      return b.localeCompare(a);
+    };
+    const pickOfflineOverrideVersion = (pkgName: string, fallback: string): string => {
+      const exact = offlineLockfileOverrides[pkgName];
+      if (typeof exact === 'string' && exact.length > 0) {
+        return exact;
+      }
+      const prefix = `${pkgName}@`;
+      const matches = Object.entries(offlineLockfileOverrides)
+        .filter(([key, value]) => key.startsWith(prefix) && typeof value === 'string' && value.length > 0)
+        .map(([, value]) => value)
+        .sort(compareSemverDesc);
+      return matches[0] ?? fallback;
+    };
     const mergedConsumerOverrides: Record<string, string> = {
       ...offlineLockfileOverrides,
       '@j-tech-sa/taac': 'file:../J-TaaC/.tarballs/j-tech-sa-taac.tgz',
@@ -686,13 +712,6 @@ async function runPartBExternalConsumerSmoke(): Promise<ExternalConsumerSmokeRes
       '@j-tech-sa/taac-mcp': 'file:../J-TaaC/.tarballs/j-tech-sa-taac-mcp.tgz',
       '@j-tech-sa/taac-ui': 'file:../J-TaaC/.tarballs/j-tech-sa-taac-ui.tgz',
       '@j-tech-sa/taac-j-agent': 'file:../J-TaaC/.tarballs/j-tech-sa-taac-j-agent.tgz',
-      '@hono/node-server': '2.1.6',
-      '@standard-schema/spec': '1.1.0',
-      '@tanstack/form-core': '1.33.6',
-      '@tanstack/store': '0.11.3',
-      hono: '4.13.23',
-      'pkce-challenge': '5.0.1',
-      zod: '4.6.7',
     };
 
     const workspaceYaml = [
@@ -735,10 +754,10 @@ async function runPartBExternalConsumerSmoke(): Promise<ExternalConsumerSmokeRes
       dependencies: {
         '@j-tech-sa/taac': 'file:../../../J-TaaC/.tarballs/j-tech-sa-taac.tgz',
         '@j-tech-sa/taac-ui': 'file:../../../J-TaaC/.tarballs/j-tech-sa-taac-ui.tgz',
-        react: '19.3.1',
-        'react-dom': '19.3.1',
-        'solid-js': '1.9.20',
-        zod: '4.6.7',
+        react: pickOfflineOverrideVersion('react', '19.3.1'),
+        'react-dom': pickOfflineOverrideVersion('react-dom', '19.3.1'),
+        'solid-js': pickOfflineOverrideVersion('solid-js', '1.9.21'),
+        zod: pickOfflineOverrideVersion('zod', '4.6.7'),
       },
     };
     fs.writeFileSync(
@@ -868,8 +887,8 @@ export function verifyBrowserSafeExports() {
         '@j-tech-sa/taac-http': 'file:../../../J-TaaC/.tarballs/j-tech-sa-taac-http.tgz',
         '@j-tech-sa/taac-mcp': 'file:../../../J-TaaC/.tarballs/j-tech-sa-taac-mcp.tgz',
         '@j-tech-sa/taac-j-agent': 'file:../../../J-TaaC/.tarballs/j-tech-sa-taac-j-agent.tgz',
-        hono: '4.13.23',
-        zod: '4.6.7',
+        hono: pickOfflineOverrideVersion('hono', '4.13.28'),
+        zod: pickOfflineOverrideVersion('zod', '4.6.7'),
       },
     };
     fs.writeFileSync(

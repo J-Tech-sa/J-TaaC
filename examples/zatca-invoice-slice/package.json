@@ -25,11 +25,11 @@
     "@j-tech-sa/taac-j-agent": "workspace:*",
     "@j-tech-sa/taac-mcp": "workspace:*",
     "@j-tech-sa/taac-ui": "workspace:*",
-    "hono": "4.13.23",
+    "hono": "^4.13.28",
     "zod": "^4.0.0"
   },
   "devDependencies": {
-    "@modelcontextprotocol/sdk": "1.32.2",
+    "@modelcontextprotocol/sdk": "1.32.3",
     "@types/node": "^22.20.8",
     "happy-dom": "^21.0.4",
     "typescript": "^5.9.0"

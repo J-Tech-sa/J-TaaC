@@ -70,8 +70,34 @@ jobs:
           const manifest = JSON.parse(fs.readFileSync(path.join(repoRoot, '.tarballs', 'manifest.json'), 'utf8'));
           const extCfg = manifest.externalPnpmConfig.pnpmWorkspaceYaml;
           const rewrite = (val) => val.replace('../J-TaaC/.tarballs/', `${repoRoot}/.tarballs/`);
+          const offlineOverrides = extCfg.offlineLockfileOverrides ?? {};
+          const compareSemverDesc = (a, b) => {
+            const [coreA = '', preA = ''] = a.split('-', 2);
+            const [coreB = '', preB = ''] = b.split('-', 2);
+            const pa = coreA.split('.').map((n) => Number.parseInt(n, 10) || 0);
+            const pb = coreB.split('.').map((n) => Number.parseInt(n, 10) || 0);
+            for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+              const diff = (pb[i] ?? 0) - (pa[i] ?? 0);
+              if (diff !== 0) return diff;
+            }
+            if ((preA.length === 0) !== (preB.length === 0)) {
+              return preA.length === 0 ? -1 : 1;
+            }
+            return b.localeCompare(a);
+          };
+          const pickOverrideVersion = (pkgName, fallback) => {
+            if (Object.hasOwn(offlineOverrides, pkgName) && typeof offlineOverrides[pkgName] === 'string' && offlineOverrides[pkgName].length > 0) {
+              return offlineOverrides[pkgName];
+            }
+            const prefix = `${pkgName}@`;
+            const matches = Object.entries(offlineOverrides)
+              .filter(([key, value]) => key.startsWith(prefix) && typeof value === 'string' && value.length > 0)
+              .map(([, value]) => value)
+              .sort(compareSemverDesc);
+            return matches[0] ?? fallback;
+          };
           const mergedOverrides = {
-            ...(extCfg.offlineLockfileOverrides ?? {}),
+            ...offlineOverrides,
             ...extCfg.overrides,
           };
           const overrideLines = Object.entries(mergedOverrides).map(([k, v]) => `  "${k}": "${rewrite(v)}"`);
@@ -90,12 +116,12 @@ jobs:
             Object.entries(manifest.externalPnpmConfig.rootPackageJson.dependencies).map(([k, v]) => [k, rewrite(v)])
           );
           const devDeps = {
-            '@types/node': '22.20.8',
-            '@types/react': '19.3.3',
-            '@types/react-dom': '19.3.0',
-            react: '19.3.1',
-            'react-dom': '19.3.1',
-            'solid-js': '1.9.20',
+            '@types/node': pickOverrideVersion('@types/node', '22.20.8'),
+            '@types/react': pickOverrideVersion('@types/react', '19.3.4'),
+            '@types/react-dom': pickOverrideVersion('@types/react-dom', '19.3.0'),
+            react: pickOverrideVersion('react', '19.3.1'),
+            'react-dom': pickOverrideVersion('react-dom', '19.3.1'),
+            'solid-js': pickOverrideVersion('solid-js', '1.9.21'),
           };
           fs.writeFileSync(
             path.join(tmpDir, 'package.json'),
