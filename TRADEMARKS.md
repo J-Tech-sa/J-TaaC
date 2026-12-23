@@ -33,7 +33,7 @@ To maintain consistent origin attribution and avoid confusion:
 
 ## Permitted & Prohibited Uses
 
-- **Permitted (Nominative / Descriptive Use):** You may accurately refer to the unmodified upstream project or compatibility with J-Tech packages — for example, *"Built with `@j-tech-sa/taac`"*, *"Forked from J-Tech-sa/J-TaaC"*, or *"Compatible with `J-TaaC` v0.6.x"* — and you must retain unmodified attribution notices when redistributing source or binaries in accordance with Apache License 2.0 Section 4.
+- **Permitted (Nominative / Descriptive Use):** You may accurately refer to the unmodified upstream project or compatibility with J-Tech packages — for example, *"Built with `@j-tech-sa/taac`"*, *"Forked from J-Tech-sa/J-TaaC"*, or *"Compatible with `J-TaaC` v0.7.x"* — and you must retain unmodified attribution notices when redistributing source or binaries in accordance with Apache License 2.0 Section 4.
 - **Prohibited Without Written Permission:**
   - Distribute modified forks, repackaged binaries, hosted services, or derivative packages under the **`J-TaaC`** or **`J-Tech`** names or logos.
   - Publish unauthorized packages, register domains, container registries, or social handles under the **`@j-tech-sa/*`** or **`@j-tech/*`** npm scopes, or under names or branding confusingly similar to `J-TaaC`, `@j-tech-sa/taac*`, or `J-Tech`.
