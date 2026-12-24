@@ -18,6 +18,8 @@ jobs:
       contents: read
       id-token: write
     timeout-minutes: 20
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -36,7 +38,9 @@ jobs:
           cache: pnpm
 
       - name: Verify release tag matches workspace package versions
+        id: meta
         run: |
+          set -euo pipefail
           node --input-type=module - <<'EOF'
           import fs from 'node:fs';
           import path from 'node:path';
@@ -57,6 +61,13 @@ jobs:
               process.exit(1);
             }
           }
+          const version = refName.slice(1);
+          if (process.env.GITHUB_ENV) {
+            fs.appendFileSync(process.env.GITHUB_ENV, `VERSION=${version}\n`, 'utf8');
+          }
+          if (process.env.GITHUB_OUTPUT) {
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `version=${version}\n`, 'utf8');
+          }
           EOF
 
       - name: Install dependencies
@@ -74,8 +85,114 @@ jobs:
       - name: Pack release tarballs
         run: pnpm pack:release
 
+      - name: Generate and verify SHA-256 sidecars
+        run: |
+          set -euo pipefail
+          cd .tarballs
+          for pkg in j-tech-sa-taac j-tech-sa-taac-http j-tech-sa-taac-mcp j-tech-sa-taac-ui j-tech-sa-taac-j-agent; do
+            tgz="${pkg}-${VERSION}.tgz"
+            test -f "$tgz"
+            sha256sum "$tgz" > "${tgz}.sha256"
+            sha256sum -c "${tgz}.sha256"
+          done
+
       - name: Run workspace test suites
         run: pnpm --workspace-concurrency=1 -r test
+
+      - name: Stage production-only directory for CycloneDX SBOM
+        run: |
+          set -euo pipefail
+          STORE_DIR="$(pnpm store path)"
+          STAGE_DIR="${RUNNER_TEMP}/sbom-stage"
+          rm -rf "$STAGE_DIR"
+          mkdir -p "$STAGE_DIR"
+          for dirName in core adapter-http adapter-mcp adapter-ui adapter-j-agent; do
+            mkdir -p "$STAGE_DIR/$dirName"
+            cp "packages/$dirName/package.json" "$STAGE_DIR/$dirName/package.json"
+          done
+          STAGE_DIR="$STAGE_DIR" node --input-type=module - <<'EOF'
+          import fs from 'node:fs';
+          import path from 'node:path';
+
+          const stageDir = process.env.STAGE_DIR;
+          const dirs = ['core', 'adapter-http', 'adapter-mcp', 'adapter-ui', 'adapter-j-agent'];
+          for (const dirName of dirs) {
+            const p = path.join(stageDir, dirName, 'package.json');
+            const pkg = JSON.parse(fs.readFileSync(p, 'utf8'));
+            delete pkg.devDependencies;
+            fs.writeFileSync(p, `${JSON.stringify(pkg, null, 2)}\n`, 'utf8');
+          }
+
+          const workspaceYaml = [
+            'packages:',
+            ...dirs.map((d) => `  - "${d}"`),
+            'nodeLinker: hoisted',
+            'blockExoticSubdeps: true',
+            'minimumReleaseAge: 0',
+            'overrides:',
+            '  "@j-tech-sa/taac": "workspace:*"',
+            '  "@j-tech-sa/taac-http": "workspace:*"',
+            '  "@j-tech-sa/taac-mcp": "workspace:*"',
+            '  "@j-tech-sa/taac-ui": "workspace:*"',
+            '  "@j-tech-sa/taac-j-agent": "workspace:*"',
+            '',
+          ].join('\n');
+          fs.writeFileSync(path.join(stageDir, 'pnpm-workspace.yaml'), workspaceYaml, 'utf8');
+          fs.writeFileSync(path.join(stageDir, '.npmrc'), 'ignore-scripts=true\n', 'utf8');
+          fs.writeFileSync(
+            path.join(stageDir, 'package.json'),
+            `${JSON.stringify({ name: 'j-taac-sbom-stage', private: true, type: 'module' }, null, 2)}\n`,
+            'utf8',
+          );
+          EOF
+
+          pnpm --dir "$STAGE_DIR" install --prod --no-frozen-lockfile --ignore-scripts --store-dir "$STORE_DIR"
+          rm -f "$STAGE_DIR/pnpm-workspace.yaml" "$STAGE_DIR/.npmrc"
+
+      - name: Generate CycloneDX SBOM (zero devDependencies)
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        env:
+          SYFT_SOURCE_NAME: j-taac
+          SYFT_SOURCE_VERSION: ${{ env.VERSION }}
+        with:
+          path: ${{ runner.temp }}/sbom-stage
+          format: cyclonedx-json
+          output-file: .tarballs/j-taac-${{ env.VERSION }}.cdx.json
+          upload-release-assets: false
+
+      - name: Verify generated CycloneDX SBOM JSON (zero devDependencies)
+        run: |
+          set -euo pipefail
+          node --input-type=module - <<'EOF'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+
+          const sbomPath = `.tarballs/j-taac-${process.env.VERSION}.cdx.json`;
+          const sbom = JSON.parse(fs.readFileSync(sbomPath, 'utf8'));
+          assert.equal(sbom.bomFormat, 'CycloneDX');
+          assert.ok(Array.isArray(sbom.components) && sbom.components.length >= 1, 'Expected CycloneDX components');
+
+          const forbidden = new Set(['typescript', '@types/node', 'undici-types']);
+          for (const comp of sbom.components) {
+            const name = typeof comp.name === 'string' ? comp.name : '';
+            const fullName = comp.group ? `${comp.group}/${name}` : name;
+            assert.equal(forbidden.has(name), false, `Forbidden devDependency leaked in SBOM: ${name}`);
+            assert.equal(forbidden.has(fullName), false, `Forbidden devDependency leaked in SBOM: ${fullName}`);
+          }
+          EOF
+          rm -rf "$RUNNER_TEMP/sbom-stage"
+
+      - name: Clean up SBOM staging directory on failure
+        if: failure()
+        run: rm -rf "$RUNNER_TEMP/sbom-stage"
+
+      - name: Upload release tarballs, SHA-256 sidecars, manifest, and CycloneDX SBOM
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: j-taac-release-artifacts
+          path: .tarballs/*
+          if-no-files-found: error
+          include-hidden-files: true
 
       - name: Publish packages with npm provenance
         env:
@@ -87,3 +204,84 @@ jobs:
           chmod 600 "$NPMRC"
           printf 'registry=https://registry.npmjs.org/\n//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}\n' > "$NPMRC"
           NPM_CONFIG_USERCONFIG="$NPMRC" pnpm -r publish --provenance --access public --no-git-checks
+
+  publish-github-release:
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    steps:
+      - name: Download verified release artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: j-taac-release-artifacts
+          path: .tarballs
+
+      - name: Verify artifacts prior to provenance attestation and release upload
+        env:
+          VERSION: ${{ needs.publish.outputs.version }}
+        run: |
+          set -euo pipefail
+          for pkg in j-tech-sa-taac j-tech-sa-taac-http j-tech-sa-taac-mcp j-tech-sa-taac-ui j-tech-sa-taac-j-agent; do
+            (cd .tarballs && sha256sum -c "${pkg}-${VERSION}.tgz.sha256")
+          done
+          test -f ".tarballs/manifest.json"
+          test -f ".tarballs/j-taac-${VERSION}.cdx.json"
+
+      - name: Attest SLSA build provenance for @j-tech-sa/taac
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: '.tarballs/j-tech-sa-taac-${{ needs.publish.outputs.version }}.tgz'
+
+      - name: Attest SLSA build provenance for @j-tech-sa/taac-http
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: '.tarballs/j-tech-sa-taac-http-${{ needs.publish.outputs.version }}.tgz'
+
+      - name: Attest SLSA build provenance for @j-tech-sa/taac-mcp
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: '.tarballs/j-tech-sa-taac-mcp-${{ needs.publish.outputs.version }}.tgz'
+
+      - name: Attest SLSA build provenance for @j-tech-sa/taac-ui
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: '.tarballs/j-tech-sa-taac-ui-${{ needs.publish.outputs.version }}.tgz'
+
+      - name: Attest SLSA build provenance for @j-tech-sa/taac-j-agent
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: '.tarballs/j-tech-sa-taac-j-agent-${{ needs.publish.outputs.version }}.tgz'
+
+      - name: Create and upload GitHub Release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          RELEASE_TAG="${GITHUB_REF_NAME}"
+          VERSION="${RELEASE_TAG#v}"
+          if gh release view "${RELEASE_TAG}" -R "${GITHUB_REPOSITORY}" --json isDraft --jq '.isDraft' 2>/dev/null | grep -qx 'false'; then
+            echo "Release ${RELEASE_TAG} is already published (immutable); skipping upload."
+          else
+            gh release view "${RELEASE_TAG}" -R "${GITHUB_REPOSITORY}" >/dev/null 2>&1 || \
+              gh release create "${RELEASE_TAG}" -R "${GITHUB_REPOSITORY}" --draft --title "${RELEASE_TAG}" --generate-notes
+            gh release upload "${RELEASE_TAG}" -R "${GITHUB_REPOSITORY}" \
+              ".tarballs/j-tech-sa-taac-${VERSION}.tgz" \
+              ".tarballs/j-tech-sa-taac-${VERSION}.tgz.sha256" \
+              ".tarballs/j-tech-sa-taac-http-${VERSION}.tgz" \
+              ".tarballs/j-tech-sa-taac-http-${VERSION}.tgz.sha256" \
+              ".tarballs/j-tech-sa-taac-mcp-${VERSION}.tgz" \
+              ".tarballs/j-tech-sa-taac-mcp-${VERSION}.tgz.sha256" \
+              ".tarballs/j-tech-sa-taac-ui-${VERSION}.tgz" \
+              ".tarballs/j-tech-sa-taac-ui-${VERSION}.tgz.sha256" \
+              ".tarballs/j-tech-sa-taac-j-agent-${VERSION}.tgz" \
+              ".tarballs/j-tech-sa-taac-j-agent-${VERSION}.tgz.sha256" \
+              ".tarballs/manifest.json" \
+              ".tarballs/j-taac-${VERSION}.cdx.json" \
+              --clobber
+            gh release edit "${RELEASE_TAG}" -R "${GITHUB_REPOSITORY}" --draft=false
+          fi
