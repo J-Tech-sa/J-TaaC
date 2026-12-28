@@ -20,7 +20,7 @@
     "publish:release": "pnpm verify:gates && pnpm build && pnpm typecheck && pnpm -r publish --access public --no-git-checks"
   },
   "devDependencies": {
-    "@hono/zod-openapi": "1.6.5",
+    "@hono/zod-openapi": "1.7.0",
     "@modelcontextprotocol/sdk": "1.32.3",
     "@types/node": "^22.20.8",
     "hono": "^4.13.28",
